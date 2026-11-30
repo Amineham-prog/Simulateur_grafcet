@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GRAFCET : remplissage de cuve</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: simple, pédagogique, premier contact avec le GRAFCET.
+   IDEA: une cuve de démonstration sur un pupitre, avec son GRAFCET à côté.
+   PICTURE: la cuve qui se remplit et se vide + le GRAFCET à 3 étapes.
+   COLOUR and TYPE: gris acier, eau bleue, voyant vert, jaune sécurité ; Barlow.
+   LAYOUT: bandeau, cuve à gauche, GRAFCET à droite, empilés sur mobile. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--on:light-dark(#138a3f,#30c06a);--water:#2f86c9;--yel:#f2b705}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif}
+header{background:#16191c;color:#f1f3f5;padding:20px max(5vw,16px) 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:22px;margin-bottom:8px}
+header p{margin:6px 0 0;color:#b8c0c7}
+main{max-width:1000px;margin:0 auto;padding:20px max(4vw,12px);display:grid;gap:16px;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:700px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+svg{width:100%;height:auto;display:block}svg text{font-family:Barlow,sans-serif}
+.tank{fill:none;stroke:var(--ink);stroke-width:3}.pipe{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}
+.led{fill:var(--line);stroke:var(--ink)}.on{fill:var(--on)}
+.lb{fill:var(--mute);font-size:15px}.b{fill:var(--ink);font-weight:600;font-size:15px}
+.st{fill:var(--panel);stroke:var(--ink);stroke-width:2}.st.on{fill:color-mix(in srgb,var(--on) 22%,var(--panel));stroke:var(--on)}
+.ac{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.ac.on{stroke:var(--on);stroke-width:3}
+.ln{stroke:var(--ink);stroke-width:2;fill:none}.bar{stroke:var(--ink);stroke-width:5}
+.rc{fill:var(--mute);font-size:16px}.rc.t{fill:var(--on);font-weight:600}
+.num{font:700 20px "Barlow Condensed",sans-serif;fill:var(--ink)}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{font:600 16px Barlow,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.go{background:var(--on);color:#fff;border:0}
+table{width:100%;border-collapse:collapse;margin-top:12px;font-size:15px}td{padding:6px;border-bottom:1px solid var(--line)}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line)}.dot.on{background:var(--on)}
+.note{color:var(--mute);font-size:14px;margin:10px 0 0}
+</style>
+</head>
+<body>
+<header>
+<h1>GRAFCET : remplissage d'une cuve</h1>
+<p>Appuyez sur « Départ cycle » : la pompe remplit la cuve jusqu'au capteur haut, puis la vanne la vide jusqu'au capteur bas.</p>
+</header>
+<main>
+<section class="card">
+<h2>La cuve</h2>
+<svg viewBox="0 0 360 330" role="img" aria-label="Cuve avec pompe, vanne et deux capteurs de niveau">
+  <rect x="20" y="40" width="70" height="16" class="pipe"/>
+  <circle id="pump" cx="40" cy="48" r="20" class="led"/><text x="40" y="54" text-anchor="middle" class="b">P</text>
+  <text x="40" y="20" text-anchor="middle" class="lb">Pompe KM1</text>
+  <rect id="flowIn" x="92" y="56" width="10" height="0" fill="var(--water)"/>
+  <rect id="water" x="102" y="270" width="156" height="0" fill="var(--water)" opacity=".85"/>
+  <path d="M100 50 V272 H260 V50" class="tank"/>
+  <line x1="260" y1="90" x2="275" y2="90" class="ln"/><circle id="hL" cx="284" cy="90" r="8" class="led"/><text x="298" y="95" class="b">h</text><text x="298" y="113" class="lb">niveau haut</text>
+  <line x1="260" y1="240" x2="275" y2="240" class="ln"/><circle id="bL" cx="284" cy="240" r="8" class="led"/><text x="298" y="245" class="b">b</text><text x="298" y="263" class="lb">niveau bas</text>
+  <rect x="172" y="272" width="16" height="40" class="pipe"/>
+  <rect id="valve" x="164" y="284" width="32" height="18" class="led" rx="3"/><text x="204" y="298" class="lb">Vanne YV1</text>
+  <rect id="flowOut" x="175" y="312" width="10" height="0" fill="var(--water)"/>
+</svg>
+<div class="ctl">
+  <button id="dcy" class="go">Départ cycle (dcy)</button>
+  <button id="rst">Réinitialiser</button>
+</div>
+<table>
+  <tr><td><b>dcy</b></td><td>Bouton départ cycle</td><td><span id="io0" class="dot"></span></td></tr>
+  <tr><td><b>b</b></td><td>Capteur niveau bas</td><td><span id="io1" class="dot"></span></td></tr>
+  <tr><td><b>h</b></td><td>Capteur niveau haut</td><td><span id="io2" class="dot"></span></td></tr>
+  <tr><td><b>KM1</b></td><td>Pompe de remplissage</td><td><span id="io3" class="dot"></span></td></tr>
+  <tr><td><b>YV1</b></td><td>Vanne de vidange</td><td><span id="io4" class="dot"></span></td></tr>
+</table>
+</section>
+<section class="card">
+<h2>Le GRAFCET</h2>
+<svg id="gr" viewBox="0 0 330 340" role="img" aria-label="GRAFCET à trois étapes"></svg>
+<p class="note">L'étape active est en vert. Une réceptivité en vert est vraie : dès que son étape du dessus est active, la transition est franchie.</p>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={X:[1,0,0],lvl:0,dcy:false};
+const ACT=['','KM1 : remplir','YV1 : vider'];
+const TR=[{f:0,t:1,txt:'dcy · b',ok:I=>I.dcy&&I.b},{f:1,t:2,txt:'h',ok:I=>I.h},{f:2,t:0,txt:'b',ok:I=>I.b}];
+const gy=i=>20+i*100,CX=80;
+let g=`<path class="ln" d="M${CX} ${gy(2)+44} V${gy(2)+84} H30 V6 H${CX} V${gy(0)}"/><path d="M24 170 l6 -12 l6 12z" fill="var(--ink)"/>`;
+ACT.forEach((a,i)=>{const y=gy(i);
+  g+=`<rect id="st${i}" class="st" x="58" y="${y}" width="44" height="44"/>`;
+  if(!i)g+=`<rect x="62" y="${y+4}" width="36" height="36" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+  g+=`<text class="num" x="${CX}" y="${y+29}" text-anchor="middle">${i}</text>`;
+  if(a)g+=`<line class="ln" x1="102" y1="${y+22}" x2="122" y2="${y+22}"/><rect id="ac${i}" class="ac" x="122" y="${y}" width="190" height="44"/><text x="134" y="${y+28}" font-size="16" fill="var(--ink)">${a}</text>`;
+  if(i<2)g+=`<line class="ln" x1="${CX}" y1="${y+44}" x2="${CX}" y2="${gy(i+1)}"/>`;
+});
+TR.forEach((t,i)=>{const y=gy(i)+72;g+=`<line class="bar" x1="64" y1="${y}" x2="96" y2="${y}"/><text id="rc${i}" class="rc" x="108" y="${y+6}">${t.txt}</text>`});
+$('gr').innerHTML=g;
+
+const inp=()=>({dcy:S.dcy,b:S.lvl<=0.15,h:S.lvl>=0.85});
+const tog=(id,on)=>$(id).classList.toggle('on',!!on);
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  let I=inp();
+  const fire=TR.filter(t=>S.X[t.f]&&t.ok(I));
+  fire.forEach(t=>S.X[t.f]=0);fire.forEach(t=>{S.X[t.t]=1;if(!t.f)S.dcy=false});
+  const km=S.X[1],yv=S.X[2];
+  if(km)S.lvl=Math.min(1,S.lvl+.18*dt);
+  if(yv)S.lvl=Math.max(0,S.lvl-.22*dt);
+  I=inp();
+  const h=S.lvl*218;$('water').setAttribute('y',270-h);$('water').setAttribute('height',h);
+  $('flowIn').setAttribute('height',km?214-h:0);$('flowOut').setAttribute('height',yv?14:0);
+  tog('pump',km);tog('valve',yv);tog('hL',I.h);tog('bL',I.b);
+  S.X.forEach((x,i)=>{tog('st'+i,x);const a=$('ac'+i);if(a)a.classList.toggle('on',!!x)});
+  TR.forEach((t,i)=>$('rc'+i).classList.toggle('t',!!t.ok(I)));
+  [I.dcy,I.b,I.h,km,yv].forEach((v,i)=>tog('io'+i,v));
+  requestAnimationFrame(loop);
+}
+$('dcy').onclick=()=>{S.dcy=true};
+$('rst').onclick=()=>{S.X=[1,0,0];S.lvl=0;S.dcy=false};
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
