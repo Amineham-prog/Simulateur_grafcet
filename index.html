@@ -3,278 +3,66 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulateur GRAFCET</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<title>Simulations GRAFCET</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: atelier, précis, pédagogique — un pupitre de machine qu'on manipule.
-   IDEA: le pupitre opérateur d'un poste de marquage, avec synoptique et GRAFCET affiché à côté.
-   PICTURE: la ligne animée (magasin, convoyeur, vérin, capteurs) + le GRAFCET vivant avec son jeton.
-   COLOUR and TYPE: gris acier, jaune sécurité, vert voyant, rouge AU ; Barlow Condensed / Barlow.
-   LAYOUT: bandeau, synoptique + pupitre à gauche, GRAFCET à droite, chronogramme et table E/S dessous. */
-:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#8b949c,#5f6870);--steel2:light-dark(#b9c0c6,#3d444a);--yel:#f2b705;--on:light-dark(#138a3f,#30c06a);--red:#d3261e;--piece:light-dark(#2f6f9f,#4a90c4)}
+/* VOICE: sommaire d'atelier, direct.
+   IDEA: le panneau d'accueil d'un banc de TP, une carte par poste.
+   PICTURE: chaque carte porte le croquis de son système.
+   COLOUR and TYPE: gris acier, jaune sécurité, vert voyant ; Barlow.
+   LAYOUT: bandeau, deux cartes côte à côte, empilées sur mobile. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--on:light-dark(#138a3f,#30c06a);--yel:#f2b705;--water:#2f86c9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(30px,5vw,46px)}h2{font-size:22px;margin-bottom:10px}
-header{background:#16191c;color:#f1f3f5;padding:22px max(5vw,16px) 26px;position:relative}
-header p{margin:6px 0 0;color:#b8c0c7;max-width:62ch}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif}
+header{background:#16191c;color:#f1f3f5;padding:28px max(5vw,16px) 34px;position:relative}
 header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
-main{max-width:1240px;margin:0 auto;padding:20px max(4vw,12px) 40px;display:grid;gap:16px;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr)}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
-.wide{grid-column:1/-1}
-@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
-svg text{font-family:Barlow,sans-serif}
-#scene{width:100%;height:auto;display:block}
-.belt{fill:var(--steel2)}.roll{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}
-.frame{fill:var(--steel)}.body{fill:var(--steel2);stroke:var(--ink);stroke-width:1.5}
-.led{fill:var(--line);stroke:var(--ink);stroke-width:1}.led.on{fill:var(--on)}
-.lbl{fill:var(--mute);font-size:14px}.big{fill:var(--ink);font-size:15px;font-weight:600}
-.pc{fill:var(--piece);stroke:var(--ink);stroke-width:1.5}
-.beam{stroke:var(--on);stroke-width:2;stroke-dasharray:4 4;opacity:0}.beam.on{opacity:.9}
-.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:12px 0}
-.stat{border-left:3px solid var(--yel);padding:2px 10px}
-.stat b{display:block;font:700 26px/1.1 "Barlow Condensed",sans-serif;white-space:nowrap}
-.stat span{font-size:13px;color:var(--mute)}
-@media(max-width:600px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
-button{font:600 15px Barlow,sans-serif;min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.go{background:var(--on);color:#fff;border-color:transparent}
-.au{background:var(--red);color:#fff;border-color:transparent;border-radius:22px}
-.au.armed{background:var(--yel);color:#16191c}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{border:0;border-radius:0}.seg button[aria-pressed=true]{background:var(--ink);color:var(--panel)}
-label{display:inline-flex;gap:8px;align-items:center;font-size:15px;min-height:44px}
-input[type=checkbox]{width:20px;height:20px;accent-color:var(--on)}
-input[type=range]{accent-color:var(--yel);width:120px}
-.sep{flex-basis:100%;height:0}
-#gr{width:100%;max-width:400px;display:block;margin:0 auto}
-.st{fill:var(--panel);stroke:var(--ink);stroke-width:2}.st.on{fill:color-mix(in srgb,var(--on) 22%,var(--panel));stroke:var(--on)}
-.tok{fill:var(--on)}
-.act{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.act.on{stroke:var(--on);stroke-width:2.5}
-.ln{stroke:var(--ink);stroke-width:2;fill:none}
-.bar{stroke:var(--ink);stroke-width:5}.bar.arm{stroke:var(--yel);stroke-width:7}
-.rc{fill:var(--mute);font-size:15px}.rc.t{fill:var(--on);font-weight:600}
-.num{font:700 18px "Barlow Condensed",sans-serif;fill:var(--ink)}
-.atx{font-size:14px;fill:var(--ink)}
-.tbar{fill:var(--yel)}
-.note{font-size:14px;color:var(--mute);margin:8px 0 0}
-.fig{position:relative;min-height:300px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
-th{font-size:13px;color:var(--mute);font-weight:600}
-.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line);vertical-align:middle}.dot.on{background:var(--on)}
-code{font-weight:600}
-@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
-@media(prefers-reduced-motion:reduce){.bar.arm{stroke-width:5}}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:26px;margin:14px 0 6px}
+header p{margin:8px 0 0;color:#b8c0c7;max-width:60ch}
+main{max-width:1000px;margin:0 auto;padding:24px max(4vw,12px) 40px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
+a.card:hover,a.card:focus-visible{border-color:var(--yel);transform:translateY(-2px);outline:none}
+a.card p{margin:0;color:var(--mute)}
+.lvl{display:inline-block;font-size:14px;font-weight:600;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,var(--on) 18%,var(--panel));color:var(--on);margin-top:12px}
+.go{display:block;margin-top:14px;font-weight:600}
+svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}
+.s{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}.l{fill:none;stroke:var(--ink);stroke-width:2.5}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:0 16px 30px}
+@media(prefers-reduced-motion:reduce){a.card{transition:none}}
 </style>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
 <body>
 <header>
-<h1>Poste de marquage : simulateur GRAFCET</h1>
-<p>Une pièce arrive du magasin, le convoyeur l'amène sous le vérin, qui la marque puis remonte, et la pièce est évacuée vers le bac. Le GRAFCET évolue en direct.</p>
+<h1>Simulations GRAFCET</h1>
+<p>Deux systèmes à piloter dans le navigateur, pour voir un GRAFCET évoluer étape par étape.</p>
 </header>
 <main>
-<section class="card">
-<h2>Synoptique de la ligne</h2>
-<svg id="scene" viewBox="0 0 820 300" role="img" aria-label="Convoyeur, vérin de marquage et capteurs">
-  <rect x="80" y="0" width="60" height="150" class="body" rx="4"/>
-  <g id="mag"></g>
-  <text x="110" y="-6" class="lbl" text-anchor="middle"></text>
-  <text x="62" y="20" class="lbl" text-anchor="end">Magasin</text>
-  <text id="magN" x="62" y="40" class="big" text-anchor="end">5</text>
-  <!-- vérin -->
-  <rect x="368" y="6" width="64" height="58" class="body" rx="5"/>
-  <text x="440" y="30" class="lbl">Vérin 1A</text>
-  <circle id="s1L" cx="446" cy="46" r="6" class="led"/><text x="456" y="51" class="lbl">1S1</text>
-  <circle id="s2L" cx="500" cy="46" r="6" class="led"/><text x="510" y="51" class="lbl">1S2</text>
-  <rect id="rod" x="394" y="64" width="12" height="20" class="frame"/>
-  <rect id="stamp" x="376" y="84" width="48" height="14" class="body" rx="3"/>
-  <!-- convoyeur -->
-  <rect x="70" y="206" width="700" height="26" rx="13" class="belt"/>
-  <line id="beltS" x1="80" y1="206" x2="760" y2="206" stroke="var(--ink)" stroke-width="3" stroke-dasharray="14 10"/>
-  <circle cx="83" cy="219" r="13" class="roll"/><circle cx="757" cy="219" r="13" class="roll"/>
-  <rect x="100" y="232" width="10" height="40" class="frame"/><rect x="730" y="232" width="10" height="40" class="frame"/>
-  <text x="420" y="292" class="lbl" text-anchor="middle">Convoyeur, moteur M1 (KM1)</text>
-  <!-- capteurs -->
-  <g id="sens"></g>
-  <!-- pièce -->
-  <g id="piece" style="display:none"><rect x="-25" y="-44" width="50" height="44" class="pc" rx="3"/><circle id="mark" r="9" cx="0" cy="-22" fill="var(--yel)" stroke="var(--ink)" style="display:none"/></g>
-  <!-- bac -->
-  <path d="M772 236 v50 h44 v-50" class="ln"/>
-  <text x="794" y="226" class="lbl" text-anchor="middle">Bac</text>
-  <text id="bacN" x="794" y="270" class="big" text-anchor="middle">0</text>
-</svg>
-<div class="stats">
-  <div class="stat"><b id="stX">X0</b><span>Étape active</span></div>
-  <div class="stat"><b id="stOk">0</b><span>Pièces marquées</span></div>
-  <div class="stat"><b id="stCy">–</b><span>Dernier cycle</span></div>
-  <div class="stat"><b id="stMode">Auto</b><span>État</span></div>
-</div>
-<div class="ctl">
-  <button id="bDcy" class="go">Départ cycle (dcy)</button>
-  <button id="bStop">Arrêt fin de cycle</button>
-  <button id="bAu" class="au">Arrêt d'urgence</button>
-  <button id="bInit">Réinitialiser</button>
-  <span class="sep"></span>
-  <div class="seg" role="group" aria-label="Mode de marche"><button id="mCy" aria-pressed="true">Cycle par cycle</button><button id="mCo" aria-pressed="false">Continu</button></div>
-  <label><input type="checkbox" id="cStep"> Pas à pas</label>
-  <button id="bFire" disabled>Franchir ▸</button>
-  <span class="sep"></span>
-  <button id="bAdd">+1 pièce</button><button id="bAdd5">+5 pièces</button>
-  <label for="spd">Vitesse <input type="range" id="spd" min="0.5" max="3" step="0.25" value="1"> <span id="spdV">×1</span></label>
-</div>
-</section>
-
-<section class="card">
-<h2>GRAFCET (point de vue partie commande)</h2>
-<svg id="gr" viewBox="0 0 380 560" role="img" aria-label="GRAFCET du poste de marquage"></svg>
-<p class="note">Une transition est franchie quand l'étape en amont est active <em>et</em> que la réceptivité est vraie. La réceptivité en vert est vraie. En mode pas à pas, la barre devient jaune et attend votre clic.</p>
-</section>
-
-<section class="card wide">
-<h2>Chronogramme (12 dernières secondes)</h2>
-<div class="fig"><canvas id="chr"></canvas></div>
-</section>
-
-<section class="card wide">
-<h2>Table des entrées / sorties</h2>
-<table class="stack"><thead><tr><th>Mnémonique</th><th>Type</th><th>Désignation</th><th>État</th></tr></thead><tbody id="io"></tbody></table>
-</section>
+<a class="card" href="cuve.html">
+  <svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="30" y="34" width="60" height="12" class="s"/><circle cx="44" cy="40" r="14" class="s"/>
+    <rect x="112" y="80" width="86" height="56" fill="var(--water)" opacity=".85"/>
+    <path d="M110 30 V138 H200 V30" class="l"/>
+    <circle cx="214" cy="54" r="6" fill="var(--on)"/><circle cx="214" cy="124" r="6" fill="var(--on)"/>
+  </svg>
+  <span class="lvl">Débutant · 3 étapes</span>
+  <h2>Remplissage d'une cuve</h2>
+  <p>Une pompe remplit la cuve jusqu'au niveau haut, puis une vanne la vide jusqu'au niveau bas. Idéal pour découvrir étapes, transitions et réceptivités.</p>
+  <span class="go">Ouvrir la simulation →</span>
+</a>
+<a class="card" href="marquage.html">
+  <svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="112" width="260" height="16" rx="8" class="s"/>
+    <rect x="128" y="10" width="44" height="36" rx="4" class="s"/><rect x="146" y="46" width="8" height="28" class="s"/><rect x="134" y="72" width="32" height="10" rx="2" class="s"/>
+    <rect x="132" y="84" width="36" height="28" rx="3" fill="var(--water)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="150" cy="98" r="6" fill="var(--yel)"/>
+    <circle cx="60" cy="140" r="5" fill="var(--on)"/><circle cx="150" cy="140" r="5" fill="var(--on)"/><circle cx="250" cy="140" r="5" fill="var(--on)"/>
+  </svg>
+  <span class="lvl">Intermédiaire · 6 étapes</span>
+  <h2>Poste de marquage</h2>
+  <p>Convoyeur, vérin double effet et capteurs. Temporisation, front descendant, modes cycle par cycle / continu / pas à pas, arrêt d'urgence et chronogramme.</p>
+  <span class="go">Ouvrir la simulation →</span>
+</a>
 </main>
-
-<script>
-{
-const $=id=>document.getElementById(id), NS='http://www.w3.org/2000/svg';
-const P0=110,P1=400,P2=700,END=765;
-const S={X:[1,0,0,0,0,0],tA:[0,0,0,0,0,0],t:0,dcy:false,au:false,step:false,go:false,cont:false,piece:null,mag:5,bac:0,ok:0,c:0,dir:-1,prevP2:false,p2Ev:false,feed:0,spd:1,belt:0,cs:null,last:null,fir:[],hist:[],samp:0};
-const STEPS=['','KM1 : avance convoyeur','14M1 : sortie vérin','Marquage','12M1 : rentrée vérin','KM1 : évacuation'];
-const TR=[
- {f:0,t:1,txt:'dcy · p0 · 1S1',ok:I=>I.dcy&&I.p0&&I.s1},
- {f:1,t:2,txt:'p1',ok:I=>I.p1},
- {f:2,t:3,txt:'1S2',ok:I=>I.s2},
- {f:3,t:4,txt:'t/X3/1 s',ok:()=>S.t-S.tA[3]>=1},
- {f:4,t:5,txt:'1S1',ok:I=>I.s1},
- {f:5,t:0,txt:'↓p2',ok:()=>S.p2Ev}];
-const IO=[
- ['dcy','Entrée','Bouton départ cycle',I=>I.dcy],
- ['p0','Entrée','Capteur présence pièce en entrée',I=>I.p0],
- ['p1','Entrée','Capteur pièce sous le vérin',I=>I.p1],
- ['p2','Entrée','Capteur fin de convoyeur',I=>I.p2],
- ['1S1','Entrée','Fin de course vérin rentré',I=>I.s1],
- ['1S2','Entrée','Fin de course vérin sorti',I=>I.s2],
- ['KM1','Sortie','Contacteur moteur convoyeur',(I,O)=>O.km],
- ['14M1','Sortie','Bobine distributeur 1V1, sortie vérin',(I,O)=>O.y14],
- ['12M1','Sortie','Bobine distributeur 1V1, rentrée vérin',(I,O)=>O.y12]];
-
-const inputs=()=>{const x=S.piece?S.piece.x:-999,p2=!!S.piece&&x>=680;return{dcy:S.dcy,p0:Math.abs(x-P0)<20,p1:Math.abs(x-P1)<8,p2,s1:S.c<=0.01,s2:S.c>=0.99}};
-const outputs=()=>{const a=!S.au,X=S.X;return{km:a&&!!(X[1]||X[5]),y14:a&&!!X[2],y12:a&&!!X[4]}};
-
-function evolve(I){
-  S.fir=S.au?[]:TR.filter(t=>S.X[t.f]&&t.ok(I));
-  if(!S.fir.length||(S.step&&!S.go))return;
-  S.go=false;const fr=S.fir;
-  fr.forEach(t=>S.X[t.f]=0);fr.forEach(t=>{S.X[t.t]=1;S.tA[t.t]=S.t});
-  fr.forEach(t=>{if(t.f===0){S.cs=S.t;if(!S.cont)S.dcy=false}if(t.f===5){S.p2Ev=false;S.last=S.t-S.cs}});
-  S.fir=[];
-}
-function physics(dt,O){
-  if(O.km&&S.piece){S.piece.x+=110*dt;S.belt+=110*dt;if(S.piece.x>=END){S.bac++;if(S.piece.m)S.ok++;S.piece=null}}
-  if(O.y14)S.dir=1;if(O.y12)S.dir=-1;
-  if(!S.au)S.c=Math.min(1,Math.max(0,S.c+S.dir*1.3*dt));
-  if(S.c>=0.99&&S.piece&&Math.abs(S.piece.x-P1)<10)S.piece.m=true;
-  if(!S.piece&&S.mag>0&&!S.au){S.feed+=dt;if(S.feed>0.6){S.piece={x:P0,m:false};S.mag--;S.feed=0}}else S.feed=0;
-}
-
-/* ---- construction du synoptique ---- */
-const sens=[['p0',P0],['p1',P1],['p2',P2]];
-$('sens').innerHTML=sens.map(([n,x])=>`<line id="bm${n}" class="beam" x1="${x}" y1="200" x2="${x}" y2="160"/><rect x="${x-9}" y="236" width="18" height="16" class="body" rx="2"/><circle id="L${n}" cx="${x}" cy="244" r="5" class="led"/><text x="${x+14}" y="262" class="lbl">${n}</text>`).join('');
-
-/* ---- construction du GRAFCET ---- */
-const gy=i=>24+i*86,CX=82;
-let g=`<path class="ln" d="M${CX} ${gy(5)+44} V${gy(5)+80} H30 V8 H${CX} V${gy(0)}"/><path d="M24 290 l6 -12 l6 12z" fill="var(--ink)"/>`;
-STEPS.forEach((a,i)=>{const y=gy(i);
-  g+=`<rect id="st${i}" class="st" x="60" y="${y}" width="44" height="44"/>`;
-  if(i===0)g+=`<rect x="64" y="${y+4}" width="36" height="36" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
-  g+=`<text class="num" x="${CX}" y="${y+28}" text-anchor="middle">${i}</text><circle id="tk${i}" class="tok" cx="${CX}" cy="${y+38}" r="4" style="display:none"/>`;
-  if(a)g+=`<line class="ln" x1="104" y1="${y+22}" x2="122" y2="${y+22}"/><rect id="ac${i}" class="act" x="122" y="${y}" width="230" height="44"/>`+(i===3?`<rect id="tbar" class="tbar" x="123" y="${y+38}" width="0" height="5"/>`:'')+`<text class="atx" x="132" y="${y+27}">${a}</text>`;
-  if(i<5)g+=`<line class="ln" x1="${CX}" y1="${y+44}" x2="${CX}" y2="${gy(i+1)}"/>`;
-});
-TR.forEach((t,i)=>{const y=gy(i)+65;g+=`<line id="br${i}" class="bar" x1="66" y1="${y}" x2="98" y2="${y}"/><text id="rc${i}" class="rc" x="108" y="${y+5}">${t.txt}</text>`});
-$('gr').innerHTML=g;
-$('io').innerHTML=IO.map((r,i)=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="dot" id="io${i}"></span></td></tr>`).join('');
-
-/* ---- rendu ---- */
-const tog=(id,on)=>$(id).classList.toggle('on',!!on);
-function render(I,O){
-  const pc=$('piece');
-  if(S.piece){pc.style.display='';pc.setAttribute('transform',`translate(${S.piece.x} 206)`);$('mark').style.display=S.piece.m?'':'none'}else pc.style.display='none';
-  const ext=S.c*68;$('rod').setAttribute('height',20+ext);$('stamp').setAttribute('y',84+ext);
-  $('beltS').setAttribute('stroke-dashoffset',-S.belt);
-  $('mag').innerHTML=Array.from({length:Math.min(S.mag,6)},(_,k)=>`<rect x="88" y="${132-k*22}" width="44" height="18" class="pc" rx="2"/>`).join('');
-  $('magN').textContent=S.mag;$('bacN').textContent=S.bac;
-  tog('s1L',I.s1);tog('s2L',I.s2);
-  sens.forEach(([n])=>{tog('L'+n,I[n]);tog('bm'+n,I[n])});
-  S.X.forEach((x,i)=>{tog('st'+i,x);$('tk'+i).style.display=x?'':'none';const a=$('ac'+i);if(a)a.classList.toggle('on',!!x&&!S.au)});
-  $('tbar').setAttribute('width',S.X[3]?Math.min(1,(S.t-S.tA[3]))*228:0);
-  TR.forEach((t,i)=>{$('rc'+i).classList.toggle('t',!!t.ok(I));$('br'+i).classList.toggle('arm',S.step&&S.fir.includes(t))});
-  IO.forEach((r,i)=>tog('io'+i,r[3](I,O)));
-  $('stX').textContent=S.X.map((x,i)=>x?'X'+i:'').filter(Boolean).join(' ');
-  $('stOk').textContent=S.ok;
-  $('stCy').textContent=S.last==null?'–':S.last.toFixed(1)+' s';
-  $('stMode').textContent=S.au?'AU':S.step?'Pas à pas':S.dcy?'En marche':'Attente';
-  $('bFire').disabled=!(S.step&&S.fir.length);
-}
-
-/* ---- chronogramme ---- */
-const cv=$('chr'),SIG=[['dcy',I=>I.dcy],['p0',I=>I.p0],['p1',I=>I.p1],['p2',I=>I.p2],['1S1',I=>I.s1],['1S2',I=>I.s2],['KM1',(I,O)=>O.km],['14M1',(I,O)=>O.y14],['12M1',(I,O)=>O.y12]];
-function drawChr(){
-  const W=cv.clientWidth,H=cv.clientHeight,d=devicePixelRatio||1;if(!W)return;
-  if(cv.width!==W*d){cv.width=W*d;cv.height=H*d}
-  const c=cv.getContext('2d'),cs=getComputedStyle(document.body),ink=cs.getPropertyValue('--ink'),mu=cs.getPropertyValue('--line'),on=cs.getPropertyValue('--on');
-  c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,W,H);
-  const L=48,rh=H/SIG.length,t1=S.t,t0=t1-12,xs=t=>L+(t-t0)/12*(W-L-6);
-  c.font='13px Barlow,sans-serif';c.textBaseline='middle';
-  SIG.forEach((s,r)=>{const y0=r*rh,hi=y0+rh*0.2,lo=y0+rh*0.8;
-    c.fillStyle=ink;c.fillText(s[0],0,y0+rh/2);
-    c.strokeStyle=mu;c.lineWidth=1;c.beginPath();c.moveTo(L,lo);c.lineTo(W,lo);c.stroke();
-    c.strokeStyle=r>5?on:ink;c.lineWidth=2;c.beginPath();let py=null;
-    S.hist.forEach(h=>{if(h.t<t0)return;const y=h.b[r]?hi:lo,x=xs(h.t);if(py==null)c.moveTo(x,y);else{c.lineTo(x,py);c.lineTo(x,y)}py=y});
-    c.stroke();});
-}
-const ro=new ResizeObserver(drawChr);ro.observe(cv);
-
-/* ---- boucle ---- */
-let prev=performance.now();
-function loop(now){
-  const dt=Math.min(0.05,(now-prev)/1000)*S.spd;prev=now;S.t+=dt;
-  let I=inputs();
-  if(S.prevP2&&!I.p2&&S.X[5])S.p2Ev=true;S.prevP2=I.p2;
-  evolve(I);
-  physics(dt,outputs());
-  I=inputs();const O=outputs();
-  S.samp+=dt;if(S.samp>=0.05){S.samp=0;S.hist.push({t:S.t,b:SIG.map(s=>s[1](I,O))});while(S.hist.length&&S.hist[0].t<S.t-13)S.hist.shift()}
-  render(I,O);drawChr();
-  requestAnimationFrame(loop);
-}
-
-/* ---- commandes ---- */
-$('bDcy').onclick=()=>{S.dcy=true};
-$('bStop').onclick=()=>{S.dcy=false};
-$('bAu').onclick=()=>{S.au=!S.au;const b=$('bAu');b.textContent=S.au?'Réarmer':"Arrêt d'urgence";b.classList.toggle('armed',S.au)};
-$('bInit').onclick=()=>{if(S.piece&&!S.piece.m)S.mag++;Object.assign(S,{X:[1,0,0,0,0,0],dcy:false,piece:null,c:0,dir:-1,p2Ev:false,prevP2:false,fir:[]})};
-const setMode=c=>{S.cont=c;$('mCy').setAttribute('aria-pressed',!c);$('mCo').setAttribute('aria-pressed',c)};
-$('mCy').onclick=()=>setMode(false);$('mCo').onclick=()=>setMode(true);
-$('cStep').onchange=e=>{S.step=e.target.checked};
-$('bFire').onclick=()=>{S.go=true};
-$('bAdd').onclick=()=>{S.mag++};$('bAdd5').onclick=()=>{S.mag+=5};
-$('spd').oninput=e=>{S.spd=+e.target.value;$('spdV').textContent='×'+S.spd};
-requestAnimationFrame(loop);
-}
-</script>
+<footer>Supports de TP : automatisme et GRAFCET</footer>
 </body>
 </html>
