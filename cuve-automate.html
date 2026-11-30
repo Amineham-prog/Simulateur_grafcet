@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Cuve pilotée par automate</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: TP d'automatisme, rigoureux et lisible.
+   IDEA: le dossier technique d'un petit système : câblage API, GRAFCET adressé, programme, partie opérative.
+   PICTURE: l'automate câblé avec ses voyants d'E/S qui s'allument + la cuve qui se remplit.
+   COLOUR and TYPE: gris acier, orange tension, vert voyant, bleu eau, jaune sécurité ; Barlow.
+   LAYOUT: bandeau, pupitre, câblage pleine largeur, cuve + GRAFCET, puis programme et table d'affectation. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--plc:light-dark(#d9dee2,#2a3036);--on:light-dark(#138a3f,#30c06a);--live:#e8590c;--yel:#f2b705;--water:#2f86c9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#f1f3f5;padding:20px max(5vw,16px) 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+header a{color:var(--yel);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:22px;margin-bottom:8px}
+header p{margin:6px 0 0;color:#b8c0c7;max-width:72ch}
+main{max-width:1240px;margin:0 auto;padding:20px max(4vw,12px) 40px;display:grid;gap:16px;align-items:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.wide{grid-column:1/-1}
+svg{width:100%;height:auto;display:block}svg text{font-family:Barlow,sans-serif}
+.w{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round}.w.lv{stroke:var(--live);stroke-width:3}
+.dsh{stroke-dasharray:4 3;stroke-width:1.5}.pt{fill:var(--ink)}
+.lb{font-size:14px;font-weight:600;fill:var(--ink)}.tn{font-size:12px;font-weight:600;fill:var(--ink)}.rl{font-size:13px;fill:var(--mute)}
+.coil{fill:var(--panel);stroke:var(--ink);stroke-width:2}.coil.en{fill:var(--on)}
+.led{fill:var(--line);stroke:var(--ink)}.led.on{fill:#30c06a}
+.plc{fill:var(--plc);stroke:var(--ink);stroke-width:2}
+.term{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}
+.tank{fill:none;stroke:var(--ink);stroke-width:3}.pipe{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}
+.st{fill:var(--panel);stroke:var(--ink);stroke-width:2}.st.on{fill:color-mix(in srgb,var(--on) 22%,var(--panel));stroke:var(--on)}
+.ac{fill:var(--panel);stroke:var(--ink);stroke-width:1.5}.ac.on{stroke:var(--on);stroke-width:3}
+.ln{stroke:var(--ink);stroke-width:2;fill:none}.bar{stroke:var(--ink);stroke-width:5}
+.rc{fill:var(--mute);font-size:15px}.rc.t{fill:var(--on);font-weight:600}
+.num{font:700 20px "Barlow Condensed",sans-serif;fill:var(--ink)}
+.pup{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.grp{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;color:var(--mute)}
+.pb{width:64px;height:64px;border-radius:50%;border:4px solid #2a2f34;font:700 14px Barlow,sans-serif;color:#fff;background:#1f9d55;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #2a2f34}
+.pb.dn{transform:translateY(3px);box-shadow:0 1px 0 #2a2f34}
+.sw{width:76px;height:40px;border-radius:20px;border:2px solid var(--ink);background:var(--line);position:relative;cursor:pointer}
+.sw::after{content:"";position:absolute;top:3px;left:4px;width:30px;height:30px;border-radius:50%;background:var(--ink);transition:left .15s}
+.sw[aria-pressed=true]{background:var(--on)}.sw[aria-pressed=true]::after{left:38px}
+.tb{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 15px Barlow,sans-serif;cursor:pointer}
+.pb:focus-visible,.sw:focus-visible,.tb:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.leg{font-size:14px;color:var(--mute);margin:8px 0 0}.leg b{color:var(--live)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:13px;color:var(--mute)}
+code{font-weight:600}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--line);vertical-align:middle}.dot.on{background:var(--on)}
+.prog{font-size:16px;line-height:1.9}.prog div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.note{font-size:14px;color:var(--mute);margin:10px 0 0}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body>
+<header>
+<a href="./">← Retour aux simulations</a>
+<h1>Cuve pilotée par un automate</h1>
+<p>Le bouton et les deux capteurs sont câblés sur les entrées de l'automate, la pompe et la vanne sur ses sorties. Le programme exécute le GRAFCET à chaque cycle : lecture des entrées, traitement, écriture des sorties.</p>
+</header>
+<main>
+<section class="card wide">
+<h2>Pupitre</h2>
+<div class="pup">
+  <div class="grp"><button class="sw" id="run" aria-pressed="true" aria-label="RUN / STOP"></button>Automate RUN / STOP</div>
+  <div class="grp"><button class="pb" id="dcy">dcy</button>Départ cycle (S1)</div>
+  <div class="grp"><button class="tb" id="rst">Réinitialiser</button>Retour étape 0, cuve vide</div>
+</div>
+<p class="leg">Maintenez « dcy » appuyé un instant. En <b>orange</b>, les fils sous 24 V. Les voyants de l'automate montrent l'état de chaque entrée et sortie.</p>
+</section>
+
+<section class="card wide">
+<h2>Câblage de l'automate (24 V DC)</h2>
+<svg id="wir" viewBox="0 0 640 370" role="img" aria-label="Schéma de câblage des entrées et sorties de l'automate"></svg>
+</section>
+
+<section class="card">
+<h2>Partie opérative</h2>
+<svg id="tank" viewBox="0 0 380 330" role="img" aria-label="Cuve, pompe, vanne et capteurs"></svg>
+</section>
+
+<section class="card">
+<h2>GRAFCET point de vue automate</h2>
+<svg id="gr" viewBox="0 0 340 340" role="img" aria-label="GRAFCET adressé"></svg>
+</section>
+
+<section class="card">
+<h2>Table d'affectation des E/S</h2>
+<table>
+<thead><tr><th>Adresse</th><th>Repère</th><th>Désignation</th><th>État</th></tr></thead>
+<tbody id="io"></tbody>
+</table>
+</section>
+
+<section class="card">
+<h2>Programme : traduction du GRAFCET</h2>
+<div class="prog" id="prog"></div>
+<p class="note">Chaque étape est une mémoire M. Elle est mise à 1 (S, set) quand la transition en amont est franchissable, et remise à 0 (R, reset) quand l'étape suivante devient active. Au démarrage, M0 est forcée à 1 (étape initiale).</p>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={run:true,dcy:false,lvl:0,M:[1,0,0]};
+const IN=()=>({i0:S.dcy,i1:S.lvl<=.15,i2:S.lvl>=.85});
+
+/* ---- programme automate : un cycle de scrutation ---- */
+function scan(I){
+  if(!S.run)return{q0:false,q1:false};
+  const [m0,m1,m2]=S.M;
+  const s1=m0&&I.i0&&I.i1, s2=m1&&I.i2, s0=m2&&I.i1;   // transitions franchissables
+  if(s1){S.M[0]=0;S.M[1]=1} if(s2){S.M[1]=0;S.M[2]=1} if(s0){S.M[2]=0;S.M[0]=1}
+  return{q0:!!S.M[1],q1:!!S.M[2]};                       // actions des étapes
+}
+
+/* ---- dessins ---- */
+const W=(x1,y1,x2,y2,on)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="w${on?' lv':''}"/>`;
+const T=(x,y,t,c='lb',a='start')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+const D=(x,y)=>`<circle cx="${x}" cy="${y}" r="2.6" class="pt"/>`;
+function NO(x,y,cl,o,lab,act){ // contact NO de y à y+40, entrée toujours sous tension
+  const a=act==='push'?`<path d="M${x-5} ${y+20}H${x-24}M${x-24} ${y+14}V${y+26}" class="w dsh"/>`:`<path d="M${x-5} ${y+20}H${x-18}" class="w dsh"/><path d="M${x-30} ${y+14}h12v12h-12z" class="w" stroke-width="1.5"/>`;
+  return W(x,y,x,y+12,true)+W(x,y+28,x,y+40,o)+`<line x1="${x}" y1="${y+28}" x2="${cl?x:x-11}" y2="${cl?y+12:y+14}" class="w${o?' lv':''}"/>`+a+D(x,y+12)+D(x,y+28)+T(x+8,y+25,lab);
+}
+function wiring(I,Q){
+  const X=[70,170,270],lab=['S1 dcy','b','h'],act=['push','flot','flot'],ad=['I0.0','I0.1','I0.2'],v=[I.i0,I.i1,I.i2];
+  let s=W(20,30,430,30,true)+T(0,22,'+24 V','rl')+W(20,350,600,350,false)+T(0,362,'0 V','rl');
+  // capteurs et bouton sur les entrées
+  X.forEach((x,i)=>{s+=W(x,30,x,70,true)+NO(x,70,v[i],v[i],lab[i],act[i])+W(x,110,x,170,v[i])+`<rect x="${x-14}" y="170" width="28" height="18" class="term"/>`+T(x,206,ad[i],'tn','middle')+`<circle cx="${x}" cy="222" r="7" class="led${v[i]?' on':''}"/>`});
+  // alimentation de l'automate
+  s+=W(400,30,400,170,true)+`<rect x="386" y="170" width="28" height="18" class="term"/>`+T(400,206,'L+','tn','middle');
+  s+=`<rect x="436" y="170" width="28" height="18" class="term"/>`+T(450,206,'M','tn','middle')+W(450,170,450,150,false)+W(450,150,600,150,false)+W(600,150,600,350,false);
+  // corps de l'automate
+  s=`<rect x="40" y="160" width="500" height="110" rx="6" class="plc"/>`+s;
+  s+=T(400,242,'Automate programmable (API)','lb','middle')+T(400,260,S.run?'RUN · programme GRAFCET':'STOP · sorties à 0','rl','middle')+`<circle cx="515" cy="190" r="7" class="led${S.run?' on':''}"/>`+T(515,212,'RUN','tn','middle');
+  // sorties vers les actionneurs
+  [[110,'Q0.0','KM1','pompe',Q.q0],[220,'Q0.1','YV1','vanne',Q.q1]].forEach(([x,a,r,n,on])=>{
+    s+=`<circle cx="${x}" cy="244" r="7" class="led${on?' on':''}"/>`+T(x,262,a,'tn','middle')+`<rect x="${x-14}" y="270" width="28" height="18" class="term"/>`;
+    s+=W(x,288,x,300,on)+`<rect x="${x-18}" y="300" width="36" height="24" class="coil${on?' en':''}"/>`+W(x,324,x,350,false)+T(x+24,317,r)+T(x+24,333,n,'rl');
+  });
+  return s;
+}
+function tank(Q){
+  const h=S.lvl*218,km=Q.q0,yv=Q.q1,I=IN();
+  return `<rect x="20" y="40" width="70" height="16" class="pipe"/><circle cx="40" cy="48" r="20" class="led${km?' on':''}"/>`+T(40,54,'P','lb','middle')+T(40,20,'Pompe (KM1)','rl','middle')
+   +`<rect x="92" y="56" width="10" height="${km?Math.max(0,214-h):0}" fill="var(--water)"/><rect x="102" y="${270-h}" width="156" height="${h}" fill="var(--water)" opacity=".85"/>`
+   +`<path d="M100 50V272H260V50" class="tank"/>`
+   +W(260,90,275,90)+`<circle cx="284" cy="90" r="8" class="led${I.i2?' on':''}"/>`+T(298,95,'h')+T(298,113,'niveau haut','rl')
+   +W(260,240,275,240)+`<circle cx="284" cy="240" r="8" class="led${I.i1?' on':''}"/>`+T(298,245,'b')+T(298,263,'niveau bas','rl')
+   +`<rect x="172" y="272" width="16" height="40" class="pipe"/><rect x="164" y="284" width="32" height="18" rx="3" class="led${yv?' on':''}"/>`+T(204,298,'Vanne (YV1)','rl')
+   +`<rect x="175" y="312" width="10" height="${yv?14:0}" fill="var(--water)"/>`;
+}
+/* GRAFCET adressé */
+const ACT=['','Q0.0 : pompe KM1','Q0.1 : vanne YV1'];
+const TR=[{t:'I0.0 · I0.1',ok:I=>I.i0&&I.i1},{t:'I0.2',ok:I=>I.i2},{t:'I0.1',ok:I=>I.i1}];
+const gy=i=>20+i*100,CX=80;
+let g=`<path class="ln" d="M${CX} ${gy(2)+44}V${gy(2)+84}H30V6H${CX}V${gy(0)}"/><path d="M24 170l6-12 6 12z" fill="var(--ink)"/>`;
+ACT.forEach((a,i)=>{const y=gy(i);
+  g+=`<rect id="st${i}" class="st" x="58" y="${y}" width="44" height="44"/>`+(i?'':`<rect x="62" y="${y+4}" width="36" height="36" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`)+`<text class="num" x="${CX}" y="${y+29}" text-anchor="middle">${i}</text>`;
+  if(a)g+=`<line class="ln" x1="102" y1="${y+22}" x2="120" y2="${y+22}"/><rect id="ac${i}" class="ac" x="120" y="${y}" width="200" height="44"/><text x="132" y="${y+28}" font-size="16" fill="var(--ink)">${a}</text>`;
+  if(i<2)g+=`<line class="ln" x1="${CX}" y1="${y+44}" x2="${CX}" y2="${gy(i+1)}"/>`;
+});
+TR.forEach((t,i)=>{const y=gy(i)+72;g+=`<line class="bar" x1="64" y1="${y}" x2="96" y2="${y}"/><text id="rc${i}" class="rc" x="108" y="${y+6}">${t.t}</text>`});
+$('gr').innerHTML=g;
+/* table d'affectation */
+const IO=[['I0.0','S1','Bouton départ cycle (dcy)',(I)=>I.i0],['I0.1','b','Capteur niveau bas',(I)=>I.i1],['I0.2','h','Capteur niveau haut',(I)=>I.i2],['Q0.0','KM1','Contacteur pompe de remplissage',(I,Q)=>Q.q0],['Q0.1','YV1','Électrovanne de vidange',(I,Q)=>Q.q1]];
+$('io').innerHTML=IO.map((r,i)=>`<tr><td><code>${r[0]}</code></td><td>${r[1]}</td><td>${r[2]}</td><td><span class="dot" id="io${i}"></span></td></tr>`).join('');
+/* programme */
+const PR=[['M0','<b>M0</b> (étape 0) : S = M2 · I0.1 &nbsp;|&nbsp; R = M1'],['M1','<b>M1</b> (étape 1) : S = M0 · I0.0 · I0.1 &nbsp;|&nbsp; R = M2'],['M2','<b>M2</b> (étape 2) : S = M1 · I0.2 &nbsp;|&nbsp; R = M0'],['Q0','<b>Q0.0</b> = M1'],['Q1','<b>Q0.1</b> = M2']];
+$('prog').innerHTML=PR.map((p,i)=>`<div><span class="dot" id="pg${i}"></span><span>${p[1]}</span></div>`).join('');
+
+/* ---- pupitre ---- */
+const b=$('dcy'),on=v=>{S.dcy=v;b.classList.toggle('dn',v)};
+b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture?.(e.pointerId);on(true)});
+['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>on(false)));
+b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on(true)}});b.addEventListener('keyup',()=>on(false));
+b.addEventListener('contextmenu',e=>e.preventDefault());
+$('run').onclick=()=>{S.run=!S.run;$('run').setAttribute('aria-pressed',S.run)};
+$('rst').onclick=()=>{S.M=[1,0,0];S.lvl=0};
+
+const tog=(id,v)=>$(id).classList.toggle('on',!!v);
+let prev=performance.now(),key='';
+function loop(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  const I=IN(),Q=scan(I);                                 // lecture → traitement → écriture
+  if(Q.q0)S.lvl=Math.min(1,S.lvl+.18*dt);
+  if(Q.q1)S.lvl=Math.max(0,S.lvl-.22*dt);
+  const I2=IN(),k=JSON.stringify([I2,Q,S.run,S.M]);
+  if(k!==key){key=k;$('wir').innerHTML=wiring(I2,Q);
+    S.M.forEach((m,i)=>{tog('st'+i,m);const a=$('ac'+i);if(a)a.classList.toggle('on',!!m)});
+    TR.forEach((t,i)=>$('rc'+i).classList.toggle('t',!!t.ok(I2)));
+    IO.forEach((r,i)=>tog('io'+i,r[3](I2,Q)));
+    [S.M[0],S.M[1],S.M[2],Q.q0,Q.q1].forEach((v,i)=>tog('pg'+i,v));}
+  $('tank').innerHTML=tank(Q);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
