@@ -42,7 +42,7 @@ svg{width:100%;height:auto;display:block}svg text{font-family:Barlow,sans-serif}
 .pb{width:64px;height:64px;border-radius:50%;border:4px solid #2a2f34;font:700 15px Barlow,sans-serif;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #2a2f34}
 .pb:active,.pb.dn{transform:translateY(3px);box-shadow:0 1px 0 #2a2f34}
 .pb:focus-visible,.sw:focus-visible,.tb:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
-.r{background:var(--red)}.g{background:#1f9d55}.k{background:#3b4248}
+.r{background:var(--red)}.au{width:76px;height:76px;border-color:var(--yel);border-width:7px;box-shadow:0 4px 0 #2a2f34}.au.lk{transform:translateY(4px);box-shadow:0 0 0 #2a2f34;filter:brightness(.85)}.g{background:#1f9d55}.k{background:#3b4248}
 .sw{width:76px;height:40px;border-radius:20px;border:2px solid var(--ink);background:var(--line);position:relative;cursor:pointer}
 .sw::after{content:"";position:absolute;top:3px;left:4px;width:30px;height:30px;border-radius:50%;background:var(--ink);transition:left .15s}
 .sw[aria-pressed=true]{background:var(--on)}.sw[aria-pressed=true]::after{left:38px}
@@ -61,19 +61,20 @@ ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
 <header>
 <a href="./">← Retour aux simulations</a>
 <h1>Marche / arrêt d'un moteur</h1>
-<p>Un moteur triphasé M1 commandé par le contacteur KM1, avec deux boutons : S1 pour la marche, S0 pour l'arrêt. L'auto-maintien garde le moteur en marche quand on relâche S1.</p>
+<p>Un moteur triphasé M1 commandé par le contacteur KM1, avec S1 pour la marche, S2 pour l'arrêt normal et S0 pour l'arrêt d'urgence. L'auto-maintien garde le moteur en marche quand on relâche S1.</p>
 </header>
 <main>
 <section class="card wide">
 <h2>Pupitre</h2>
 <div class="pup">
   <div class="grp"><button class="sw" id="q1" aria-pressed="false" aria-label="Sectionneur Q1"></button>Q1 sectionneur</div>
-  <div class="grp"><button class="pb r" id="s0">S0</button>Arrêt</div>
+  <div class="grp"><button class="pb r au" id="s0" aria-pressed="false">AU</button>S0 arrêt d'urgence</div>
+  <div class="grp"><button class="pb r" id="s2">S2</button>Arrêt</div>
   <div class="grp"><button class="pb g" id="s1">S1</button>Marche moteur</div>
   <div class="grp"><div class="vy" id="h1"></div>H1 marche</div>
   <div class="grp"><button class="tb" id="f2">Simuler une surcharge</button>Relais thermique F2</div>
 </div>
-<p class="leg">Les boutons S0 et S1 sont des poussoirs : maintenez-les appuyés. En <b>orange</b>, les conducteurs sous tension.</p>
+<p class="leg">S1 et S2 sont des poussoirs : maintenez-les appuyés. L'arrêt d'urgence S0 reste enfoncé : recliquez pour le déverrouiller. En <b>orange</b>, les conducteurs sous tension.</p>
 </section>
 
 <section class="card">
@@ -88,11 +89,13 @@ ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
 
 <section class="card wide">
 <h2>Équations et points à observer</h2>
-<div class="eq"><span id="e0" class="dot"></span><b>KM1</b> = <span class="ov">S0</span> · (S1 + KM1) · <span class="ov">F2</span></div>
+<div class="eq"><span id="e0" class="dot"></span><b>KM1</b> = <span class="ov">S0</span> · <span class="ov">S2</span> · (S1 + KM1) · <span class="ov">F2</span></div>
 <div class="eq"><span id="e1" class="dot"></span><b>H1</b> = KM1</div>
 <ul>
 <li><b>Auto-maintien :</b> relâchez S1, le contact KM1 13-14 garde la bobine alimentée.</li>
-<li><b>Arrêt prioritaire :</b> S0 est un contact fermé au repos ; en l'ouvrant, on coupe la bobine même si S1 est appuyé.</li>
+<li><b>Arrêt normal :</b> S2 est un contact fermé au repos : un appui coupe la bobine KM1, l'auto-maintien est perdu.</li>
+<li><b>Arrêt d'urgence :</b> S0 reste verrouillé. Tant qu'il n'est pas déverrouillé, S1 n'a aucun effet. Le déverrouiller ne redémarre pas le moteur : il faut réappuyer sur S1.</li>
+<li><b>Priorité à l'arrêt :</b> S0 et S2 sont en série avant S1, donc l'arrêt l'emporte même si on appuie sur marche.</li>
 <li><b>Sécurité :</b> une surcharge ouvre F2 95-96 et le moteur s'arrête. Il faut réarmer F2 puis réappuyer sur S1.</li>
 <li><b>Sectionneur :</b> Q1 ouvert, plus rien n'est alimenté.</li>
 </ul>
@@ -101,15 +104,15 @@ ul{margin:8px 0 0;padding-left:20px}li{margin:4px 0}
 <script>
 {
 const $=id=>document.getElementById(id);
-const S={q1:false,s0:false,s1:false,f2:false,km1:false};
+const S={q1:false,s0:false,s1:false,s2:false,f2:false,km1:false};
 let L={};
 
 /* ---- logique ---- */
 function logic(){
   const pw=S.q1;
-  S.km1=pw&&!S.s0&&(S.s1||S.km1)&&!S.f2;
-  const bus=pw&&!S.s0;
-  L={pw,bus,b1s1:bus&&S.s1,b1k:bus&&S.km1,j1:bus&&(S.s1||S.km1),a1:bus&&(S.s1||S.km1)&&!S.f2,h1:pw&&S.km1};
+  const a0=pw&&!S.s0,bus=a0&&!S.s2;
+  S.km1=bus&&(S.s1||S.km1)&&!S.f2;
+  L={pw,a0,bus,b1s1:bus&&S.s1,b1k:bus&&S.km1,j1:bus&&(S.s1||S.km1),a1:bus&&(S.s1||S.km1)&&!S.f2,h1:pw&&S.km1};
 }
 
 /* ---- symboles ---- */
@@ -132,7 +135,7 @@ const LAMP=(x,y,on,cl,i,lab)=>W(x,y,x,y+10,i)+`<circle cx="${x}" cy="${y+22}" r=
 function ctrl(){
   let s=W(20,30,260,30,L.pw)+`<rect x="30" y="24" width="24" height="12" class="fz"/>`+W(30,30,54,30,L.pw)+T(42,18,'F1','lb','middle')+T(0,18,'24 V','rl');
   s+=W(20,430,260,430,false)+T(20,446,'0 V','rl');
-  s+=W(90,30,90,40,L.pw)+NC(90,40,!S.s0,L.pw,L.bus,'S0','11','12',true)+W(90,80,90,120,L.bus);
+  s+=W(90,30,90,34,L.pw)+NC(90,34,!S.s0,L.pw,L.a0,'S0 AU','11','12',true)+W(90,74,90,80,L.a0)+NC(90,80,!S.s2,L.a0,L.bus,'S2','21','22',true);
   s+=W(90,120,160,120,L.bus)+W(160,120,160,125,L.bus);
   s+=NO(90,125,S.s1,L.bus,L.b1s1,'S1','13','14',true)+NO(160,125,S.km1,L.bus,L.b1k,'KM1','13','14');
   s+=W(90,165,90,180,L.b1s1)+W(160,165,160,180,L.b1k)+W(90,180,160,180,L.j1)+W(90,180,90,210,L.j1);
@@ -162,7 +165,8 @@ function hold(id,key){
   b.addEventListener('keyup',()=>on(false));
   b.addEventListener('contextmenu',e=>e.preventDefault());
 }
-hold('s0','s0');hold('s1','s1');
+hold('s1','s1');hold('s2','s2');
+$('s0').onclick=()=>{S.s0=!S.s0;$('s0').classList.toggle('lk',S.s0);$('s0').setAttribute('aria-pressed',S.s0)};
 $('q1').onclick=()=>{S.q1=!S.q1;$('q1').setAttribute('aria-pressed',S.q1)};
 $('f2').onclick=()=>{S.f2=!S.f2;$('f2').textContent=S.f2?'Réarmer F2':'Simuler une surcharge'};
 
@@ -170,7 +174,7 @@ let key='',prev=performance.now();
 function loop(now){
   const dt=Math.min(.05,(now-prev)/1000);prev=now;
   logic();
-  const k=JSON.stringify([S.q1,S.s0,S.s1,S.f2,S.km1]);
+  const k=JSON.stringify([S.q1,S.s0,S.s1,S.s2,S.f2,S.km1]);
   if(k!==key){key=k;$('ctrl').innerHTML=ctrl();$('pow').innerHTML=pow();
     $('h1').className='vy'+(L.h1?' g':'');
     [S.km1,L.h1].forEach((v,i)=>$('e'+i).classList.toggle('on',!!v));}
