@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les 3 distributeurs de base</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cours de pneumatique pour débutants, clair et comparatif.
+   IDEA: trois bancs de démonstration côte à côte, comme sur une table de TP.
+   PICTURE: pour chaque banc, le vérin et le distributeur dont le tiroir glisse devant les orifices.
+   COLOUR and TYPE: gris acier, bleu air, vert bobine, jaune sécurité ; Barlow.
+   LAYOUT: bandeau, trois cartes, tableau comparatif dessous. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--on:light-dark(#138a3f,#30c06a);--yel:#f2b705;--air:#2f86c9}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#f1f3f5;padding:20px max(5vw,16px) 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+header a{color:var(--yel);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:24px}
+header p{margin:6px 0 0;color:#b8c0c7;max-width:72ch}
+main{max-width:1280px;margin:0 auto;padding:20px max(3vw,12px) 40px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.wide{grid-column:1/-1}
+.sub{color:var(--mute);font-size:15px;margin:2px 0 8px}
+svg{width:100%;height:auto;display:block}svg text{font-family:Barlow,sans-serif}
+.w{stroke:var(--ink);stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.body{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}
+.ch{fill:var(--air)}
+.case{fill:var(--panel);stroke:var(--ink);stroke-width:2}
+.coil{fill:var(--panel);stroke:var(--ink);stroke-width:2}.coil.en{fill:var(--on)}
+.pipe{stroke:var(--mute);stroke-width:3;fill:none}.pipe.on{stroke:var(--air);stroke-width:4}
+.pn{font-size:13px;font-weight:600;fill:var(--mute)}.lb{font-size:13px;fill:var(--mute)}
+.win{fill:none;stroke:var(--yel);stroke-width:2;stroke-dasharray:5 4}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:6px}
+.pb{min-width:64px;height:64px;padding:0 10px;border-radius:32px;border:4px solid #2a2f34;font:700 15px Barlow,sans-serif;color:#fff;background:#1f9d55;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #2a2f34}
+.pb.k{background:#3b4248}.pb.dn{transform:translateY(3px);box-shadow:0 1px 0 #2a2f34}
+.pb:focus-visible{outline:3px solid var(--yel);outline-offset:3px}
+.st{font-size:15px;padding:6px 10px;border-radius:6px;background:var(--bg)}.st b{color:var(--air)}
+ul{margin:10px 0 0;padding-left:20px;font-size:15px}li{margin:3px 0}
+.leg{font-size:14px;color:var(--mute);margin:0}.leg i{color:var(--air);font-style:normal;font-weight:600}.leg u{text-decoration-color:var(--yel);text-decoration-thickness:2px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:13px;color:var(--mute)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+<a href="./">← Retour aux simulations</a>
+<h1>Les 3 distributeurs à connaître</h1>
+<p>Trois montages de base côte à côte. Appuyez sur les bobines et regardez le tiroir du distributeur glisser : la case qui se trouve dans le cadre jaune, face aux orifices, est celle qui fonctionne.</p>
+</header>
+<main>
+<p class="leg wide">En <i>bleu</i> : l'air sous pression. <u>Cadre jaune</u> : la case active, en face des orifices. Orifices : 1 = alimentation, 2 et 4 = utilisations, 3 et 5 = échappements.</p>
+
+<section class="card">
+<h2>1. Distributeur 3/2 monostable</h2>
+<p class="sub">avec un vérin simple effet, rappel par ressort</p>
+<svg id="v0" viewBox="0 0 400 290" role="img" aria-label="Distributeur 3/2 et vérin simple effet"></svg>
+<div class="ctl"><button class="pb" id="b0">Bobine 14</button><span class="st" id="t0"></span></div>
+<ul>
+<li>Bobine alimentée : 1 → 2, l'air pousse le piston, la tige sort.</li>
+<li>Bobine relâchée : le ressort ramène le tiroir, 2 → 3 à l'échappement, le ressort du vérin fait rentrer la tige.</li>
+<li>Il faut maintenir la commande pendant tout le mouvement.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2>2. Distributeur 5/2 monostable</h2>
+<p class="sub">avec un vérin double effet</p>
+<svg id="v1" viewBox="0 0 400 290" role="img" aria-label="Distributeur 5/2 monostable et vérin double effet"></svg>
+<div class="ctl"><button class="pb" id="b1">Bobine 14</button><span class="st" id="t1"></span></div>
+<ul>
+<li>Au repos : 1 → 2, l'air pousse côté tige, le vérin reste rentré. Le côté arrière se vide par 4 → 5.</li>
+<li>Bobine alimentée : 1 → 4, la tige sort et le côté tige se vide par 2 → 3.</li>
+<li>Coupure de courant : retour en position de repos, ce qui est souvent la position de sécurité.</li>
+</ul>
+</section>
+
+<section class="card">
+<h2>3. Distributeur 5/2 bistable</h2>
+<p class="sub">avec un vérin double effet, deux bobines</p>
+<svg id="v2" viewBox="0 0 400 290" role="img" aria-label="Distributeur 5/2 bistable et vérin double effet"></svg>
+<div class="ctl"><button class="pb" id="b2">Bobine 14</button><button class="pb k" id="b3">Bobine 12</button><span class="st" id="t2"></span></div>
+<ul>
+<li>Une <b>impulsion</b> sur 14 : le tiroir bascule et <b>y reste</b>, la tige sort.</li>
+<li>Une impulsion sur 12 : le tiroir revient, la tige rentre.</li>
+<li>Effet mémoire : relâcher le bouton ou couper le courant ne change rien.</li>
+</ul>
+</section>
+
+<section class="card wide">
+<h2 style="margin-bottom:8px">Comparatif</h2>
+<table class="stack">
+<thead><tr><th>Distributeur</th><th>Vérin associé</th><th>Commande</th><th>Quand on relâche</th><th>Usage typique</th></tr></thead>
+<tbody>
+<tr><td><b>3/2 monostable</b></td><td>Simple effet</td><td>1 bobine, maintenue</td><td>Retour par ressort</td><td>Serrage, poussoir, éjection, soufflette</td></tr>
+<tr><td><b>5/2 monostable</b></td><td>Double effet</td><td>1 bobine, maintenue</td><td>Retour en position de repos</td><td>Le plus courant : position de sécurité définie</td></tr>
+<tr><td><b>5/2 bistable</b></td><td>Double effet</td><td>2 bobines, impulsion</td><td>Garde sa position</td><td>Mouvements à mémoriser, GRAFCET, transferts</td></tr>
+</tbody></table>
+</section>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* état de chaque banc : c = course du vérin (0..1), act = case commandée (1 = bobine 14), pos = position animée du tiroir */
+const B=[{t:'se',c:0,act:0,pos:0,k14:false},{t:'m',c:0,act:0,pos:0,k14:false},{t:'b',c:0,act:0,pos:0,k14:false,k12:false}];
+const WX=170,CW=60,CY=170,CH=44; // cadre des orifices (fenêtre) et taille d'une case
+
+const T=(x,y,t,c='pn',a='middle')=>`<text x="${x}" y="${y}" class="${c}" text-anchor="${a}">${t}</text>`;
+const arrow=(x1,y1,x2,y2)=>{const a=Math.atan2(y2-y1,x2-x1),h=7;return `<path d="M${x1} ${y1}L${x2} ${y2}M${x2-h*Math.cos(a-.45)} ${y2-h*Math.sin(a-.45)}L${x2} ${y2}L${x2-h*Math.cos(a+.45)} ${y2-h*Math.sin(a+.45)}" class="w"/>`};
+const stop=(x,y,up)=>`<path d="M${x} ${y}V${y+(up?10:-10)}M${x-6} ${y+(up?10:-10)}h12" class="w"/>`; // orifice bloqué
+const spring=(x1,x2,y)=>{let d=`M${x1} ${y}`;const n=6,s=(x2-x1)/n;for(let i=0;i<n;i++)d+=`l${s/2} ${i%2?7:-7}l${s/2} ${i%2?-7:7}`;return `<path d="${d}" class="w" stroke-width="1.5"/>`};
+const exhaust=x=>`<path d="M${x} 214V228M${x-6} 238l6-10 6 10z" class="w" stroke-width="1.5"/>`;
+
+/* cases : le contenu dépend du type ; x = bord gauche de la case */
+function case32(x,active){return active?arrow(x+15,214,x+15,172)+stop(x+45,214,false):arrow(x+15,170,x+45,212)+stop(x+15,214,false)}
+function case52(x,active){return active?arrow(x+30,214,x+15,172)+arrow(x+45,170,x+50,212)+stop(x+10,214,false):arrow(x+30,214,x+45,172)+arrow(x+15,170,x+10,212)+stop(x+50,214,false)}
+
+function draw(b){
+  const se=b.t==='se',px=50+b.c*140,rear=!!b.act,front=!se&&!b.act;
+  let s=T(40,20,se?'Vérin simple effet':'Vérin double effet','lb','start');
+  // vérin et chambres
+  s+=`<rect x="41" y="31" width="${px-41}" height="48" class="ch" opacity="${rear?.35:0}"/>`;
+  if(!se)s+=`<rect x="${px+10}" y="31" width="${239-px-10}" height="48" class="ch" opacity="${front?.35:0}"/>`;
+  s+=`<rect x="40" y="30" width="200" height="50" fill="none" stroke="var(--ink)" stroke-width="2"/><rect x="${px}" y="31" width="10" height="48" class="body"/><rect x="${px+10}" y="49" width="200" height="12" class="body"/>`;
+  if(se)s+=spring(px+12,236,40)+spring(px+12,236,70)+T(225,96,'mise à l\'air','lb','middle');
+  // conduites
+  s+=`<path d="M55 80V120H${WX+15}V${CY}" class="pipe${rear?' on':''}"/>`;
+  if(!se)s+=`<path d="M225 80V135H${WX+45}V${CY}" class="pipe${front?' on':''}"/>`;
+  // tiroir mobile : [case commandée | case repos]
+  const bx=WX-CW+CW*b.pos,cs=se?case32:case52;
+  s+=`<rect x="${bx}" y="${CY}" width="${CW}" height="${CH}" class="case"/><rect x="${bx+CW}" y="${CY}" width="${CW}" height="${CH}" class="case"/>`+cs(bx,true)+cs(bx+CW,false);
+  const on14=b.k14;
+  s+=`<rect x="${bx-34}" y="${CY+7}" width="34" height="30" class="coil${on14?' en':''}"/><path d="M${bx-34} ${CY+37}l34-30" class="w" stroke-width="1.5"/>`+T(bx-40,CY+27,'14','pn','end');
+  if(b.t==='b')s+=`<rect x="${bx+2*CW}" y="${CY+7}" width="34" height="30" class="coil${b.k12?' en':''}"/><path d="M${bx+2*CW+34} ${CY+37}l-34-30" class="w" stroke-width="1.5"/>`+T(bx+2*CW+40,CY+27,'12','pn','start');
+  else s+=spring(bx+2*CW,bx+2*CW+32,CY+22);
+  s+=`<rect x="${WX-2}" y="${CY-2}" width="${CW+4}" height="${CH+4}" class="win"/>`;
+  // orifices fixes
+  if(se){s+=T(WX+15-8,CY-8,'2','pn','end')+`<path d="M${WX+15} 214V244" class="pipe on"/>`+T(WX+15,262,'1')+exhaust(WX+45)+T(WX+45,256,'3')}
+  else{s+=T(WX+15-8,CY-8,'4','pn','end')+T(WX+45+8,CY-8,'2','pn','start')+`<path d="M${WX+30} 214V244" class="pipe on"/>`+T(WX+30,262,'1')+exhaust(WX+10)+T(WX+10-10,252,'5','pn','end')+exhaust(WX+50)+T(WX+50+10,252,'3','pn','start')}
+  s+=`<path d="M${WX+(se?15:30)-7} 256l7-10 7 10z" fill="var(--air)"/>`+T(WX+(se?15:30),282,'air comprimé','lb');
+  return s;
+}
+const txt=b=>{const p=b.c>=.99?'tige sortie':b.c<=.01?'tige rentrée':b.act?'la tige sort…':'la tige rentre…';return `Tiroir : <b>${b.act?'commandé':'repos'}</b> · ${p}`};
+
+/* boutons maintenus */
+function hold(id,f){
+  const el=$(id),on=v=>{f(v);el.classList.toggle('dn',v)};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture?.(e.pointerId);on(true)});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>el.addEventListener(ev,()=>on(false)));
+  el.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();on(true)}});
+  el.addEventListener('keyup',()=>on(false));el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+hold('b0',v=>B[0].k14=v);hold('b1',v=>B[1].k14=v);hold('b2',v=>B[2].k14=v);hold('b3',v=>B[2].k12=v);
+
+let prev=performance.now();
+function loop(now){
+  const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  B.forEach((b,i)=>{
+    if(b.t==='b'){if(b.k14&&!b.k12)b.act=1;if(b.k12&&!b.k14)b.act=0}  // bistable : mémoire
+    else b.act=b.k14?1:0;                                               // monostable : ressort
+    b.pos+=Math.max(-6*dt,Math.min(6*dt,b.act-b.pos));                  // glissement du tiroir
+    b.c=Math.min(1,Math.max(0,b.c+(b.act?.8:-.8)*dt));                  // déplacement du vérin
+    $('v'+i).innerHTML=draw(b);$('t'+i).innerHTML=txt(b);
+  });
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
