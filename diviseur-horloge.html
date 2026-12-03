@@ -48,6 +48,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .push{display:flex;align-items:center;gap:14px}
 .push button{width:72px;height:72px;border-radius:50%;border:6px solid #2a2f36;background:var(--acc);cursor:pointer;box-shadow:0 4px 0 #8a0019;flex:none}
 .push button:active{transform:translateY(3px);box-shadow:0 1px 0 #8a0019}
+.sbits{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.sb{border:1px solid var(--line);border-radius:10px;padding:4px 12px;font-weight:700}
 .big{font-weight:800;font-size:28px;line-height:1.1;white-space:nowrap}
 .mut{color:var(--mut);font-size:14px}
 .leds{display:flex;gap:14px;align-items:flex-end}
@@ -149,7 +150,8 @@ function Sim(root,mux){
    <h3 style="margin:0;grid-column:1/-1">Platine NeuroBoard S3</h3>
    <div class="row"><span>Fréquence PWM (GPIO 5)</span><span><input data-k="freq" type="number" min="10" max="5000" value="980" style="width:96px" aria-label="Fréquence PWM"> Hz</span></div>
    <div><div class="row"><span>Potentiomètre (GPIO 1)</span><span data-k="potv" class="mut"></span></div><input data-k="pot" type="range" min="0" max="4095" value="2048" aria-label="Potentiomètre"></div>
-   ${mux?`<div class="push"><button data-k="bt" aria-label="Appuyer sur le bouton SELECT"></button><div><div class="mut">SELECT (S2 S1 S0)</div><div class="big" data-k="selv"></div><div class="mut" data-k="selt"></div></div></div>`:''}
+   ${mux?`<div class="push"><button data-k="bt" aria-label="Appuyer sur le bouton SELECT"></button><div><div class="mut">SELECT (S2 S1 S0)</div><div class="big" data-k="selv"></div><div class="mut" data-k="selt"></div></div></div>
+   <div><div class="mut">Entrées SELECT du 74HC151</div><div class="sbits">${[2,1,0].map(i=>`<label class="sw sb"><input type="checkbox" data-k="s${i}"> S${i}</label>`).join('')}</div></div>`:''}
    <div><div class="mut" style="margin-bottom:6px">Compteur 74HC93 (Q3 Q2 Q1 Q0)</div><div class="leds" data-k="leds"></div><div class="mut" data-k="ledt" style="margin-top:6px"></div></div>
    <label class="sw"><input type="checkbox" data-k="slow"> Ralenti : horloge à 2 Hz pour voir compter</label>
    <label class="sw"><input type="checkbox" data-k="mr"> MR1 = MR2 = 1 (remise à zéro maintenue)</label>
@@ -209,7 +211,7 @@ function Sim(root,mux){
    return `<tr class="${sel?'sel':''}"><td><span class="dot" style="background:${COL[nm]};margin-right:6px"></span>${nm}</td><td>${o}</td><td class="n">${ok?fmtHz(f):'—'}</td><td class="n">${ok?fmtT(1/f):'—'}</td><td class="n">${nm==='CLK'?Math.round(D()*100)+' %':ok?Math.round(d*100)+' %':'0 %'}</td></tr>`}).join('');
   if(mux){
    $('selv').textContent=`${S.sel} = ${(S.sel>>2)&1} ${(S.sel>>1)&1} ${S.sel&1}`;$('selt').textContent=SRC[S.sel];
-   [0,1,2].forEach(i=>$('b'+i).textContent=`S${i} = ${(S.sel>>i)&1}`);
+   [0,1,2].forEach(i=>{$('b'+i).textContent=`S${i} = ${(S.sel>>i)&1}`;$('s'+i).checked=!!((S.sel>>i)&1)});
    for(let i=0;i<5;i++){$('w'+i).classList.toggle('on',i===S.sel&&!S.enOff)}
    $('wy').classList.toggle('on',!!yi);$('yf').textContent=yi?fmtHz(yi.f):'silence';sound();
   }
@@ -237,6 +239,7 @@ function Sim(root,mux){
   if(mux)sound();draw()};
  if(mux){
   $('bt').onclick=()=>{S.sel=(S.sel+1)%8;log(`Bouton -> SELECT = ${S.sel}`);log(S.sel<5?`${SRC[S.sel]} : ${fmtHz(S.sel?S.f/2**S.sel:S.f)}`:'I5-I7 : GND, pas de son');update()};
+  [0,1,2].forEach(i=>$('s'+i).onchange=e=>{S.sel=e.target.checked?S.sel|(1<<i):S.sel&~(1<<i);log(`S${i} = ${e.target.checked?1:0} -> SELECT = ${S.sel}`);log(S.sel<5?`${SRC[S.sel]} : ${fmtHz(S.sel?S.f/2**S.sel:S.f)}`:'I5-I7 : GND, pas de son');update()});
   $('en').onchange=e=>{S.enOff=e.target.checked;log(S.enOff?'E = 1 : Y = 0, W = 1 (multiplexeur bloque)':'E = 0 : multiplexeur actif');update()};
   $('sw').onchange=e=>{S.showW=e.target.checked;draw()};
   $('snd').onclick=async()=>{try{
