@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les familles de vérins</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cours de pneumatique pour débutants, concret.
+   IDEA: un présentoir de vérins : on choisit un modèle, on le fait fonctionner, on lit sa fiche.
+   PICTURE: chaque vérin dessiné en coupe ou en vue de dessus, l'air en bleu, les capteurs ILS qui s'allument.
+   COLOUR and TYPE: gris acier, bleu air, vert voyant, jaune sécurité ; Barlow.
+   LAYOUT: bandeau, onglets des familles, banc d'essai à gauche, fiche à droite. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--steel2:light-dark(#d9dee2,#2b3136);--rod:light-dark(#e3e7ea,#59626a);--on:light-dark(#138a3f,#30c06a);--yel:#f2b705;--air:#2f86c9;--bad:light-dark(#c1121f,#ff6b6b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#f1f3f5;padding:20px max(5vw,16px) 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+header a{color:var(--yel);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:24px}
+header p{margin:6px 0 0;color:#b8c0c7;max-width:72ch}
+main{max-width:1280px;margin:0 auto;padding:16px max(3vw,12px) 40px;display:grid;gap:14px;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:start}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.tabs{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font:600 15px Barlow,sans-serif;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:#16191c;color:#fff;border-color:var(--yel);box-shadow:inset 0 -3px 0 var(--yel)}
+.tabs button.quiz{border-style:dashed}
+.tabs button:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.sub{color:var(--mute);font-size:15px;margin:2px 0 8px}
+#stage{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}
+svg text{font-family:Barlow,sans-serif}
+.ctl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.pb{min-width:64px;height:64px;padding:0 14px;border-radius:32px;border:4px solid #2a2f34;font:700 15px Barlow,sans-serif;color:#fff;background:#1f9d55;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #2a2f34}
+.pb.k{background:#3b4248}.pb.dn,.pb[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #2a2f34;filter:brightness(1.15)}
+label.f{display:flex;flex-direction:column;font-size:13px;color:var(--mute);gap:2px}
+label.f b{color:var(--ink);font-size:15px}
+select,input[type=range]{font:15px Barlow,sans-serif;accent-color:var(--air)}
+select{padding:4px 6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.chk{display:flex;gap:6px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--air)}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.read div{background:var(--bg);border-radius:6px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.read b{display:block;font-size:19px;color:var(--ink);font-variant-numeric:tabular-nums}
+.lamp{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--steel);border:1px solid var(--ink);vertical-align:-1px;margin-right:4px}.lamp.on{background:var(--on);box-shadow:0 0 8px var(--on)}
+.fiche h2{margin-bottom:2px}.fiche .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,var(--air) 16%,var(--panel));color:var(--air)}
+.fiche svg{width:100%;max-width:260px;height:auto;display:block;margin:6px 0}
+.fiche h3{font-size:15px;margin:10px 0 2px}
+.fiche ul{margin:0;padding-left:18px;font-size:15px}.fiche li{margin:2px 0}
+.fiche p{margin:4px 0;font-size:15px}
+.leg{font-size:14px;color:var(--mute);margin:8px 0 0}.leg i{color:var(--air);font-style:normal;font-weight:600}
+/* quiz */
+#quiz{grid-column:1/-1}
+.q{display:grid;grid-template-columns:1fr minmax(170px,220px) 32px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+@media(max-width:600px){.q{grid-template-columns:1fr 32px}.q select{grid-column:1}}
+.q p{margin:0}.q .ok{font-size:20px;text-align:center}
+.qbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.btn{font:600 15px Barlow,sans-serif;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:#16191c;color:#fff;cursor:pointer}
+.btn.s{background:var(--panel);color:var(--ink)}
+.expl{font-size:14px;color:var(--mute);grid-column:1/-1;margin:0}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.pb{transition:none}}
+
+/* LAPTOP */
+@media (min-width:1000px) and (min-height:540px){
+header{padding:8px 16px 13px;display:flex;align-items:baseline;gap:16px;white-space:nowrap}
+header::after{height:5px}header a{margin:0}h1{font-size:24px}
+header p{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;flex:1}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}header{flex:none}
+main{flex:1 1 0;min-height:0;width:100%;max-width:none;padding:8px 12px;gap:8px;grid-template-rows:auto minmax(0,1fr);align-items:stretch}
+.tabs button{padding:4px 12px;font-size:14px}
+.card{padding:8px 12px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+#bench #stage{flex:1 1 0;min-height:120px;height:100%}
+h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
+.ctl{margin-top:6px;gap:10px}.pb{height:50px;min-width:50px;font-size:14px}
+.read{margin-top:6px;gap:6px}.read div{padding:3px 8px}.read b{font-size:17px}
+.fiche svg{max-width:220px;max-height:90px}.fiche ul,.fiche p{font-size:14px}.fiche h3{margin-top:6px}
+.leg{margin-top:4px;font-size:13px}
+#quiz{grid-row:2}.q{padding:4px 0}.q p{font-size:15px}
+}
+/* /LAPTOP */
+</style>
+</head>
+<body>
+<header>
+<a href="./">← Retour aux simulations</a>
+<h1>Les familles de vérins</h1>
+<p>Choisissez un vérin, faites-le fonctionner et lisez sa fiche : principe, usage, distributeur associé, avantages et limites. Un quiz final pour choisir le bon vérin.</p>
+</header>
+<main>
+<nav class="tabs" role="tablist" aria-label="Types de vérins" id="tabs"></nav>
+
+<section class="card" id="bench">
+<h2 id="bTitle"></h2>
+<p class="sub" id="bSub"></p>
+<svg id="stage" viewBox="0 0 900 380" role="img" aria-label="Animation du vérin"></svg>
+<div class="ctl" id="ctl"></div>
+<div class="read" id="read"></div>
+<p class="leg">En <i>bleu</i> : air sous pression. En gris : air à l'échappement. Les capteurs ILS (aimant du piston) s'allument en vert en bout de course.</p>
+</section>
+
+<aside class="card fiche" id="fiche"></aside>
+
+<section class="card" id="quiz" hidden>
+<h2>Quiz : quel vérin choisir ?</h2>
+<p class="sub">Pour chaque besoin, choisissez la famille la plus adaptée, puis cliquez sur « Vérifier ».</p>
+<div id="qlist"></div>
+<div class="qbar"><button class="btn" id="qcheck">Vérifier</button><button class="btn s" id="qreset">Recommencer</button><span id="qscore" aria-live="polite"></span></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const AIR='var(--air)',INK='var(--ink)',MUTE='var(--mute)',ST='var(--steel)',ST2='var(--steel2)',ROD='var(--rod)',ON='var(--on)';
+const ROD_D={16:6,20:8,25:10,32:12,40:16,50:20,63:20};
+const st={type:'se',pos:0,cmd:0,P:6,D:32,lat:true,ang:180,piece:true};
+
+/* ---------- dessins communs ---------- */
+const R=(x,y,w,h,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}" stroke="${INK}" stroke-width="1.5" ${o}/>`;
+const Tx=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||15}" font-weight="${o.w||400}" fill="${o.c||INK}" text-anchor="${o.a||'start'}">${t}</text>`;
+const arrow=(x1,y1,x2,y2,c,w=4)=>{const a=Math.atan2(y2-y1,x2-x1),h=11;return `<line x1="${x1}" y1="${y1}" x2="${x2-Math.cos(a)*h*.8}" y2="${y2-Math.sin(a)*h*.8}" stroke="${c}" stroke-width="${w}"/><path d="M${x2} ${y2} L${x2-h*Math.cos(a)+h*.6*Math.sin(a)} ${y2-h*Math.sin(a)-h*.6*Math.cos(a)} L${x2-h*Math.cos(a)-h*.6*Math.sin(a)} ${y2-h*Math.sin(a)+h*.6*Math.cos(a)}z" fill="${c}"/>`;};
+const ch=(x1,x2,y,h,k)=>x2>x1?`<rect x="${x1}" y="${y}" width="${x2-x1}" height="${h}" fill="${k==='air'?AIR:MUTE}" opacity="${k==='air'?.45:.14}"/>`:'';
+const ils=(x,y,on,lab,below)=>`<rect x="${x-14}" y="${y}" width="28" height="12" rx="3" fill="${on?ON:'#4a5158'}" stroke="${INK}"/>`+(on?`<rect x="${x-14}" y="${y}" width="28" height="12" rx="3" fill="${ON}" opacity=".5" filter="url(#glow)"/>`:'')+Tx(x,below?y+28:y-5,lab,{s:13,w:600,a:'middle',c:on?ON:MUTE});
+function port(cx,y,kind,label){let s=R(cx-9,y-16,18,18,ST);
+  if(kind==='air')s+=arrow(cx,y-62,cx,y-18,AIR);else s+=arrow(cx,y-18,cx,y-58,MUTE,3);
+  return s+Tx(cx,y-70,label,{s:14,w:600,a:'middle',c:kind==='air'?AIR:MUTE});}
+function spring(x1,x2,cy,a,n){if(x2-x1<6)return '';let d=`M${x1} ${cy}`;for(let i=0;i<n;i++){d+=` L${x1+(x2-x1)*(i+.25)/n} ${cy-a} L${x1+(x2-x1)*(i+.75)/n} ${cy+a}`;}return `<path d="${d} L${x2} ${cy}" fill="none" stroke="${MUTE}" stroke-width="3" stroke-linejoin="round"/>`;}
+/* vue en coupe d'un vérin à tige : x,y coin haut gauche, L longueur, H hauteur, p position 0..1 */
+function cut(x,y,L,H,p,o){const wt=12,cap=26,pw=28,cy=y+H/2,rodH=Math.max(16,H*.2);
+  const travel=L-2*cap-pw,px=x+cap+travel*p;let s='';
+  s+=ch(x+cap,px,y+wt,H-2*wt,o.left)+ch(px+pw,x+L-cap,y+wt,H-2*wt,o.right);
+  s+=R(x,y,L,wt,ST)+R(x,y+H-wt,L,wt,ST)+R(x,y,cap,H,ST)+R(x+L-cap,y,cap,H,ST);
+  if(o.spring)s+=spring(px+pw,x+L-cap,cy,H/2-wt-8,8);
+  const rl=o.rodLen||travel+cap+40,re=px+pw+rl;
+  s+=R(px+pw,cy-rodH/2,re-px-pw,rodH,ROD)+`<rect x="${re}" y="${cy-rodH/2-6}" width="14" height="${rodH+12}" rx="3" fill="#5b6670" stroke="${INK}"/>`;
+  s+=R(px,y+wt,pw,H-2*wt,'#4a5560')+`<rect x="${px+10}" y="${y+wt}" width="8" height="${H-2*wt}" fill="${o.magnet===false?'#1d2329':'#c0392b'}"/>`;
+  return {s,px,re,cap,wt,cy};}
+function ilsPair(x,y,L,p,cap=26){return ils(x+cap+16,y-18,p<.03,'1S1',1)+ils(x+L-cap-16,y-18,p>.97,'1S2',1);}
+function dim(x1,x2,y,t){return `<line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${MUTE}" stroke-width="1.5"/><line x1="${x1}" y1="${y-7}" x2="${x1}" y2="${y+7}" stroke="${MUTE}" stroke-width="1.5"/><line x1="${x2}" y1="${y-7}" x2="${x2}" y2="${y+7}" stroke="${MUTE}" stroke-width="1.5"/>`+Tx((x1+x2)/2,y-7,t,{s:14,a:'middle',c:MUTE});}
+
+/* ---------- symboles (fiche) ---------- */
+const SY={
+ se:`<svg viewBox="0 0 260 100"><rect x="20" y="20" width="180" height="50" fill="none" stroke="currentColor" stroke-width="3"/><line x1="70" y1="20" x2="70" y2="70" stroke="currentColor" stroke-width="5"/><line x1="70" y1="45" x2="245" y2="45" stroke="currentColor" stroke-width="4"/><path d="M74 45 l6-16 l12 32 l12-32 l12 32 l12-32 l12 32 l12-32 l12 32 l12-32 l12 32 l8-16" fill="none" stroke="currentColor" stroke-width="2"/><line x1="40" y1="70" x2="40" y2="96" stroke="currentColor" stroke-width="3"/></svg>`,
+ de:`<svg viewBox="0 0 260 100"><rect x="20" y="20" width="180" height="50" fill="none" stroke="currentColor" stroke-width="3"/><line x1="70" y1="20" x2="70" y2="70" stroke="currentColor" stroke-width="5"/><line x1="70" y1="45" x2="245" y2="45" stroke="currentColor" stroke-width="4"/><line x1="40" y1="70" x2="40" y2="96" stroke="currentColor" stroke-width="3"/><line x1="180" y1="70" x2="180" y2="96" stroke="currentColor" stroke-width="3"/></svg>`,
+ iso:`<svg viewBox="0 0 260 100"><rect x="20" y="20" width="180" height="50" fill="none" stroke="currentColor" stroke-width="3"/><rect x="26" y="34" width="14" height="22" fill="none" stroke="currentColor" stroke-width="2"/><rect x="180" y="34" width="14" height="22" fill="none" stroke="currentColor" stroke-width="2"/><path d="M22 62 L46 28 M176 62 L200 28" stroke="currentColor" stroke-width="2"/><line x1="70" y1="20" x2="70" y2="70" stroke="currentColor" stroke-width="5"/><line x1="70" y1="45" x2="245" y2="45" stroke="currentColor" stroke-width="4"/><line x1="40" y1="70" x2="40" y2="96" stroke="currentColor" stroke-width="3"/><line x1="180" y1="70" x2="180" y2="96" stroke="currentColor" stroke-width="3"/></svg>`,
+ sansTige:`<svg viewBox="0 0 260 100"><rect x="20" y="30" width="220" height="40" fill="none" stroke="currentColor" stroke-width="3"/><line x1="130" y1="30" x2="130" y2="70" stroke="currentColor" stroke-width="5"/><rect x="104" y="8" width="52" height="16" fill="none" stroke="currentColor" stroke-width="3"/><line x1="130" y1="24" x2="130" y2="30" stroke="currentColor" stroke-width="3"/><line x1="40" y1="70" x2="40" y2="96" stroke="currentColor" stroke-width="3"/><line x1="220" y1="70" x2="220" y2="96" stroke="currentColor" stroke-width="3"/></svg>`,
+ rot:`<svg viewBox="0 0 260 100"><circle cx="130" cy="48" r="32" fill="none" stroke="currentColor" stroke-width="3"/><path d="M98 48 A32 32 0 0 1 162 48" fill="none" stroke="currentColor" stroke-width="3"/><path d="M106 30 A30 30 0 0 1 154 30" fill="none" stroke="currentColor" stroke-width="2"/><path d="M150 22 l8 10 l-12 2z" fill="currentColor"/><path d="M110 22 l-8 10 l12 2z" fill="currentColor"/><line x1="112" y1="80" x2="112" y2="98" stroke="currentColor" stroke-width="3"/><line x1="148" y1="80" x2="148" y2="98" stroke="currentColor" stroke-width="3"/></svg>`,
+ pince:`<svg viewBox="0 0 260 100"><rect x="80" y="10" width="100" height="40" fill="none" stroke="currentColor" stroke-width="3"/><path d="M100 50 V88 H116 M160 50 V88 H144" fill="none" stroke="currentColor" stroke-width="4"/><path d="M60 72 h28 M200 72 h-28" stroke="currentColor" stroke-width="2"/><path d="M88 72 l-8-5 v10z M172 72 l8-5 v10z" fill="currentColor"/><line x1="105" y1="10" x2="105" y2="0" stroke="currentColor" stroke-width="3"/><line x1="155" y1="10" x2="155" y2="0" stroke="currentColor" stroke-width="3"/></svg>`
+};
+
+/* ---------- les familles ---------- */
+const TYPES={
+se:{tab:'Simple effet',title:'Vérin simple effet',sub:'Coupe : l\'air pousse le piston, un ressort le ramène.',stroke:50,v:1.6,hold:true,btn:['Y1'],lin:true,sym:'se',symT:'Symbole ISO 1219',
+ dist:'Distributeur 3/2 monostable (1 bobine, rappel ressort)',
+ use:'Petits mouvements simples : bridage léger, marquage, butée escamotable.',
+ plus:['Un seul tuyau, une seule bobine : économique.','Position de repos sûre : sans air, la tige rentre.'],
+ moins:['Effort dans un seul sens.','Le ressort « mange » une partie de l\'effort.','Course courte (quelques dizaines de mm).'],
+ draw(){const p=st.pos,x=60,y=140,L=420,H=140;const c=cut(x,y,L,H,p,{spring:true,left:st.cmd?'air':'exh',right:'exh'});
+  let s=c.s+port(x+c.cap/2,y,st.cmd?'air':'exh',st.cmd?'air (Y1)':'échappement')+`<rect x="${x+L-c.cap/2-6}" y="${y-8}" width="12" height="8" fill="${MUTE}"/>`+Tx(x+L-c.cap/2,y-16,'mise à l\'air',{s:13,a:'middle',c:MUTE});
+  s+=ilsPair(x,y+H+30,L,p);s+=Tx(x,y+H+86,st.cmd?'Y1 actionnée : la tige sort':'Y1 relâchée : le ressort ramène la tige',{s:16,w:600,c:st.cmd?AIR:MUTE});return s;}},
+de:{tab:'Double effet',title:'Vérin double effet',sub:'Coupe : l\'air pousse dans les deux sens, une chambre se remplit pendant que l\'autre se vide.',stroke:200,v:.9,lin:true,sym:'de',symT:'Symbole ISO 1219',
+ dist:'Distributeur 5/2 (mono- ou bistable) ou 5/3',
+ use:'Le vérin « par défaut » : pousser, éjecter, soulever, transférer.',
+ plus:['Effort en sortie et en rentrée.','Grandes courses possibles.','Vitesse réglable dans les deux sens (réducteurs de débit).'],
+ moins:['Deux tuyaux à câbler.','Effort en rentrée plus faible (la tige réduit la surface).'],
+ draw(){const p=st.pos,x=60,y=130,L=420,H=140;const out=st.cmd===1;const c=cut(x,y,L,H,p,{left:out?'air':'exh',right:out?'exh':'air'});
+  let s=c.s+port(x+c.cap/2,y,out?'air':'exh',out?'air':'échappement')+port(x+L-c.cap/2,y,out?'exh':'air',out?'échappement':'air');
+  s+=ilsPair(x,y+H+30,L,p);return s;}},
+iso:{tab:'Normalisé ISO 15552',title:'Vérin normalisé ISO 15552',sub:'Vue extérieure (corps transparent) : profilé alu, amortissements réglables, capteurs dans la rainure.',stroke:250,v:.9,cush:true,lin:true,sym:'iso',symT:'Symbole ISO 1219 (avec amortissements réglables)',minD:32,
+ dist:'Distributeur 5/2 ou 5/3',
+ use:'Machines spéciales : alésages de 32 à 320 mm, interchangeable entre marques (Festo, SMC, Parker…).',
+ plus:['Dimensions de fixation identiques chez tous les fabricants.','Amortissement pneumatique réglable : arrivée en douceur en fin de course.','Rainures pour fixer les capteurs ILS.'],
+ moins:['Encombrant et plus cher qu\'un vérin compact.','Ne supporte pas d\'effort latéral sur la tige.'],
+ draw(){const p=st.pos,x=50,y=120,L=430,H=130,cap=46;let s='';const out=st.cmd===1;
+  const travel=L-2*cap-28,px=x+cap+travel*p,cy=y+H/2;
+  s+=`<rect x="${x}" y="${y+8}" width="${L}" height="${H-16}" fill="${ST2}" opacity=".55" stroke="${INK}" stroke-width="1.5"/>`;
+  s+=ch(x+cap,px,y+10,H-20,out?'air':'exh')+ch(px+28,x+L-cap,y+10,H-20,out?'exh':'air');
+  s+=`<line x1="${x+cap}" y1="${y+22}" x2="${x+L-cap}" y2="${y+22}" stroke="${MUTE}" stroke-dasharray="6 4"/><line x1="${x+cap}" y1="${y+H-22}" x2="${x+L-cap}" y2="${y+H-22}" stroke="${MUTE}" stroke-dasharray="6 4"/>`;
+  s+=R(x,y,cap,H,ST,'rx="4"')+R(x+L-cap,y,cap,H,ST,'rx="4"');
+  [[x+12,y+12],[x+12,y+H-24],[x+L-24,y+12],[x+L-24,y+H-24]].forEach(([a,b])=>s+=`<circle cx="${a+6}" cy="${b+6}" r="5" fill="#5b6670"/>`);
+  s+=`<circle cx="${x+cap/2}" cy="${cy}" r="7" fill="var(--yel)" stroke="${INK}"/><circle cx="${x+L-cap/2}" cy="${cy}" r="7" fill="var(--yel)" stroke="${INK}"/>`;
+  const re=px+28+travel+cap+40;s+=R(px+28,cy-11,re-px-28,22,ROD)+`<rect x="${re}" y="${cy-18}" width="16" height="36" rx="3" fill="#5b6670" stroke="${INK}"/>`;
+  s+=R(px,y+10,28,H-20,'#4a5560')+`<rect x="${px+10}" y="${y+10}" width="8" height="${H-20}" fill="#c0392b"/>`;
+  s+=`<rect x="${x+cap}" y="${y+H+4}" width="${L-2*cap}" height="8" fill="${MUTE}" opacity=".5"/>`+Tx(x+L/2,y+H+30,'rainure pour capteurs',{s:13,a:'middle',c:MUTE});
+  s+=ils(x+cap+30,y+H+2,p<.03,'1S1',1)+ils(x+L-cap-30,y+H+2,p>.97,'1S2',1);
+  s+=port(x+cap/2,y,out?'air':'exh',out?'air':'échappement')+port(x+L-cap/2,y,out?'exh':'air',out?'échappement':'air');
+  const near=(st.cmd===1&&p>.85&&p<1)||(st.cmd===0&&p<.15&&p>0);
+  s+=Tx(x+L/2,y+H+80,near?'Amortissement en cours : la vitesse diminue avant la butée':'vis jaunes : réglage des amortissements',{s:15,w:near?600:400,a:'middle',c:near?'var(--yel)':MUTE});
+  return s;}},
+compact:{tab:'Compact',title:'Vérin compact',sub:'Coupe : corps très court, grand piston, petite course.',stroke:25,v:3,lin:true,sym:'de',symT:'Symbole ISO 1219 (double effet)',
+ dist:'Distributeur 5/2 (ou 3/2 en version simple effet)',
+ use:'Bridage, serrage, butée, indexage : quand la place manque.',
+ plus:['Très faible encombrement en longueur.','Effort important pour sa taille.'],
+ moins:['Course courte (5 à 50 mm environ).','Guidage de tige limité.'],
+ draw(){const p=st.pos,out=st.cmd===1;let s='';const x=290,y=110,L=200,H=180;
+  const c=cut(x,y,L,H,p,{left:out?'air':'exh',right:out?'exh':'air',rodLen:120});s+=c.s;
+  s+=port(x+c.cap/2,y,out?'air':'exh',out?'air':'échap.')+port(x+L-c.cap/2,y,out?'exh':'air',out?'échap.':'air');
+  s+=ilsPair(x,y+H+30,L,p);
+  s+=`<rect x="${c.re+14}" y="${y+40}" width="80" height="100" fill="#f2a516" opacity="${.35+.65*p}" stroke="${INK}"/>`+Tx(c.re+54,y+95,p>.97?'bridée':'pièce',{s:15,w:600,a:'middle'});
+  return s;}},
+guide:{tab:'Guidé',title:'Vérin guidé (anti-rotation)',sub:'Vue de dessus : même effort latéral sur un vérin classique (haut) et sur un vérin guidé (bas).',stroke:100,v:.9,lin:true,sym:'de',symT:'Symbole ISO 1219 (double effet) + guidage',lat:true,
+ dist:'Distributeur 5/2',
+ use:'Pousser ou lever une charge décentrée, transfert avec effort latéral, plaque qui ne doit pas tourner.',
+ plus:['Encaisse les efforts latéraux et les couples.','La plaque avant ne tourne pas (anti-rotation).','Fixation directe de l\'outillage sur la plaque.'],
+ moins:['Plus lourd et plus cher.','Encombrement en largeur.'],
+ draw(){const p=st.pos,out=st.cmd===1;let s='';
+  // vérin classique
+  const x=60,y=40,L=330,H=90;const c=cut(x,y,L,H,p,{left:out?'air':'exh',right:out?'exh':'air'});
+  const ben=st.lat?14+26*p:0;const cy=y+H/2;
+  s+=c.s.replace(/<rect x="[\d.]+" y="[\d.]+" width="[\d.]+" height="[\d.]+" fill="var\(--rod\)"[^>]*\/><rect[^>]*fill="#5b6670"[^>]*\/>/,'');
+  s+=`<path d="M${c.px+28} ${cy} Q ${(c.px+28+c.re)/2} ${cy} ${c.re} ${cy+ben}" fill="none" stroke="${INK}" stroke-width="20" stroke-linecap="butt"/><path d="M${c.px+28} ${cy} Q ${(c.px+28+c.re)/2} ${cy} ${c.re} ${cy+ben}" fill="none" stroke="${ROD}" stroke-width="17"/>`;
+  s+=`<rect x="${c.re}" y="${cy+ben-26}" width="14" height="52" rx="3" fill="#5b6670" stroke="${INK}"/>`;
+  if(st.lat)s+=arrow(c.re+7,cy+ben-80,c.re+7,cy+ben-30,'var(--bad)',4)+Tx(c.re+24,cy+ben-56,'effort latéral',{s:14,w:600,c:'var(--bad)'});
+  s+=Tx(x,y+H+26,st.lat?'Vérin classique : la tige fléchit, les joints et le palier s\'usent':'Vérin classique : pas de charge latérale, tout va bien',{s:15,w:600,c:st.lat?'var(--bad)':MUTE});
+  // vérin guidé
+  const gx=60,gy=220,gL=300,gH=110;let g=R(gx,gy,gL,gH,ST,'rx="6"');const gp=gx+gL+p*150;
+  [gy+18,gy+gH/2,gy+gH-18].forEach((yy,i)=>{g+=R(gx+gL,yy-(i===1?9:7),gp-gx-gL,i===1?18:14,ROD);});
+  g+=`<rect x="${gp}" y="${gy-10}" width="22" height="${gH+20}" rx="3" fill="#5b6670" stroke="${INK}"/>`;
+  g+=ch(gx+20,gx+20+(gL-60)*(out?1:0.3),gy+30,gH-60,out?'air':'exh');
+  if(st.lat)g+=arrow(gp+11,gy-62,gp+11,gy-12,'var(--bad)',4);
+  g+=Tx(gx,gy+gH+30,'Vérin guidé : les 2 tiges de guidage reprennent l\'effort, la plaque reste droite',{s:15,w:600,c:ON});
+  return s+g+ils(gx+40,gy-16,p<.03,'1S1')+ils(gx+gL-40,gy-16,p>.97,'1S2');}},
+sansTige:{tab:'Sans tige',title:'Vérin sans tige',sub:'Vue de face : un chariot glisse le long du tube. En pointillé, un vérin à tige de même course.',stroke:500,v:.5,lin:true,sym:'sansTige',symT:'Symbole ISO 1219 (vérin sans tige)',
+ dist:'Distributeur 5/2 ou 5/3',
+ use:'Grandes courses (jusqu\'à plusieurs mètres) : portes, transferts, axes de manipulation.',
+ plus:['Encombrement = course + longueur du chariot, environ 2 fois moins qu\'un vérin à tige.','Charge guidée par le chariot.'],
+ moins:['Plus cher.','Étanchéité de la fente (bande) à surveiller.'],
+ draw(){const p=st.pos,out=st.cmd===1;let s='';const x=110,y=90,L=400,H=56;const car=110;
+  const cx=x+30+(L-60-car)*p;
+  s+=ch(x+26,cx+car/2-6,y+8,H-16,out?'air':'exh')+ch(cx+car/2+6,x+L-26,y+8,H-16,out?'exh':'air');
+  s+=R(x,y,L,8,ST)+R(x,y+H-8,L,8,ST)+R(x,y-6,26,H+12,ST)+R(x+L-26,y-6,26,H+12,ST);
+  s+=`<rect x="${cx+car/2-14}" y="${y+8}" width="28" height="${H-16}" fill="#4a5560"/>`;
+  s+=`<rect x="${cx}" y="${y-44}" width="${car}" height="40" rx="5" fill="#5b6670" stroke="${INK}"/>`+Tx(cx+car/2,y-18,'chariot',{s:14,w:600,a:'middle',c:'#fff'});
+  s+=port(x+13,y-6,out?'air':'exh','').replace(/<text.*<\/text>/,'')+port(x+L-13,y-6,out?'exh':'air','').replace(/<text.*<\/text>/,'');
+  s+=ils(x+60,y+H+4,p<.03,'1S1',1)+ils(x+L-60,y+H+4,p>.97,'1S2',1);
+  s+=dim(x,x+L,y+H+66,'sans tige : course + chariot');
+  // fantôme vérin à tige
+  const gy=y+H+110,cs=L-car-60,gL=cs+60;
+  s+=`<g opacity=".6"><rect x="${x}" y="${gy}" width="${gL}" height="50" fill="none" stroke="${INK}" stroke-dasharray="6 4"/><rect x="${x+gL}" y="${gy+18}" width="${cs*p+40}" height="14" fill="none" stroke="${INK}" stroke-dasharray="6 4"/></g>`+Tx(x+gL/2,gy+31,'vérin à tige, même course',{s:14,a:'middle',c:MUTE});
+  s+=dim(x,x+gL+cs+40,gy+84,'vérin à tige : environ 2 × la course (tige sortie)');
+  return s;}},
+rot:{tab:'Rotatif',title:'Vérin rotatif (pignon-crémaillère)',sub:'Vue en coupe : deux pistons entraînent une crémaillère qui fait tourner le pignon et le plateau.',v:.7,lin:false,sym:'rot',symT:'Symbole ISO 1219 (moteur oscillant, angle limité)',rot:true,
+ dist:'Distributeur 5/2',
+ use:'Retourner, basculer, orienter une pièce, ouvrir une vanne quart de tour.',
+ plus:['Mouvement de rotation direct, sans biellette.','Angle fixe et répétable (90° ou 180°, butées réglables).'],
+ moins:['Couple limité.','Attention à l\'inertie de la charge en fin de rotation.'],
+ draw(){const p=st.pos,out=st.cmd===1;let s='';const a=p*st.ang;const x=70,y=80,W=440,H=220,cx=x+W/2,cy=y+H/2,r=44;
+  s+=R(x,y,W,H,ST2,'rx="10"');
+  const off=p*120; // déplacement des pistons
+  // chambres : gauche et droite
+  const p1=x+20+off,p2=x+W-48-off,Lr=200;
+  s+=`<rect x="${x+14}" y="${y+24}" width="${W-28}" height="72" fill="none" stroke="${MUTE}"/><rect x="${x+14}" y="${y+H-96}" width="${W-28}" height="72" fill="none" stroke="${MUTE}"/>`;
+  s+=ch(x+14,p1,y+25,70,out?'air':'exh')+ch(p1+28,x+W-14,y+25,70,out?'exh':'air');
+  s+=ch(p2+28,x+W-14,y+H-95,70,out?'air':'exh')+ch(x+14,p2,y+H-95,70,out?'exh':'air');
+  s+=R(p1,y+24,28,72,'#4a5560')+R(p1+28,cy-r-22,Lr,20,ROD);
+  s+=R(p2,y+H-96,28,72,'#4a5560')+R(p2-Lr,cy+r+2,Lr,20,ROD);
+  for(let i=0;i<Lr/14-1;i++){s+=`<rect x="${p1+36+i*14}" y="${cy-r-4}" width="6" height="5" fill="${INK}"/><rect x="${p2-Lr+8+i*14}" y="${cy+r}" width="6" height="5" fill="${INK}"/>`;}
+  s+=`<g transform="rotate(${a} ${cx} ${cy})"><circle cx="${cx}" cy="${cy}" r="${r}" fill="#5b6670" stroke="${INK}"/>${Array.from({length:12},(_,i)=>`<rect x="${cx-4}" y="${cy-r-6}" width="8" height="10" fill="#5b6670" stroke="${INK}" transform="rotate(${i*30} ${cx} ${cy})"/>`).join('')}<rect x="${cx-4}" y="${cy-r+6}" width="8" height="26" fill="var(--yel)"/></g>`;
+  s+=Tx(x+W/2,y+H+30,'pistons et crémaillères → pignon',{s:14,a:'middle',c:MUTE});
+  // plateau vu de dessus
+  const tx=700,ty=190,tr=100;
+  s+=`<circle cx="${tx}" cy="${ty}" r="${tr+8}" fill="none" stroke="${MUTE}" stroke-dasharray="4 4"/>`;
+  s+=`<g transform="rotate(${a} ${tx} ${ty})"><circle cx="${tx}" cy="${ty}" r="${tr}" fill="${ST}" stroke="${INK}" stroke-width="1.5"/><rect x="${tx-30}" y="${ty-tr+14}" width="60" height="40" fill="#f2a516" stroke="${INK}"/><text x="${tx}" y="${ty-tr+40}" font-size="15" font-weight="700" text-anchor="middle" fill="${INK}">A</text><circle cx="${tx}" cy="${ty}" r="10" fill="#5b6670"/></g>`;
+  s+=Tx(tx,ty+tr+34,`plateau : ${Math.round(a)}°`,{s:16,w:600,a:'middle'});
+  s+=ils(tx-60,30,p<.03,'1S1 (0°)')+ils(tx+60,30,p>.97,`1S2 (${st.ang}°)`);
+  return s;}},
+pince:{tab:'Pince',title:'Pince pneumatique (parallèle)',sub:'Vue de face : deux mors se ferment sur la pièce. Un capteur indique « pièce serrée ».',v:1.4,lin:false,sym:'pince',symT:'Schéma de principe',pince:true,
+ dist:'Distributeur 5/2 (souvent monostable « fermé par défaut » pour ne pas lâcher la pièce)',
+ use:'Préhension en manipulation (pick &amp; place), robots, chargement de machines.',
+ plus:['Saisit et maintient la pièce.','Mors interchangeables selon la forme de la pièce.'],
+ moins:['Effort de serrage limité.','Que faire en cas de coupure d\'air ? (sécurité : pince à ressort ou clapet).'],
+ draw(){const p=st.pos,out=st.cmd===1;let s='';const cx=330,y=60;const open=150,pw=st.piece?90:0;
+  let gap=open*(1-p);const stop=st.piece&&gap<=pw/2+2;if(st.piece)gap=Math.max(gap,pw/2);
+  s+=R(cx-150,y,300,110,ST,'rx="8"');s+=ch(cx-140,cx+140,y+20,30,out?'air':'exh')+ch(cx-140,cx+140,y+60,30,out?'exh':'air');
+  s+=Tx(cx,y+42,'chambre de fermeture',{s:13,a:'middle',c:MUTE})+Tx(cx,y+82,'chambre d\'ouverture',{s:13,a:'middle',c:MUTE});
+  const jl=cx-gap-34,jr=cx+gap;
+  s+=R(jl,y+110,34,140,'#5b6670','rx="3"')+R(jr,y+110,34,140,'#5b6670','rx="3"');
+  if(st.piece)s+=R(cx-pw/2,y+170,pw,80,'#f2a516')+Tx(cx,y+216,'pièce',{s:15,w:600,a:'middle'});
+  s+=port(cx-120,y,out?'air':'exh',out?'air':'échap.')+port(cx+120,y,out?'exh':'air',out?'échap.':'air');
+  const held=st.piece&&p>.97;
+  s+=ils(cx-200,y+130,p<.03,'ouverte')+ils(cx+200,y+130,held,'pièce serrée');
+  s+=Tx(cx,y+300,!st.piece&&p>.97?'Pince fermée à vide : pas de pièce !':held?'Pièce saisie : on peut la déplacer':'',{s:16,w:600,a:'middle',c:!st.piece&&p>.97?'var(--bad)':ON});
+  // application
+  s+=`<g transform="translate(620 60)"><rect x="0" y="0" width="220" height="250" rx="10" fill="none" stroke="${MUTE}" stroke-dasharray="5 4"/>${Tx(110,24,'Exemple : pick &amp; place',{s:14,w:600,a:'middle',c:MUTE})}<rect x="95" y="40" width="30" height="${70+60*p}" fill="${ROD}" stroke="${INK}"/><rect x="70" y="${110+60*p}" width="80" height="26" rx="4" fill="#5b6670"/>${held||p>.5&&st.piece?`<rect x="85" y="${136+60*p}" width="50" height="34" fill="#f2a516" stroke="${INK}"/>`:''}<rect x="20" y="236" width="180" height="8" fill="${ST}"/></g>`;
+  return s;}}
+};
+const ORDER=['se','de','iso','compact','guide','sansTige','rot','pince'];
+
+/* ---------- interface ---------- */
+function tabs(){$('#tabs').innerHTML=ORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${st.type===k}">${TYPES[k].tab}</button>`).join('')+`<button role="tab" class="quiz" data-k="quiz" aria-selected="${st.type==='quiz'}">Quiz : quel vérin choisir ?</button>`;
+ $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>select(b.dataset.k));}
+function select(k){st.type=k;tabs();const q=k==='quiz';$('#quiz').hidden=!q;$('#bench').hidden=q;$('#fiche').hidden=q;
+ if(q)return;st.pos=0;st.cmd=0;const T=TYPES[k];if(T.minD&&st.D<T.minD)st.D=T.minD;
+ $('#bTitle').textContent=T.title;$('#bSub').textContent=T.sub;controls();fiche();draw();}
+function controls(){const T=TYPES[st.type];let h='';
+ if(T.hold)h+=`<button class="pb" id="bHold" aria-label="Bobine Y1 (maintenir)">Y1</button><span class="sub" style="margin:0">Maintenez Y1 appuyé</span>`;
+ else{const lab=T.rot?['Tourner','Revenir']:T.pince?['Fermer','Ouvrir']:['Sortir','Rentrer'];
+  h+=`<button class="pb" id="bOut" aria-pressed="false">${lab[0]}<br><small>Y1+</small></button><button class="pb k" id="bIn" aria-pressed="true">${lab[1]}<br><small>Y1−</small></button>`;}
+ h+=`<label class="f">Pression <b id="pv">${st.P.toFixed(1).replace('.',',')} bar</b><input type="range" id="pr" min="2" max="8" step="0.5" value="${st.P}"></label>`;
+ if(T.lin||T.pince)h+=`<label class="f">Alésage Ø<select id="dsel">${Object.keys(ROD_D).filter(d=>!T.minD||d>=T.minD).map(d=>`<option ${+d===st.D?'selected':''}>${d}</option>`).join('')}</select></label>`;
+ if(T.lat)h+=`<label class="chk"><input type="checkbox" id="lat" ${st.lat?'checked':''}> Effort latéral</label>`;
+ if(T.rot)h+=`<label class="f">Angle<select id="ang"><option ${st.ang===90?'selected':''}>90</option><option ${st.ang===180?'selected':''}>180</option></select></label>`;
+ if(T.pince)h+=`<label class="chk"><input type="checkbox" id="pc" ${st.piece?'checked':''}> Pièce présente</label>`;
+ $('#ctl').innerHTML=h;
+ const hb=$('#bHold');if(hb){const on=e=>{e.preventDefault();st.cmd=1;hb.classList.add('dn');},off=()=>{st.cmd=0;hb.classList.remove('dn');};
+  hb.addEventListener('pointerdown',on);['pointerup','pointerleave','pointercancel'].forEach(ev=>hb.addEventListener(ev,off));
+  hb.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){if(!e.repeat)on(e);}});hb.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')off();});}
+ const bo=$('#bOut'),bi=$('#bIn');if(bo){const set=v=>{st.cmd=v;bo.setAttribute('aria-pressed',v===1);bi.setAttribute('aria-pressed',v===0);};bo.onclick=()=>set(1);bi.onclick=()=>set(0);}
+ $('#pr').oninput=e=>{st.P=+e.target.value;$('#pv').textContent=st.P.toFixed(1).replace('.',',')+' bar';};
+ const ds=$('#dsel');if(ds)ds.onchange=e=>{st.D=+e.target.value;};
+ const l=$('#lat');if(l)l.onchange=e=>{st.lat=e.target.checked;};
+ const a=$('#ang');if(a)a.onchange=e=>{st.ang=+e.target.value;};
+ const pc=$('#pc');if(pc)pc.onchange=e=>{st.piece=e.target.checked;};}
+function fiche(){const T=TYPES[st.type];
+ $('#fiche').innerHTML=`<span class="tag">${T.tab}</span><h2>${T.title}</h2><h3>${T.symT}</h3>${SY[T.sym]}<h3>Piloté par</h3><p>${T.dist}</p><h3>Utilisation</h3><p>${T.use}</p><h3>Avantages</h3><ul>${T.plus.map(x=>`<li>${x}</li>`).join('')}</ul><h3>Limites</h3><ul>${T.moins.map(x=>`<li>${x}</li>`).join('')}</ul>`;}
+const fmt=n=>Math.round(n).toLocaleString('fr-FR');
+function readouts(){const T=TYPES[st.type];const S=Math.PI*st.D*st.D/4,d=ROD_D[st.D],Sa=Math.PI*(st.D*st.D-d*d)/4;let r=[];
+ if(T.lin){r.push(['Position',`${fmt(st.pos*T.stroke)} / ${T.stroke} mm`]);
+  if(st.type==='se'){r.push(['Poussée (moins ressort)',`≈ ${fmt(st.P*S/10*.9)} N`],['Rentrée','ressort seul']);}
+  else if(st.type==='sansTige'){r.push(['Effort (2 sens)',`${fmt(st.P*S/10)} N`]);}
+  else r.push(['Poussée',`${fmt(st.P*S/10)} N`],[`Traction (tige Ø${d})`,`${fmt(st.P*Sa/10)} N`]);}
+ else if(T.rot)r.push(['Angle',`${Math.round(st.pos*st.ang)}° / ${st.ang}°`]);
+ else if(T.pince)r.push(['Ouverture',`${fmt((1-st.pos)*100)} %`],['Serrage (2 mors)',`≈ ${fmt(st.P*S/10)} N`]);
+ const s1=st.pos<.03,s2=st.pos>.97&&(!T.pince||st.piece);
+ r.push(['Capteurs',`<span class="lamp ${s1?'on':''}"></span>1S1 <span class="lamp ${s2?'on':''}" style="margin-left:8px"></span>1S2`]);
+ $('#read').innerHTML=r.map(([a,b])=>`<div>${a}<b>${b}</b></div>`).join('');}
+function draw(){const T=TYPES[st.type];$('#stage').innerHTML=`<defs><filter id="glow"><feGaussianBlur stdDeviation="3"/></filter></defs>`+T.draw();readouts();}
+let last=0,sig='';
+function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
+ if(st.type!=='quiz'){const T=TYPES[st.type];const tgt=st.cmd?1:0;let v=T.v*(0.45+st.P/11);
+  if(T.cush&&Math.abs(tgt-st.pos)<.15)v*=.25;
+  if(st.pos!==tgt){const dd=tgt-st.pos;st.pos+=Math.sign(dd)*Math.min(Math.abs(dd),v*dt);}
+  const k=[st.type,st.pos.toFixed(4),st.cmd,st.P,st.D,st.lat,st.ang,st.piece].join();if(k!==sig){sig=k;draw();}}
+ requestAnimationFrame(loop);}
+
+/* ---------- quiz ---------- */
+const QS=[
+ ['Bloquer une pièce sur 10 mm de course, sous un outillage où il y a très peu de place.','compact','Petite course et peu de place : vérin compact.'],
+ ['Déplacer un chariot sur 1,5 m, sans place derrière la machine.','sansTige','Grande course dans un encombrement réduit : vérin sans tige.'],
+ ['Retourner une pièce de 180° entre deux postes.','rot','Mouvement de rotation à angle fixe : vérin rotatif.'],
+ ['Saisir une pièce pour la poser sur un autre convoyeur.','pince','Préhension : pince pneumatique.'],
+ ['Pousser un colis avec une plaque décentrée qui ne doit pas tourner.','guide','Effort latéral + anti-rotation : vérin guidé.'],
+ ['Faire sortir un marqueur de 20 mm, la tige doit rentrer seule en cas de coupure d\'air.','se','Retour par ressort = position sûre sans air : simple effet.'],
+ ['Éjecter des pièces sur 300 mm, avec un vérin que l\'on peut remplacer par une autre marque.','iso','Dimensions standard entre fabricants : vérin normalisé ISO 15552.'],
+ ['Ouvrir et fermer une porte de protection légère sur 200 mm, avec effort dans les deux sens.','de','Effort dans les deux sens, course moyenne : double effet.']];
+function quiz(){$('#qlist').innerHTML=QS.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><select id="q${i}" aria-label="Réponse ${i+1}"><option value="">— choisir —</option>${ORDER.map(k=>`<option value="${k}">${TYPES[k].tab}</option>`).join('')}</select><span class="ok" id="o${i}"></span><p class="expl" id="e${i}" hidden></p></div>`).join('');$('#qscore').textContent='';}
+$('#qcheck').onclick=()=>{let n=0;QS.forEach((q,i)=>{const ok=$('#q'+i).value===q[1];if(ok)n++;$('#o'+i).textContent=ok?'✅':'❌';const e=$('#e'+i);e.hidden=false;e.textContent=ok?q[2]:'Réponse : '+TYPES[q[1]].tab+'. '+q[2];});$('#qscore').textContent=`Score : ${n} / ${QS.length}`;};
+$('#qreset').onclick=quiz;
+quiz();select('se');requestAnimationFrame(loop);
+</script>
+</body>
+</html>
