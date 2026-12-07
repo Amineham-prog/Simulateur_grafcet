@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Simulation capteurs convoyeur</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work, a training tool shown in class
+   IDEA one conveyor carrying parts past three sensors, with what the PLC reads beside it
+   PICTURE the conveyor drawn large: motor and encoder disc, ultrasonic sensor overhead, limit switch at the end
+   COLOUR steel panel ground, white surfaces, one colour per sensor: blue encoder, violet ultrasound, teal limit switch
+   TYPE Inter Tight + Inter
+   LAYOUT laptop: scene left, live I/O right, chronogram under both; phone: title, scene, controls, I/O, chronogram */
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#22272b);--ink:light-dark(#111417,#eef1f3);--soft:light-dark(#4f5a63,#a5b0b8);--line:light-dark(#b9c2c9,#3a4248);--metal:light-dark(#9aa5ae,#5f6a73);--metal2:light-dark(#c9d0d6,#7b868f);--belt:light-dark(#2f3439,#0d0f11);--on:#18a957;--onbg:light-dark(#dff5e8,#123826);--enc:light-dark(#0b4f8a,#5aa7ec);--us:light-dark(#6a3fb5,#b394f0);--echo:#e07b00;--fdc:light-dark(#0f7a6c,#3cc7b2);--wood:light-dark(#e3b36b,#b98a48);--red:#e8251a}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px));max-width:1360px;margin:0 auto}
+h1{font:700 clamp(28px,3.4vw,42px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+#stage{display:grid;gap:14px;grid-template-columns:minmax(0,1fr);align-items:start}
+@media(min-width:1000px){#stage{grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);grid-template-areas:"sc io" "ch io"}.scard{grid-area:sc}.io{grid-area:io}.chrono{grid-area:ch}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.scene{position:relative;aspect-ratio:1000/520}
+.scene svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Inter,sans-serif}
+.ctrl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+button.main{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--soft)}
+input[type=range]{accent-color:var(--enc);width:150px}
+.io h2{font:700 18px "Inter Tight",sans-serif;margin:0 0 8px}
+.grp{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.grp h3{font:700 15px Inter,sans-serif;margin:0 0 6px;display:flex;align-items:center;gap:8px}
+.grp h3 i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.row{display:flex;justify-content:space-between;gap:10px;font-size:14.5px;padding:3px 0}
+.row span:first-child{color:var(--soft)}
+.row b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.led{display:inline-block;min-width:34px;text-align:center;border-radius:6px;padding:0 6px;background:var(--bg);color:var(--soft);font-weight:700}
+.led.on{background:var(--onbg);color:var(--on)}
+
+.chrono h2{font:700 18px "Inter Tight",sans-serif;margin:0 0 6px}
+.fig{position:relative;height:290px}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.expl{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));margin-top:14px}
+.expl h3{margin:0 0 4px;font:700 17px "Inter Tight",sans-serif}
+.expl p{margin:0;color:var(--soft);font-size:15px}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+@media(prefers-reduced-motion:reduce){.scene{animation:none}}
+</style>
+</head>
+<body>
+<p style="padding:12px max(4vw,16px) 0;margin:0;max-width:1360px;margin-inline:auto"><a href="index.html" style="color:inherit">← Toutes les simulations</a></p>
+
+<div class="band">
+<h1>Six capteurs sur un convoyeur</h1>
+<p class="lead">Une pièce avance sur le convoyeur. La cellule en barrage la détecte à l'entrée, l'inductif et le capacitif reconnaissent sa matière, le codeur compte la rotation du rouleau, le capteur à ultrasons mesure la hauteur de la pièce, et le fin de course arrête le moteur en bout de ligne.</p>
+<div id="stage">
+ <div class="card scard">
+  <div class="scene"><svg id="sc" viewBox="0 0 1000 520" aria-label="Convoyeur animé avec les trois capteurs"></svg></div>
+  <div class="ctrl">
+   <button class="main" id="play">Pause</button>
+   <button id="next">Pièce suivante</button>
+   <button id="reset">Réinitialiser</button>
+   <label for="spd">Vitesse <input id="spd" type="range" min="40" max="200" step="10" value="100"> <b id="spdv">100 mm/s</b></label>
+  </div>
+ </div>
+ <div class="card io">
+  <h2>Ce que lit l'automate</h2>
+  <div class="grp"><h3><i style="background:#d62828"></i>Cellule photoélectrique en barrage (Dark ON)</h3>
+   <div class="row"><span>Sortie « faisceau coupé » %I0.3</span><b><span class="led" id="lP">0</span></b></div>
+   <div class="row"><span>Pièces comptées (fronts montants)</span><b id="pcs">0</b></div></div>
+  <div class="grp"><h3><i style="background:#c2410c"></i>Inductif et capacitif (tri)</h3>
+   <div class="row"><span>Inductif %I0.4 (métal seul)</span><b><span class="led" id="lI">0</span></b></div>
+   <div class="row"><span>Capacitif %I0.5 (toute matière)</span><b><span class="led" id="lC">0</span></b></div>
+   <div class="row"><span>Mémoire « pièce métal » %M0</span><b id="cls">—</b></div></div>
+  <div class="grp"><h3><i style="background:var(--enc)"></i>Codeur incrémental (16 pts/tour)</h3>
+   <div class="row"><span>Voie A · Voie B</span><b><span class="led" id="lA">0</span> <span class="led" id="lB">0</span></b></div>
+   <div class="row"><span>Compteur rapide %ID0</span><b id="cnt">0</b></div>
+   <div class="row"><span>Distance parcourue</span><b id="pos">0 mm</b></div>
+   <div class="row"><span>Vitesse du rouleau</span><b id="rpm">0 tr/min</b></div></div>
+  <div class="grp"><h3><i style="background:var(--us)"></i>Capteur à ultrasons</h3>
+   <div class="row"><span>Temps aller-retour Δt</span><b id="dt">0 ms</b></div>
+   <div class="row"><span>Distance d = 343 × Δt / 2</span><b id="dist">0 mm</b></div>
+   <div class="row"><span>Hauteur pièce = 400 − d</span><b id="haut">0 mm</b></div>
+   <div class="row"><span>Sortie analogique %IW1</span><b id="ma">0 mA</b></div>
+   <div class="row"><span>Sortie TOR « pièce » %I0.1</span><b><span class="led" id="lU">0</span></b></div></div>
+  <div class="grp"><h3><i style="background:var(--fdc)"></i>Fin de course</h3>
+   <div class="row"><span>Contact NO S1 %I0.2</span><b><span class="led" id="lS">0</span></b></div></div>
+  <div class="grp"><h3><i style="background:var(--ink)"></i>Sortie</h3>
+   <div class="row"><span>Moteur convoyeur KM1 %Q0.0</span><b><span class="led" id="lK">0</span></b></div></div>
+ </div>
+ <div class="card chrono"><h2>Chronogramme (3 dernières secondes)</h2><div class="fig"><canvas id="cv"></canvas></div></div>
+</div>
+<div class="expl">
+ <div class="card"><h3 style="color:#d62828">Cellule barrage</h3><p>L'émetteur (derrière la bande) envoie un faisceau vers le récepteur (devant). En Dark ON, la sortie passe à 1 quand la pièce coupe le faisceau. Chaque front montant compte une pièce.</p></div>
+ <div class="card"><h3 style="color:#c2410c">Inductif + capacitif</h3><p>Les pièces sont en acier ou en plastique. Le capacitif voit les deux matières, l'inductif seulement l'acier. Si l'inductif a vu la pièce, le programme la mémorise « métal » et l'envoie au bac 1, sinon au bac 2.</p></div>
+ <div class="card"><h3 style="color:var(--enc)">Codeur</h3><p>Le disque à fentes tourne avec le rouleau. Chaque fente donne une impulsion sur A et B, décalées d'un quart de période. Distance = impulsions × périmètre / 16. Le rouleau fait 50 mm de diamètre, soit 157 mm par tour.</p></div>
+ <div class="card"><h3 style="color:var(--us)">Ultrasons</h3><p>Le capteur, à 400 mm au-dessus de la bande, envoie une salve et mesure le temps de retour de l'écho. Sous 370 mm, la sortie TOR signale une pièce ; la sortie 4-20 mA suit la distance de 0 à 500 mm.</p></div>
+ <div class="card"><h3 style="color:var(--fdc)">Fin de course</h3><p>La pièce pousse le levier à galet : le contact NO se ferme, S1 passe à 1 et le programme coupe KM1. La pièce est retirée, S1 revient à 0 et le convoyeur repart.</p></div>
+</div>
+<p class="note">Valeurs simplifiées pour la formation. Les ondes ultrasonores sont montrées au ralenti ; le Δt affiché est la vraie valeur, à 343 m/s.</p>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const sc=$('sc'),cv=$('cv');
+const N=16,PER=Math.PI*50,PH_X=170,US_X=520,US_H=400,FDC_X=900,BW=120;
+const HEIGHTS=[100,60,150,80];const MATS=['acier','plastique','plastique','acier'];const IND_X=290,CAP_X=420;
+const X=mm=>70+mm*0.86,Y=mm=>380-mm*0.6;
+let S,running=true,v=100,hist=[];
+const probe=document.createElement('span');probe.hidden=true;document.body.appendChild(probe);
+const col=n=>{probe.style.color=`var(${n})`;return getComputedStyle(probe).color;};
+function init(){S={t:0,bx:0,hi:0,state:'run',timer:0,dist:0,phase:0,usp:0,alpha:1,pcs:0,pc:false,metal:false};hist=[];}
+init();
+const st=()=>{
+ const h=HEIGHTS[S.hi%HEIGHTS.length];
+ const under=S.bx<=US_X&&S.bx+BW>=US_X&&S.alpha>0.5;
+ const d=under?US_H-h:US_H;
+ const front=S.bx+BW;
+ const S1=front>=FDC_X-2&&S.alpha>0.5;
+ const KM=S.state==='run';
+ const cyc=S.dist/PER*N;
+ const A=(cyc%1)<.5,B=(((cyc-.25)%1)+1)%1<.5;
+ const cut=S.bx<=PH_X&&S.bx+BW>=PH_X&&S.alpha>0.5;
+ const mat=MATS[S.hi%MATS.length];const at=x=>S.bx<=x&&S.bx+BW>=x&&S.alpha>0.5;
+ const ind=at(IND_X)&&mat==='acier',cap=at(CAP_X);
+ return {h,under,d,S1,KM,A,B,cnt:Math.floor(cyc),tor:d<370,cut,mat,ind,cap};
+};
+function step(dt){
+ S.t+=dt;S.usp=(S.usp+dt/0.9)%1;
+ if(S.state==='run'){S.bx+=v*dt;S.dist+=v*dt;S.phase+=v*dt/PER*2*Math.PI;
+  if(S.bx+BW>=FDC_X){S.bx=FDC_X-BW;S.state='stop';S.timer=0;}}
+ else if(S.state==='stop'){S.timer+=dt;if(S.timer>1.4){S.state='remove';S.timer=0;}}
+ else if(S.state==='remove'){S.timer+=dt;S.alpha=Math.max(0,1-S.timer/0.6);if(S.timer>0.8){S.hi++;S.bx=-BW-20;S.alpha=1;S.state='run';S.metal=false;}}
+ const k=st();if(k.cut&&!S.pc)S.pcs++;S.pc=k.cut;if(k.ind)S.metal=true;hist.push({t:S.t,A:k.A,B:k.B,P:k.cut,I:k.ind,C:k.cap,U:k.tor,S:k.S1,K:k.KM});
+ while(hist.length&&hist[0].t<S.t-3)hist.shift();
+}
+function draw(){
+ const k=st();
+ let s='<defs><linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e3e8ec"/><stop offset=".5" stop-color="#aab4bc"/><stop offset="1" stop-color="#7d8a95"/></linearGradient></defs>';
+ // bâti et bande
+ s+=`<rect x="40" y="${Y(0)+38}" width="920" height="16" rx="4" fill="var(--metal)"/>`;
+ [120,500,880].forEach(x=>{s+=`<rect x="${x}" y="${Y(0)+54}" width="18" height="70" fill="var(--metal)"/>`;});
+ s+=`<rect x="${X(0)-26}" y="${Y(0)}" width="${X(1000)-X(0)+52}" height="36" rx="18" fill="var(--belt)"/>`;
+ for(let i=0;i<24;i++){const xx=X(0)+((i*45-S.dist*0.86)%1080+1080)%1080;if(xx<X(1000))s+=`<line x1="${xx}" y1="${Y(0)+2}" x2="${xx}" y2="${Y(0)+6}" stroke="#666" stroke-width="2"/>`;}
+ // rouleaux
+ const roll=(cx)=>`<circle cx="${cx}" cy="${Y(0)+18}" r="16" fill="var(--metal2)" stroke="var(--ink)" stroke-width="1.5"/><line x1="${cx}" y1="${Y(0)+18}" x2="${cx+14*Math.cos(S.phase)}" y2="${Y(0)+18+14*Math.sin(S.phase)}" stroke="var(--ink)" stroke-width="2"/>`;
+ s+=roll(X(0)-10)+roll(X(1000)+10);
+ // moteur
+ s+=`<rect x="8" y="${Y(0)+60}" width="80" height="54" rx="8" fill="${k.KM?'var(--on)':'var(--metal)'}" stroke="var(--ink)" stroke-width="1.5"/><text x="48" y="${Y(0)+93}" text-anchor="middle" font-size="20" font-weight="700" fill="#fff">M</text>`;
+ s+=`<line x1="${X(0)-10}" y1="${Y(0)+34}" x2="48" y2="${Y(0)+60}" stroke="var(--ink)" stroke-width="3"/>`;
+ // codeur (disque agrandi)
+ const ex=110,ey=150,er=62;
+ s+=`<line x1="${X(0)-10}" y1="${Y(0)+18}" x2="${ex}" y2="${ey+er}" stroke="var(--enc)" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+ s+=`<circle cx="${ex}" cy="${ey}" r="${er}" fill="var(--metal2)" stroke="var(--ink)" stroke-width="2"/>`;
+ for(let i=0;i<N;i++){const a=S.phase+i*2*Math.PI/N;const a2=a+Math.PI/N;const p=(r,an)=>`${ex+r*Math.cos(an)} ${ey+r*Math.sin(an)}`;s+=`<path d="M${p(er-18,a)} L${p(er-4,a)} L${p(er-4,a2)} L${p(er-18,a2)} Z" fill="var(--panel)"/>`;}
+ s+=`<circle cx="${ex}" cy="${ey}" r="14" fill="var(--metal)" stroke="var(--ink)"/>`;
+ s+=`<rect x="${ex-22}" y="${ey-er-20}" width="44" height="30" rx="5" fill="var(--belt)"/><circle cx="${ex-9}" cy="${ey-er-5}" r="6" fill="${k.A?'#4cc3ff':'#334'}"/><circle cx="${ex+9}" cy="${ey-er-5}" r="6" fill="${k.B?'#4cc3ff':'#334'}"/>`;
+ s+=`<text x="${ex}" y="${ey-er-28}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--enc)">Codeur</text><text x="${ex-9}" y="${ey-er+26}" text-anchor="middle" font-size="14" fill="var(--ink)" font-weight="700">A</text><text x="${ex+9}" y="${ey-er+26}" text-anchor="middle" font-size="14" fill="var(--ink)" font-weight="700">B</text>`;
+ // capteur ultrasons
+ const ux=X(US_X),uy=Y(US_H);
+ s+=`<rect x="${ux-60}" y="${uy-62}" width="120" height="12" fill="var(--metal)"/><rect x="${ux-4}" y="${uy-52}" width="8" height="20" fill="var(--metal)"/>`;
+ s+=`<rect x="${ux-22}" y="${uy-34}" width="44" height="34" rx="4" fill="var(--metal2)" stroke="var(--ink)" stroke-width="1.5"/><rect x="${ux-16}" y="${uy}" width="32" height="5" fill="var(--belt)"/>`;
+ s+=`<circle cx="${ux+14}" cy="${uy-26}" r="4" fill="${k.tor?'#f2a516':'#555'}"/>`;
+ s+=`<text x="${ux+34}" y="${uy-14}" font-size="20" font-weight="700" fill="var(--us)">Ultrasons</text>`;
+ const ty=Y(US_H-k.d),dy=ty-uy-6;
+ s+=`<path d="M${ux-16} ${uy+5} L${ux-46} ${ty} L${ux+46} ${ty} L${ux+16} ${uy+5} Z" fill="var(--us)" opacity=".07"/>`;
+ const p=S.usp;
+ if(p<.5){const yy=uy+6+dy*(p/.5);s+=`<path d="M${ux-20-14*p} ${yy-6} Q${ux} ${yy+8} ${ux+20+14*p} ${yy-6}" fill="none" stroke="var(--us)" stroke-width="3"/>`;}
+ else{const q=(p-.5)/.5;const yy=ty-dy*q;s+=`<path d="M${ux-30+8*q} ${yy+6} Q${ux} ${yy-8} ${ux+30-8*q} ${yy+6}" fill="none" stroke="var(--echo)" stroke-width="3" stroke-dasharray="7 5"/>`;}
+ s+=`<line x1="${ux+64}" y1="${uy+5}" x2="${ux+64}" y2="${ty}" stroke="var(--soft)" stroke-width="1.2"/><path d="M${ux+64} ${uy+5} l-5 9 h10 z M${ux+64} ${ty} l-5 -9 h10 z" fill="var(--soft)"/><text x="${ux+72}" y="${(uy+ty)/2+5}" font-size="19" font-weight="600" fill="var(--ink)">d = ${Math.round(k.d)} mm</text>`;
+ // cellule barrage : poteau arrière + faisceau
+ const px=X(PH_X),y0=Y(0);
+ s+=`<rect x="${px+14}" y="${y0-70}" width="8" height="80" fill="var(--metal2)" opacity=".8"/><rect x="${px+6}" y="${y0-80}" width="24" height="30" rx="4" fill="var(--belt)" opacity=".85"/><circle cx="${px+12}" cy="${y0-58}" r="4" fill="#e63946"/>`;
+ s+=k.cut?`<line x1="${px+10}" y1="${y0-58}" x2="${px-12}" y2="${y0-26}" stroke="#e63946" stroke-width="2" stroke-dasharray="4 4" opacity=".5"/>`:`<line x1="${px+10}" y1="${y0-58}" x2="${px-12}" y2="${y0-26}" stroke="#e63946" stroke-width="3.5"/>`;
+ s+=`<text x="${px}" y="${y0-100}" text-anchor="middle" font-size="20" font-weight="700" fill="#d62828">Cellule barrage</text>`;
+ // pièce
+ const bh=k.h*0.6,bx=X(S.bx);
+ if(S.alpha>0)s+=`<g opacity="${S.alpha}" transform="translate(0 ${S.state==='remove'?-S.timer*120:0})"><rect x="${bx}" y="${Y(0)-bh}" width="${BW*0.86}" height="${bh}" rx="3" fill="${k.mat==='acier'?'url(#steel)':'#4ea3e0'}" stroke="var(--ink)" stroke-width="1.5"/><text x="${bx+BW*0.43}" y="${Y(0)-bh-8}" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">${k.mat}</text><text x="${bx+BW*0.43}" y="${Y(0)-bh+20}" text-anchor="middle" font-size="15" fill="#10202c">h = ${k.h}</text></g>`;
+ // cellule barrage : poteau avant (récepteur)
+ s+=`<rect x="${px-22}" y="${y0-24}" width="8" height="110" fill="var(--metal)"/><rect x="${px-34}" y="${y0-40}" width="26" height="32" rx="4" fill="var(--belt)"/><circle cx="${px-14}" cy="${y0-26}" r="4" fill="#9fd3ff"/><circle cx="${px-27}" cy="${y0-33}" r="4" fill="${k.cut?'#f2a516':'#555'}"/>`;
+ // inductif + capacitif (devant la bande)
+ const prox=(xm,on,c,name)=>{const xx=X(xm);return `<rect x="${xx-4}" y="${y0-6}" width="8" height="92" fill="var(--metal)"/><circle cx="${xx}" cy="${y0-20}" r="15" fill="var(--metal2)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${xx}" cy="${y0-20}" r="9" fill="${c}" opacity=".85"/><circle cx="${xx+13}" cy="${y0-34}" r="5" fill="${on?'#f2a516':'#555'}" stroke="var(--ink)"/>${on?`<circle cx="${xx}" cy="${y0-20}" r="24" fill="none" stroke="${c}" stroke-width="2.5"/>`:''}<text x="${xx}" y="${y0+108}" text-anchor="middle" font-size="18" font-weight="700" fill="${c}">${name}</text>`;};
+ s+=prox(IND_X,k.ind,'#c2410c','Inductif')+prox(CAP_X,k.cap,'#0e7490','Capacitif');
+ // fin de course
+ const fx=X(FDC_X)+6,fy=Y(0)-40;
+ const ang=k.S1?-35:0;
+ s+=`<rect x="${fx+8}" y="${fy-30}" width="36" height="58" rx="4" fill="var(--metal2)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ s+=`<g transform="rotate(${ang} ${fx+26} ${fy-10})"><line x1="${fx+26}" y1="${fy-10}" x2="${fx-4}" y2="${fy+12}" stroke="var(--ink)" stroke-width="4"/><circle cx="${fx-4}" cy="${fy+12}" r="7" fill="var(--metal)" stroke="var(--ink)"/></g>`;
+ s+=`<circle cx="${fx+26}" cy="${fy+16}" r="5" fill="${k.S1?'var(--on)':'#555'}"/><text x="${fx+26}" y="${fy-40}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--fdc)">Fin de course S1</text>`;
+ if(S.state==='stop')s+=`<text x="${X(FDC_X)-150}" y="${Y(0)+150}" text-anchor="middle" font-size="20" font-weight="700" fill="var(--red)">S1 = 1 → moteur arrêté · pièce ${S.metal?'métal → bac 1':'non métal → bac 2'}</text>`;
+ sc.innerHTML=s;
+ // E/S
+ const led=(id,b)=>{const e=$(id);e.textContent=b?'1':'0';e.classList.toggle('on',!!b);};
+ led('lI',k.ind);led('lC',k.cap);$('cls').textContent=S.metal?'métal':(S.bx+BW>=CAP_X&&S.alpha>0.5?'non métal':'—');led('lP',k.cut);$('pcs').textContent=S.pcs;led('lA',k.A);led('lB',k.B);led('lU',k.tor);led('lS',k.S1);led('lK',k.KM);
+ $('cnt').textContent=k.cnt;$('pos').textContent=Math.round(S.dist)+' mm';
+ $('rpm').textContent=(k.KM?(v/PER*60).toFixed(0):'0')+' tr/min';
+ $('dt').textContent=(2*k.d/343).toFixed(2).replace('.',',')+' ms';
+ $('dist').textContent=Math.round(k.d)+' mm';$('haut').textContent=(US_H-k.d)+' mm';
+ $('ma').textContent=(4+16*k.d/500).toFixed(1).replace('.',',')+' mA';
+ // chronogramme
+ const W=cv.clientWidth,H=cv.clientHeight,dpr=devicePixelRatio||1;
+ if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr;}
+ const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+ const rows=[['P','Cellule barrage','#d62828'],['I','Inductif','#c2410c'],['C','Capacitif','#0e7490'],['A','A',col('--enc')],['B','B',col('--enc')],['U','Ultrasons TOR',col('--us')],['S','Fin de course S1',col('--fdc')],['K','Moteur KM1',col('--ink')]];
+ const L=W<520?92:130,rh=(H-10)/rows.length;
+ g.font='13px Inter,sans-serif';
+ rows.forEach((r,i)=>{const y0=6+i*rh,hi=y0+rh*0.2,lo=y0+rh*0.8;g.fillStyle=col('--soft');g.fillText(r[1],0,(hi+lo)/2+4);
+  g.strokeStyle=col('--line');g.lineWidth=1;g.beginPath();g.moveTo(L,lo+.5);g.lineTo(W,lo+.5);g.stroke();
+  g.strokeStyle=r[2];g.lineWidth=2.2;g.beginPath();
+  hist.forEach((h,j)=>{const x=L+(W-L)*(1-(S.t-h.t)/3);const y=h[r[0]]?hi:lo;if(j===0)g.moveTo(x,y);else{const py=hist[j-1][r[0]]?hi:lo;if(py!==y)g.lineTo(x,py);g.lineTo(x,y);}});g.stroke();});
+}
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;if(running)step(dt);draw();requestAnimationFrame(loop);}
+window.__sim={step,draw,set:(o)=>{if('v' in o)v=o.v;}};
+$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Lecture';};
+$('reset').onclick=()=>{init();draw();};
+$('next').onclick=()=>{S.hi++;S.bx=-BW-20;S.alpha=1;S.state='run';S.metal=false;};
+$('spd').oninput=e=>{v=+e.target.value;$('spdv').textContent=v+' mm/s';};
+if(matchMedia('(prefers-reduced-motion: reduce)').matches){running=false;$('play').textContent='Lecture';}
+draw();requestAnimationFrame(loop);
+}
+</script>
+
+</body>
+</html>
