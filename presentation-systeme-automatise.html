@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Présentation générale d'un système automatisé</title>
+<meta name="claude:search" content="Simulation animée d'un poste de tri automatisé vu de dessus : convoyeur, cellule de présence, capteur inductif, vérin d'éjection vers le bac métal, pupitre, API, IHM. On pilote le poste avec les boutons Marche, Arrêt, arrêt d'urgence, Réarmement et Auto/Manu, on provoque des défauts et on suit le GRAFCET et le GEMMA en direct. Outil de formation en automatisme industriel.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cours d'automatisme pour débutants, concret, projeté en classe virtuelle.
+   IDEA: le poste de tri réel vu de dessus, piloté depuis son pupitre, avec ce que lit l'API et ce qu'affiche l'IHM.
+   PICTURE: convoyeur, portique capteurs, vérin et bacs dessinés en grand ; GRAFCET et GEMMA qui s'allument en direct.
+   COLOUR and TYPE: gris acier, bleu air, vert voyant, jaune sécurité ; Barlow.
+   LAYOUT: sur PC, un écran : poste + pupitre à gauche, GRAFCET au centre, GEMMA à droite ; dessous IHM et API. */
+:root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--steel2:light-dark(#d9dee2,#2b3136);--rod:light-dark(#e3e7ea,#59626a);--on:light-dark(#138a3f,#30c06a);--yel:#f2b705;--air:#2f86c9;--bad:light-dark(#c1121f,#ff6b6b);--act:light-dark(#fff3c4,#4a3d0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#f1f3f5;padding:18px max(4vw,16px) 24px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4.5vw,42px)}h2{font-size:22px}
+header p{margin:6px 0 0;color:#b8c0c7;max-width:80ch}
+header a{color:var(--yel);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:6px;white-space:nowrap}
+main{max-width:1400px;margin:0 auto;padding:14px max(2vw,10px) 40px;display:grid;gap:12px}
+.stage{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.lcol{display:grid;gap:12px;min-width:0}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.lcol{grid-column:1/-1}}
+.bot{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.sub{color:var(--mute);font-size:15px;margin:2px 0 8px}
+#scene{width:100%;height:auto;display:block;background:var(--steel2);border-radius:8px}
+svg text{font-family:Barlow,sans-serif}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+.btn{font:600 15px Barlow,sans-serif;min-height:40px;padding:0 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.btn:hover{border-color:var(--ink)}.btn.d{background:#16191c;color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+select{font:15px Barlow,sans-serif;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);min-height:40px}
+.chk{display:flex;gap:6px;align-items:center;font-size:15px;cursor:pointer}
+.chk input{width:20px;height:20px;accent-color:var(--air)}
+.flt{display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:15px}
+.flt b{color:var(--bad)}
+.say{margin:8px 0 0;padding:8px 12px;border-left:5px solid var(--yel);background:var(--bg);border-radius:4px;font-size:15.5px;min-height:3.2em}
+/* pupitre */
+.pup{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;background:linear-gradient(#5b646c,#434a51);border-radius:10px;padding:12px 14px;color:#fff}
+.pi{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13px;font-weight:600;text-align:center}
+.pi small{font-weight:400;opacity:.8;font-size:12px}
+.pb{width:58px;height:58px;border-radius:50%;border:4px solid #23282c;font:700 13px Barlow,sans-serif;color:#fff;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;box-shadow:0 4px 0 #23282c}
+.pb.dn,.pb[aria-pressed=true]{transform:translateY(3px);box-shadow:0 1px 0 #23282c;filter:brightness(1.2)}
+.g{background:#1f9d55}.r{background:#c62828}.b{background:#1e63b8}.k{background:#2a2f34}
+.au{width:74px;height:74px;background:radial-gradient(circle at 40% 35%,#ff6b6b,#b71c1c 70%);border:8px solid var(--yel)}
+.au[aria-pressed=true]{transform:translateY(5px) scale(.96)}
+.sel{width:86px;height:46px;border-radius:23px;border:4px solid #23282c;background:#2a2f34;color:#fff;font:700 13px Barlow,sans-serif;cursor:pointer;position:relative}
+.lp{width:30px;height:30px;border-radius:50%;border:3px solid #23282c;background:#333}
+.lp.g.on{background:#3ef07f;box-shadow:0 0 14px #3ef07f}.lp.r.on{background:#ff4d4d;box-shadow:0 0 14px #ff4d4d}.lp.b.on{background:#4da3ff;box-shadow:0 0 14px #4da3ff}
+.lp.g{background:#1d4a2c}.lp.r{background:#4d1c1c}.lp.b{background:#1b2f4d}
+.sep{width:1px;align-self:stretch;background:#ffffff40}
+/* IHM */
+.scr{background:#0f1c26;color:#d9ecf7;border-radius:8px;padding:10px 12px;border:6px solid #2a2f34;font-size:15px}
+.scr h3{margin:0 0 6px;font:700 16px Barlow,sans-serif;color:#8fd1ff;display:flex;justify-content:space-between;gap:8px}
+.gstate{font:700 28px "Barlow Condensed",sans-serif;color:#fff;line-height:1.1}
+.gstate small{display:block;font:400 15px Barlow,sans-serif;color:#9fb6c6}
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+.kv div{background:#172a38;border-radius:6px;padding:4px 8px;font-size:13px;color:#9fb6c6}
+.kv b{display:block;font-size:18px;color:#fff;font-variant-numeric:tabular-nums}
+.kv .er b{color:#ff8a8a}
+.al{list-style:none;margin:0;padding:0;font-size:14px;max-height:170px;overflow:auto}
+.al li{display:flex;gap:8px;padding:3px 0;border-bottom:1px solid #22384a}
+.al time{color:#9fb6c6;font-variant-numeric:tabular-nums;flex:none}
+.al li.new{color:#ff8a8a;font-weight:600}
+.al li.none{color:#9fb6c6}
+.scr .btn{background:#1d3a50;color:#fff;border-color:#2f5878;min-height:36px;font-size:14px}
+.scr input{font:16px Barlow,sans-serif;width:80px;padding:4px 6px;border-radius:6px;border:1px solid #2f5878;background:#0b151d;color:#fff}
+.hint{font-size:13px;color:#9fb6c6;margin:4px 0 0}
+/* API */
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--mute);font-weight:600;font-size:13px;border-bottom:1px solid var(--line);padding:3px 4px}
+td{padding:3px 4px;border-bottom:1px solid var(--line)}
+td:first-child{font-variant-numeric:tabular-nums;color:var(--mute);white-space:nowrap}
+.led{display:inline-block;min-width:30px;text-align:center;border-radius:5px;font-weight:700;background:var(--bg);color:var(--mute)}
+.led.on{background:color-mix(in srgb,var(--on) 22%,var(--panel));color:var(--on)}
+.cols{display:grid;grid-template-columns:1fr;gap:10px}
+h4{margin:6px 0 2px;font-size:15px}
+.note{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+.fig svg{width:100%;height:auto;display:block}
+ul.leg{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+ol.try{margin:4px 0 0;padding-left:20px;font-size:15px}ol.try li{margin:3px 0}
+[hidden]{display:none!important}
+/* PC de bureau : poste, pupitre, GRAFCET et GEMMA sur un seul écran */
+@media(min-width:1200px) and (min-height:640px){
+header{padding:8px 16px 13px;display:flex;align-items:baseline;gap:16px;height:56px;overflow:hidden}
+header::after{height:5px}h1{font-size:26px;white-space:nowrap}header p{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{max-width:none;padding:8px 10px 30px;gap:10px}
+.stage{height:calc(100vh - 72px);min-height:560px;gap:10px;grid-template-columns:minmax(0,2.6fr) minmax(0,.8fr) minmax(0,1fr)}
+.lcol{grid-column:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.stage .card{padding:8px 12px;display:flex;flex-direction:column;min-height:0}
+.stage h2{font-size:19px}.stage .sub{font-size:13.5px;margin:0 0 4px}
+.sim{flex:1 1 0}.sim .sub{display:none}
+#scene{flex:1 1 0;min-height:140px;height:100%;width:100%}
+.ctl{margin-top:6px;gap:6px}.stage .btn{min-height:32px;font-size:14px;padding:0 10px}.stage select{min-height:32px;padding:2px 4px}.stage .chk{font-size:14px}
+.flt{margin-top:5px;padding-top:5px;font-size:14px}.say{margin-top:6px;padding:5px 10px;font-size:14.5px;min-height:2.8em}
+.pupc{flex:none}.pupc .sub{display:none}
+.pup{padding:8px 12px;gap:10px}.pb{width:46px;height:46px;font-size:12px}.au{width:58px;height:58px;border-width:6px}.sel{width:72px;height:38px}.lp{width:24px;height:24px}.pi{font-size:12px}.pi small{font-size:11px}
+.stage .fig{flex:1 1 0;min-height:0}.stage .fig svg{width:100%;height:100%}
+ul.leg{font-size:13px;margin-top:4px}
+}
+
+</style>
+</head>
+<body>
+<header>
+<a href="./">← Retour aux simulations</a>
+<h1>Présentation générale d'un système automatisé</h1>
+<p>Le poste de tri, fil rouge de la formation, vu de dessus. Pilotez-le depuis le pupitre, regardez ce que lit l'API et ce qu'affiche l'IHM, et suivez en direct l'étape du GRAFCET et l'état du GEMMA.</p>
+</header>
+<main>
+<div class="stage">
+<div class="lcol">
+<section class="card sim">
+<h2>Le poste</h2>
+<p class="sub">Les pièces arrivent du poste amont. La cellule pp arrête le tapis, le capteur inductif m reconnaît le métal, le vérin pousse le métal dans son bac ; les autres pièces finissent au bout du tapis.</p>
+<svg id="scene" viewBox="0 0 1000 450" role="img" aria-label="Vue de dessus du poste de tri"></svg>
+<div class="ctl">
+<button class="btn d" id="pause">⏸ Pause</button>
+<label class="chk">Vitesse <select id="spd"><option value=".5">× 0,5</option><option value="1" selected>× 1</option><option value="2">× 2</option></select></label>
+<label class="chk"><input type="checkbox" id="feed" checked> Poste amont : pièces au hasard</label>
+<button class="btn" data-add="met">+ acier</button><button class="btn" data-add="pla">+ plastique</button><button class="btn" data-add="boi">+ bois</button>
+<button class="btn" id="take">✋ Retirer la pièce du poste</button>
+</div>
+<div class="flt"><b>Provoquer un défaut :</b>
+<label class="chk"><input type="checkbox" id="fGrip"> Vérin grippé</label>
+<label class="chk"><input type="checkbox" id="fAir"> Coupure d'air</label>
+<label class="chk"><input type="checkbox" id="fStuck"> Pièce coincée</label>
+<label class="chk"><input type="checkbox" id="fM"> Capteur m en panne</label>
+</div>
+<p class="say" id="say" aria-live="polite"></p>
+</section>
+<section class="card pupc">
+<h2>Pupitre opérateur</h2>
+<p class="sub">Maintenez « Convoyeur » ou « Vérin » appuyé en mode manuel. L'AU reste enfoncé : recliquez pour le déverrouiller.</p>
+<div class="pup">
+<div class="pi"><button class="pb g" id="bMarche" aria-label="Marche">I</button>Marche<small>%IX0.4</small></div>
+<div class="pi"><button class="pb r" id="bArret" aria-label="Arrêt">O</button>Arrêt<small>%IX0.5 · NF</small></div>
+<div class="pi"><button class="pb b" id="bRearm" aria-label="Réarmement">R</button>Réarm<small>%IX0.7</small></div>
+<div class="pi"><button class="pb au" id="bAU" aria-pressed="false" aria-label="Arrêt d'urgence"></button>AU<small>%IX0.6 · NF</small></div>
+<div class="sep"></div>
+<div class="pi"><button class="sel" id="bSel" aria-label="Sélecteur Auto/Manu">AUTO</button>Auto / Manu<small>%IX1.0</small></div>
+<div class="pi"><button class="pb k" id="bConv" aria-label="Convoyeur en manuel">▶</button>Convoyeur<small>%IX1.1</small></div>
+<div class="pi"><button class="pb k" id="bVer" aria-label="Vérin en manuel">⇩</button>Vérin<small>%IX1.2</small></div>
+<div class="sep"></div>
+<div class="pi"><span class="lp g" id="H1"></span>H1 prêt</div>
+<div class="pi"><span class="lp r" id="H2"></span>H2 défaut</div>
+<div class="pi"><span class="lp b" id="H3"></span>H3 réarmer</div>
+</div>
+</section>
+</div>
+<section class="card">
+<h2>GRAFCET de production</h2>
+<p class="sub">L'étape active est en jaune ; une réceptivité vraie passe en vert.</p>
+<div class="fig"><svg id="graf" viewBox="0 0 340 500" role="img" aria-label="GRAFCET de production"></svg></div>
+</section>
+<section class="card">
+<h2>GEMMA : modes de marche et d'arrêt</h2>
+<p class="sub">Les 7 états retenus dans le cahier des charges.</p>
+<div class="fig"><svg id="gem" viewBox="0 0 340 300" role="img" aria-label="GEMMA du poste de tri"></svg></div>
+<ul class="leg">
+<li>A1 → F1 : Marche, sélecteur sur Auto, conditions initiales (a0, pas de pièce, air).</li>
+<li>F1 → A2 : Arrêt ; A2 → A1 : cycle terminé (étape 0).</li>
+<li>A1 ⇄ F4 : sélecteur Manu / Auto.</li>
+<li>Tous les états → D1 : AU ou défaut. D1 → A5 : AU déverrouillé et alarmes acquittées.</li>
+<li>A5 → A6 : Réarm ; A6 → A1 : vérin rentré (a0) et pas de pièce devant pp.</li>
+</ul>
+</section>
+</div>
+
+<div class="bot">
+<section class="card ihm">
+<h2>IHM opérateur</h2>
+<p class="sub">Écran tactile près du pupitre : état du poste, compteurs, alarmes.</p>
+<div class="scr">
+<h3><span>POSTE DE TRI</span><span id="clock"></span></h3>
+<div class="gstate" id="iState"></div>
+<div class="kv">
+<div>Mode<b id="iMode"></b></div><div>Étape GRAFCET<b id="iStep"></b></div>
+<div>Vérin<b id="iVer"></b></div><div>Présence pièce<b id="iPP"></b></div>
+</div>
+<h3>Compteurs</h3>
+<div class="kv">
+<div>Pièces métal<b id="cMet">0</b></div><div>Pièces autres<b id="cAut">0</b></div>
+<div>Total<b id="cTot">0</b></div><div>Cadence<b id="cCad">—</b></div>
+<div class="er">Erreurs de tri<b id="cErr">0</b></div><div>Retirées à la main<b id="cMan">0</b></div>
+</div>
+<p class="hint">Objectif du cahier des charges : 1 200 pièces/h, moins de 0,5 % d'erreurs.</p>
+<div class="ctl"><label class="chk" style="color:#9fb6c6">Code <input id="code" type="password" inputmode="numeric" autocomplete="off"></label><button class="btn" id="raz">Remise à zéro</button><span class="hint" id="razMsg">Code formateur : 1234</span></div>
+<h3 style="margin-top:10px"><span>Alarmes</span><button class="btn" id="ack">Acquitter</button></h3>
+<ul class="al" id="alarms"></ul>
+</div>
+<h4>À essayer</h4>
+<ol class="try">
+<li>Appuyez sur Marche (H1 doit être allumé) et regardez le cycle.</li>
+<li>Appuyez sur Arrêt pendant qu'une pièce métal est éjectée : la machine finit d'abord le cycle en cours.</li>
+<li>Frappez l'AU, puis remettez en route : déverrouiller, acquitter, Réarm, Marche.</li>
+<li>Passez en Manu et commandez le tapis et le vérin à la main.</li>
+<li>Provoquez chaque défaut et lisez l'alarme. Pourquoi « capteur m en panne » ne déclenche-t-il aucune alarme ?</li>
+</ol>
+</section>
+<section class="card">
+<h2>API : entrées et sorties</h2>
+<p class="sub">Ce que l'automate lit et commande, en direct (adressage CODESYS).</p>
+<div class="cols">
+<div><h4>Entrées</h4><table><thead><tr><th>Adresse</th><th>Repère</th><th>État</th></tr></thead><tbody id="tIn"></tbody></table></div>
+<div><h4>Sorties</h4><table><thead><tr><th>Adresse</th><th>Repère</th><th>État</th></tr></thead><tbody id="tOut"></tbody></table>
+<p class="note">Arrêt et AU sont câblés en NF : l'entrée vaut 1 au repos et passe à 0 quand on appuie. Un fil coupé arrête donc la machine (sécurité positive).</p>
+<p class="note">Il n'y a pas de pressostat dans la liste des E/S : l'API ne peut pas afficher « manque d'air ». Il ne voit qu'un vérin qui n'arrive pas en bout de course.</p></div>
+</div>
+</section>
+</div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const MAT={met:{n:'acier',f:'url(#gMet)'},pla:{n:'plastique',f:'#e8772e'},boi:{n:'bois',f:'#a8743f'}};
+const R=20,PPX=620,MX=600,BY=240,V=230,STROKE=150;
+const S={t:0,speed:1,pause:false,belt:0,pieces:[],nid:1,feed:true,gap:220,pos:0,dist:'in',
+ air:true,grip:false,stuck:false,mF:false,gem:'A1',X:0,tX:0,auto:true,au:false,
+ hold:{marche:0,arret:0,rearm:0,conv:0,ver:0},pulse:{},alarms:[],tA1:0,tA0:0,tPP:0,
+ cnt:{met:0,aut:0,err:0,man:0},done:[],I:{},Q:{},airOn:true};
+const STATES={A1:'Arrêt dans l\'état initial',F1:'Production normale',A2:'Arrêt en fin de cycle',F4:'Marche manuelle',D1:'Arrêt d\'urgence / défaut',A5:'Préparation après défaillance',A6:'Mise dans l\'état initial'};
+
+/* ---------- pièces ---------- */
+function rndMat(){const r=Math.random();return r<.5?'met':r<.75?'pla':'boi';}
+function canSpawn(){return !S.pieces.some(p=>p.st==='belt'&&p.x<50+2*R+10&&Math.abs(p.y-BY)<2*R);}
+function spawn(mat){if(!canSpawn())return false;S.pieces.push({id:S.nid++,mat,x:40,y:BY,st:'belt',a:1});return true;}
+document.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>{if(!spawn(b.dataset.add))say('Place occupée à l\'entrée du tapis : faites avancer le convoyeur.');});
+$('#take').onclick=()=>{const n=S.pieces.length;S.pieces=S.pieces.filter(p=>!(p.st==='belt'&&p.x>540&&p.x<700));S.cnt.man+=n-S.pieces.length;};
+
+/* ---------- pupitre ---------- */
+function hold(id,key){const b=$(id);const dn=e=>{e.preventDefault();S.hold[key]=1;S.pulse[key]=1;b.classList.add('dn');};const up=()=>{S.hold[key]=0;b.classList.remove('dn');};
+ b.addEventListener('pointerdown',dn);['pointerup','pointerleave','pointercancel'].forEach(t=>b.addEventListener(t,up));
+ b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat)dn(e);});b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')up();});}
+hold('#bMarche','marche');hold('#bArret','arret');hold('#bRearm','rearm');hold('#bConv','conv');hold('#bVer','ver');
+$('#bAU').onclick=()=>{S.au=!S.au;$('#bAU').setAttribute('aria-pressed',S.au);};
+$('#bSel').onclick=()=>{S.auto=!S.auto;$('#bSel').textContent=S.auto?'AUTO':'MANU';};
+$('#pause').onclick=()=>{S.pause=!S.pause;$('#pause').textContent=S.pause?'▶ Reprendre':'⏸ Pause';};
+$('#spd').onchange=e=>S.speed=+e.target.value;
+$('#feed').onchange=e=>S.feed=e.target.checked;
+$('#fGrip').onchange=e=>S.grip=e.target.checked;
+$('#fAir').onchange=e=>S.air=!e.target.checked;
+$('#fStuck').onchange=e=>{S.stuck=e.target.checked;if(!S.stuck)S.pieces.forEach(p=>p.stk=false);};
+$('#fM').onchange=e=>S.mF=e.target.checked;
+$('#ack').onclick=()=>S.alarms.forEach(a=>a.ack=true);
+$('#raz').onclick=()=>{if($('#code').value==='1234'){S.cnt={met:0,aut:0,err:0,man:0};S.done=[];$('#razMsg').textContent='Compteurs remis à zéro.';}else $('#razMsg').textContent='Code incorrect.';$('#code').value='';};
+
+let sayTxt='';function say(t){sayTxt=t;sayUntil=performance.now()+3500;}let sayUntil=0;
+function raise(msg){if(S.gem==='D1')return;S.alarms.unshift({time:new Date().toLocaleTimeString('fr-FR'),msg,ack:false});S.gem='D1';}
+
+/* ---------- cycle automate ---------- */
+function inputs(){const onB=p=>p.st==='belt';
+ const pp=S.pieces.some(p=>onB(p)&&Math.abs(p.x-PPX)<R&&Math.abs(p.y-BY)<35);
+ const m=!S.mF&&S.pieces.some(p=>onB(p)&&p.mat==='met'&&Math.abs(p.x-MX)<16&&Math.abs(p.y-BY)<30);
+ return {pp,m,a0:S.pos<.02,a1:S.pos>.98,marche:S.hold.marche,arret:!S.hold.arret,au:!S.au,rearm:S.hold.rearm,manuel:!S.auto,conv:S.hold.conv,ver:S.hold.ver};}
+function tick(dt){const I=S.I=inputs(),P=S.pulse;const CI=I.a0&&!I.pp&&S.air;S.CI=CI;
+ /* GEMMA */
+ if(!I.au&&S.gem!=='D1'&&S.gem!=='A5')raise('Arrêt d\'urgence actionné');
+ if(!I.au&&S.gem==='A5')S.gem='D1';
+ switch(S.gem){
+  case'D1':if(I.au&&!S.alarms.some(a=>!a.ack))S.gem='A5';break;
+  case'A5':if(P.rearm)S.gem='A6';break;
+  case'A6':S.X=0;if(I.a0&&!I.pp)S.gem='A1';break;
+  case'A1':if(!S.auto)S.gem='F4';else if(P.marche){if(CI)S.gem='F1';else say('Marche refusée : conditions initiales non remplies (vérin rentré a0, pas de pièce devant pp, air).');}break;
+  case'F4':if(S.auto)S.gem='A1';break;
+  case'F1':if(P.arret)S.gem='A2';if(!S.auto&&P.marche)say('Le sélecteur n\'agit qu\'à l\'arrêt (A1).');break;
+  case'A2':if(P.marche)S.gem='F1';else if(S.X===0)S.gem='A1';break;}
+ /* GRAFCET de production */
+ const run=S.gem==='F1'||S.gem==='A2';
+ if(run){S.tX+=dt;const go=n=>{S.X=n;S.tX=0;};
+  switch(S.X){case 0:if(S.gem==='F1'&&CI)go(1);break;case 1:if(I.pp)go(2);break;
+   case 2:if(S.tX>=.5)go(I.m?3:5);break;case 3:if(I.a1)go(4);break;case 4:if(I.a0)go(0);break;case 5:if(!I.pp)go(0);break;}}
+ else if(S.gem!=='D1'&&S.gem!=='A5'){S.X=0;S.tX=0;}
+ /* sorties */
+ const g=S.gem,blink=Math.floor(performance.now()/450)%2===0;
+ const Q=S.Q={KM1:run&&(S.X===1||S.X===5)||g==='F4'&&I.conv,Y14:run&&S.X===3||g==='F4'&&I.ver,Y12:run&&S.X===4||g==='F4'&&!I.ver||g==='A6'};
+ Q.H1=g==='A1'&&CI;Q.H2=g==='D1'||(S.alarms.some(a=>!a.ack)&&blink);Q.H3=g==='A5'&&blink;
+ S.airOn=S.air&&g!=='D1'&&g!=='A5';
+ /* partie opérative */
+ if(Q.Y14&&!Q.Y12)S.dist='out';if(Q.Y12&&!Q.Y14)S.dist='in';
+ const tgt=S.dist==='out'?1:0;let blocked=false;
+ if(S.airOn&&!S.grip&&S.pos!==tgt){let np=S.pos+Math.sign(tgt-S.pos)*Math.min(Math.abs(tgt-S.pos),dt/.4);
+  const padB=186+STROKE*np;
+  for(const p of S.pieces)if(p.st==='belt'&&Math.abs(p.x-MX)<R+40&&p.y-R<padB&&p.y>BY-R){if(p.stk){blocked=true;}}
+  if(!blocked)S.pos=np;}
+ const padB=186+STROKE*S.pos;
+ for(const p of S.pieces)if(p.st==='belt'&&Math.abs(p.x-MX)<R+40&&p.y-R<padB&&p.y+R>180&&!p.stk){p.y=padB+R;if(p.y>290+R*.4)p.st='fallM';}
+ if(Q.KM1){const d=V*dt;S.belt+=d;
+  const on=S.pieces.filter(p=>p.st==='belt').sort((a,b)=>b.x-a.x);
+  for(const p of on){if(S.stuck&&!S.pieces.some(q=>q.stk)&&p.x>MX+4&&p.x<MX+40)p.stk=true;if(p.stk)continue;
+   let nx=p.x+d;for(const q of on)if(q!==p&&q.x>p.x&&Math.abs(q.y-p.y)<2*R)nx=Math.min(nx,q.x-2*R-2);p.x=Math.max(p.x,nx);
+   if(p.x>885)p.st='fallA';}
+  if(S.feed){const last=Math.min(...on.map(p=>p.x),9999);if(last>40+S.gap){if(spawn(rndMat()))S.gap=150+Math.random()*230;}}}
+ for(const p of S.pieces){if(p.st==='fallM'){p.y+=260*dt;if(p.y>395){p.st='in';p.a=0;S.cnt.met++;if(p.mat!=='met')S.cnt.err++;S.done.push(S.t);}}
+  else if(p.st==='fallA'){p.x+=140*dt;p.y+=60*dt;if(p.x>940){p.st='in';S.cnt.aut++;if(p.mat==='met')S.cnt.err++;S.done.push(S.t);}}}
+ S.pieces=S.pieces.filter(p=>p.st!=='in');S.done=S.done.slice(-12);
+ /* surveillance */
+ const watch=g!=='D1'&&g!=='A5';
+ S.tA1=watch&&S.dist==='out'&&!I.a1?S.tA1+dt:0;S.tA0=watch&&S.dist==='in'&&!I.a0?S.tA0+dt:0;
+ if(S.tA1>2)raise('Vérin bloqué : a1 non atteint en 2 s');
+ if(S.tA0>2)raise('Vérin bloqué : a0 non atteint en 2 s');
+ S.tPP=Q.KM1&&I.pp?S.tPP+dt:0;if(S.tPP>5)raise('Pièce bloquée : pp actif plus de 5 s');
+ S.pulse={};}
+
+/* ---------- dessin de la scène ---------- */
+const T=(x,y,t,o={})=>`<text x="${x}" y="${y}" font-size="${o.s||15}" font-weight="${o.w||400}" fill="${o.c||'var(--ink)'}" text-anchor="${o.a||'start'}">${t}</text>`;
+function scene(){const I=S.I,Q=S.Q;let s=`<defs><radialGradient id="gMet" cx=".35" cy=".35"><stop offset="0" stop-color="#f4f6f8"/><stop offset="1" stop-color="#7d8892"/></radialGradient><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="8" fill="#f2b705"/></pattern></defs>`;
+ // bacs
+ s+=`<rect x="545" y="330" width="110" height="105" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`+T(600,402,'Bac métal',{a:'middle',w:600})+T(600,424,S.cnt.met,{a:'middle',s:18,w:600})
+  +`<rect x="892" y="182" width="100" height="160" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>`+T(942,300,'Bac',{a:'middle',w:600})+T(942,318,'autres',{a:'middle',w:600})+T(942,338,S.cnt.aut,{a:'middle',s:18,w:600});
+ // convoyeur
+ s+=`<rect x="20" y="182" width="870" height="8" fill="var(--steel)" stroke="var(--ink)"/><rect x="20" y="290" width="870" height="8" fill="var(--steel)" stroke="var(--ink)"/>`;
+ s+=`<rect x="30" y="190" width="855" height="100" fill="#2b3136"/>`;
+ const off=S.belt%40;for(let x=30-40+off;x<885;x+=40)if(x>30)s+=`<line x1="${x}" y1="192" x2="${x}" y2="288" stroke="#454d54" stroke-width="3"/>`;
+ s+=`<rect x="874" y="186" width="14" height="108" rx="7" fill="var(--rod)" stroke="var(--ink)"/><rect x="24" y="186" width="14" height="108" rx="7" fill="var(--rod)" stroke="var(--ink)"/>`;
+ // moteur
+ s+=`<rect x="12" y="300" width="26" height="40" fill="var(--steel)" stroke="var(--ink)"/><rect x="38" y="304" width="92" height="56" rx="6" fill="var(--steel)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ for(let i=0;i<6;i++)s+=`<line x1="${50+i*14}" y1="306" x2="${50+i*14}" y2="358" stroke="var(--ink)" opacity=".35"/>`;
+ s+=`<circle cx="84" cy="332" r="17" fill="${Q.KM1?'var(--on)':'var(--panel)'}" stroke="var(--ink)"/>`+T(84,338,'M',{a:'middle',w:600,c:Q.KM1?'#fff':'var(--ink)'})+T(140,330,'Moteur M',{w:600})+T(140,348,'KM1 = '+(Q.KM1?1:0),{s:14,c:Q.KM1?'var(--on)':'var(--mute)',w:600});
+ s+=T(30,170,'Poste amont ⟶',{w:600,c:'var(--mute)'});
+ // pièces
+ for(const p of S.pieces){const op=p.st==='fallA'?Math.max(0,1-(p.x-885)/55):p.st==='fallM'?Math.max(.2,1-(p.y-330)/80):1;
+  s+=`<g opacity="${op}"><circle cx="${p.x}" cy="${p.y}" r="${R}" fill="${MAT[p.mat].f}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${p.x}" cy="${p.y}" r="${R*.45}" fill="none" stroke="#0004"/>${p.stk?`<text x="${p.x}" y="${p.y+5}" text-anchor="middle" font-size="16" font-weight="700" fill="#c1121f">✕</text>`:''}</g>`;}
+ // vérin
+ const padT=176+STROKE*S.pos,air=S.airOn;
+ s+=`<rect x="594" y="150" width="12" height="${padT-150}" fill="var(--rod)" stroke="var(--ink)"/><rect x="560" y="${padT}" width="80" height="10" rx="2" fill="#5b6670" stroke="var(--ink)"/>`;
+ const py=40+90*S.pos;
+ s+=`<rect x="570" y="28" width="60" height="124" rx="6" fill="var(--steel)" stroke="var(--ink)" stroke-width="1.5"/>`;
+ const ca=air&&S.dist==='out',cb=air&&S.dist==='in';
+ s+=`<rect x="576" y="34" width="48" height="${py-34}" fill="${ca?'var(--air)':'var(--mute)'}" opacity="${ca?.5:.12}"/><rect x="576" y="${py+10}" width="48" height="${146-py-10}" fill="${cb?'var(--air)':'var(--mute)'}" opacity="${cb?.5:.12}"/>`;
+ s+=`<rect x="574" y="${py}" width="52" height="10" fill="#4a5560"/><rect x="574" y="${py+3}" width="52" height="4" fill="#c0392b"/>`;
+ s+=ils(556,42,I.a0,'a0')+ils(556,134,I.a1,'a1');
+ // distributeur
+ const dx=700,dy=62;s+=`<rect x="${dx}" y="${dy}" width="30" height="34" fill="${Q.Y12?'var(--yel)':'var(--panel)'}" stroke="var(--ink)"/>`+T(dx+15,dy+22,'12',{a:'middle',s:13,w:600})
+  +`<rect x="${dx+30}" y="${dy}" width="44" height="34" fill="${S.dist==='in'?'var(--act)':'var(--panel)'}" stroke="var(--ink)"/><rect x="${dx+74}" y="${dy}" width="44" height="34" fill="${S.dist==='out'?'var(--act)':'var(--panel)'}" stroke="var(--ink)"/>`
+  +`<path d="M${dx+42} ${dy+28}L${dx+62} ${dy+6}M${dx+62} ${dy+28}L${dx+42} ${dy+6}" stroke="var(--ink)" stroke-width="1.2" opacity=".5"/><path d="M${dx+86} ${dy+6}L${dx+86} ${dy+28}M${dx+106} ${dy+6}L${dx+106} ${dy+28}" stroke="var(--ink)" stroke-width="1.2" opacity=".5"/>`
+  +`<rect x="${dx+118}" y="${dy}" width="30" height="34" fill="${Q.Y14?'var(--yel)':'var(--panel)'}" stroke="var(--ink)"/>`+T(dx+133,dy+22,'14',{a:'middle',s:13,w:600})
+  +T(dx,dy-30,'Distributeur 5/2 bistable',{s:13,c:'var(--mute)'})+T(dx,dy-10,'12M1 = '+(Q.Y12?1:0),{s:14,w:600,c:Q.Y12?'var(--on)':'var(--ink)'})+T(dx+148,dy-10,'14M1 = '+(Q.Y14?1:0),{s:14,w:600,a:'end',c:Q.Y14?'var(--on)':'var(--ink)'})
+  +T(dx+156,dy+15,air?'Air 6 bar':S.air?'Air vidé':'Pas d\'air !',{s:14,w:600,c:air?'var(--air)':'var(--bad)'})+(air||!S.air?'':T(dx+156,dy+31,'(sécurité)',{s:12,c:'var(--bad)'}));
+ s+=`<path d="M${dx+52} ${dy+34}V${dy+82}H650V40H630M${dx+96} ${dy+34}V${dy+90}H642V140H630" fill="none" stroke="${air?'var(--air)':'var(--mute)'}" stroke-width="2.5" opacity=".7"/>`;
+ // portique
+ s+=`<rect x="592" y="166" width="16" height="148" rx="3" fill="var(--steel)" stroke="var(--ink)" opacity=".9"/>`;
+ s+=`<rect x="604" y="205" width="22" height="16" rx="3" fill="#2a2f34" stroke="var(--ink)"/><circle cx="${PPX}" cy="213" r="4" fill="${I.pp?'#ffb300':'#666'}"/>`;
+ s+=`<circle cx="${MX}" cy="262" r="10" fill="#3b4248" stroke="var(--ink)"/><circle cx="${MX}" cy="262" r="4" fill="${I.m?'#ffb300':'#666'}"/>`;
+ s+=lab(660,172,'pp',I.pp,'cellule')+lab(660,322,'m',I.m,'inductif');
+ s+=`<line x1="626" y1="213" x2="656" y2="172" stroke="var(--mute)" stroke-width="1"/><line x1="610" y1="262" x2="656" y2="312" stroke="var(--mute)" stroke-width="1"/>`;
+ s+=T(500,90,'Vérin 1A',{w:600,a:'end'})+T(500,108,'double effet',{s:13,a:'end',c:'var(--mute)'});
+ $('#scene').innerHTML=s;}
+function ils(x,y,on,l){return `<rect x="${x-4}" y="${y-6}" width="14" height="12" rx="3" fill="${on?'var(--on)':'#4a5158'}" stroke="var(--ink)"/>`+T(x-10,y+5,l+' = '+(on?1:0),{s:14,w:600,a:'end',c:on?'var(--on)':'var(--mute)'});}
+function lab(x,y,n,on,t){return T(x,y,`${n} = ${on?1:0}`,{s:15,w:700,c:on?'var(--on)':'var(--ink)'})+T(x+52,y,t,{s:13,c:'var(--mute)'});}
+
+/* ---------- GRAFCET ---------- */
+function step(x,y,n,act,init,on){let s=`<rect x="${x-20}" y="${y}" width="40" height="36" fill="${on?'var(--yel)':'var(--panel)'}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ if(init)s+=`<rect x="${x-16}" y="${y+4}" width="32" height="28" fill="none" stroke="var(--ink)"/>`;
+ s+=T(x,y+24,n,{a:'middle',w:600,c:on?'#15181b':'var(--ink)'});if(on)s+=`<circle cx="${x}" cy="${y+31}" r="3" fill="#15181b"/>`;
+ if(act)s+=`<line x1="${x+20}" y1="${y+18}" x2="${x+30}" y2="${y+18}" stroke="var(--ink)"/><rect x="${x+30}" y="${y+4}" width="${act.length*8+14}" height="28" fill="${on?'var(--act)':'var(--panel)'}" stroke="var(--ink)"/>`+T(x+37,y+23,act,{s:14,w:on?600:400});return s;}
+function tr(x,y,txt,ok){return `<line x1="${x-10}" y1="${y}" x2="${x+10}" y2="${y}" stroke="var(--ink)" stroke-width="3"/><text x="${x+16}" y="${y+5}" font-size="14" font-weight="600" fill="${ok?'var(--on)':'var(--mute)'}">${txt}</text>`;}
+const ov=t=>`<tspan text-decoration="overline">${t}</tspan>`;
+function graf(){const X=S.X,I=S.I,frz=S.gem==='D1'||S.gem==='A5',run=S.gem==='F1'||S.gem==='A2',A=n=>(run||frz)?X===n:n===0;
+ const v=(a,b)=>`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--ink)" stroke-width="1.5"/>`;
+ let s='';
+ s+=v([150,12],[150,20])+v([150,56],[150,100])+v([150,136],[150,180])+v([150,216],[150,240]);
+ s+=v([80,240],[230,240])+v([80,240],[80,280])+v([230,240],[230,280])+v([80,316],[80,360])+v([80,396],[80,450])+v([230,316],[230,450]);
+ s+=v([80,450],[230,450])+v([150,450],[150,470])+v([150,470],[18,470])+v([18,470],[18,12])+v([18,12],[150,12]);
+ s+=`<path d="M144 14L150 20L156 14" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+ s+=step(150,20,'0','',1,A(0))+step(150,100,'1','KM1',0,A(1))+step(150,180,'2','Tempo 0,5 s',0,A(2))+step(80,280,'3','14M1',0,A(3))+step(80,360,'4','12M1',0,A(4))+step(230,280,'5','KM1',0,A(5));
+ s+=tr(150,78,'F1 · CI',A(0)&&S.gem==='F1'&&S.CI)+tr(150,158,'pp',A(1)&&I.pp)+tr(80,260,'t · m',A(2)&&S.tX>=.5&&I.m)+tr(230,260,`t · ${ov('m')}`,A(2)&&S.tX>=.5&&!I.m)
+  +tr(80,338,'a1',A(3)&&I.a1)+tr(80,418,'a0',A(4)&&I.a0)+tr(230,338,ov('pp'),A(5)&&!I.pp);
+ s+=T(160,494,'CI = a0 · '+ov('pp')+' · air',{s:12,c:'var(--mute)',a:'middle'});
+ if(frz)s+=T(330,14,'figé',{s:13,w:700,a:'end',c:'var(--bad)'});
+ $('#graf').innerHTML=s;}
+
+/* ---------- GEMMA ---------- */
+const GB={A6:[10,24,'Mise état','initial'],A1:[125,24,'Repos','état initial'],A2:[240,24,'Arrêt fin','de cycle'],A5:[10,124,'Préparation','après défaut'],F4:[125,124,'Marche','manuelle'],F1:[240,124,'Production','normale'],D1:[10,224,'Arrêt urgence','ou défaut']};
+function gem(){let s=`<defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="var(--mute)"/></marker></defs>`;
+ const ar=(x1,y1,x2,y2)=>`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--mute)" stroke-width="2" marker-end="url(#ah)"/>`;
+ s+=T(10,14,'Zone A : arrêts',{s:12,c:'var(--mute)'})+T(330,190,'Zone F : fonctionnement',{s:12,a:'end',c:'var(--mute)'})+T(60,216,'Zone D : défaillances',{s:12,c:'var(--mute)'});
+ s+=ar(100,46,123,46)+ar(200,72,250,122)+ar(280,122,280,74)+ar(238,40,217,40)+ar(160,72,160,122)+ar(172,122,172,74)+ar(50,222,50,174)+ar(50,122,50,74);
+ s+=`<line x1="100" y1="248" x2="330" y2="248" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4"/>`+ar(130,248,102,248)+T(140,268,'AU ou défaut, depuis tous les états',{s:12,c:'var(--bad)'});
+ for(const k in GB){const[x,y,a,b]=GB[k],on=S.gem===k,red=k==='D1';
+  s+=`<rect x="${x}" y="${y}" width="90" height="48" rx="6" fill="${on?(red?'var(--bad)':'var(--yel)'):'var(--panel)'}" stroke="var(--ink)" stroke-width="${on?2.5:1.2}"/>`
+   +T(x+8,y+18,k,{w:700,c:on?(red?'#fff':'#15181b'):'var(--ink)'})+T(x+8,y+32,a,{s:12,c:on?(red?'#fff':'#15181b'):'var(--mute)'})+T(x+8,y+44,b,{s:12,c:on?(red?'#fff':'#15181b'):'var(--mute)'});}
+ $('#gem').innerHTML=s;}
+
+/* ---------- panneaux ---------- */
+const IN=[['%IX0.0','pp','pp'],['%IX0.1','m','m'],['%IX0.2','a0','a0'],['%IX0.3','a1','a1'],['%IX0.4','Marche','marche'],['%IX0.5','Arret (NF)','arret'],['%IX0.6','AU (NF)','au'],['%IX0.7','Rearm','rearm'],['%IX1.0','Manuel','manuel'],['%IX1.1','BP_Conv','conv'],['%IX1.2','BP_Verin','ver']];
+const OUT=[['%QX0.0','KM1','KM1'],['%QX0.1','14M1','Y14'],['%QX0.2','12M1','Y12'],['%QX0.3','H1','H1'],['%QX0.4','H2','H2'],['%QX0.5','H3','H3']];
+const row=(a,n,v)=>`<tr><td>${a}</td><td>${n}</td><td><span class="led${v?' on':''}">${v?1:0}</span></td></tr>`;
+const EXP={0:'Cycle terminé : en production, il repart aussitôt.',1:'KM1 = 1 : le tapis avance jusqu\'à ce que la cellule pp voie une pièce.',2:'Tapis arrêté : on attend 0,5 s que le capteur inductif m se stabilise.',3:'Pièce métallique (m = 1) : 14M1 = 1, le vérin sort jusqu\'à a1.',4:'12M1 = 1 : le vérin rentre jusqu\'à a0.',5:'Pièce non métallique (m = 0) : KM1 = 1, le tapis l\'emmène vers le bac autres jusqu\'à pp = 0.'};
+function explain(){const g=S.gem;
+ if(g==='A1')return S.CI?'A1 : machine au repos, H1 allumé. Sélecteur sur Auto, appuyez sur Marche.':'A1 : conditions initiales non remplies (vérin rentré a0, pas de pièce devant pp, air) : H1 reste éteint.';
+ if(g==='F1')return 'F1, étape '+S.X+' : '+EXP[S.X];
+ if(g==='A2')return 'A2 : arrêt demandé, le cycle en cours se termine (une éjection n\'est jamais coupée), puis retour en A1. '+EXP[S.X];
+ if(g==='F4')return 'F4 : marche manuelle, le tapis et le vérin ne bougent que tant que leur bouton est maintenu. Remettez sur Auto pour revenir en A1.';
+ if(g==='D1')return S.au?'D1 : arrêt d\'urgence. KM1, 14M1 et 12M1 coupés, air du vérin à l\'échappement. Déverrouillez l\'AU (recliquez dessus) puis acquittez l\'alarme sur l\'IHM.':'D1 : arrêt sur défaut, supprimez la cause, puis acquittez l\'alarme sur l\'IHM.';
+ if(g==='A5')return 'A5 : l\'opérateur dégage la pièce si besoin et contrôle la zone. H3 clignote : appuyez sur Réarm.';
+ if(g==='A6')return 'A6 : remise en état initial, 12M1 fait rentrer le vérin, le cycle repart du début.'+(S.I.pp?' Une pièce est devant la cellule : retirez-la avec « Retirer la pièce ».':'');}
+let sig={};const upd=(k,v,f)=>{if(sig[k]!==v){sig[k]=v;f(v);}};
+function panels(){const I=S.I,Q=S.Q;
+ upd('in',IN.map(r=>+!!I[r[2]]).join(),()=>$('#tIn').innerHTML=IN.map(r=>row(r[0],r[1],I[r[2]])).join(''));
+ upd('out',OUT.map(r=>+!!Q[r[2]]).join(),()=>$('#tOut').innerHTML=OUT.map(r=>row(r[0],r[1],Q[r[2]])).join(''));
+ ['H1','H2','H3'].forEach(h=>$('#'+h).classList.toggle('on',!!Q[h]));
+ upd('st',S.gem,g=>$('#iState').innerHTML=`${g}<small>${STATES[g]}</small>`);
+ upd('mode',S.auto,a=>$('#iMode').textContent=a?'Automatique':'Manuel');
+ upd('step',S.X,x=>$('#iStep').textContent=x);
+ upd('ver',I.a0?'Rentré':I.a1?'Sorti':'En mouvement',v=>$('#iVer').textContent=v);
+ upd('pp',I.pp,v=>$('#iPP').textContent=v?'Oui':'Non');
+ const c=S.cnt,tot=c.met+c.aut,d=S.done;
+ upd('cnt',[c.met,c.aut,c.err,c.man].join(),()=>{$('#cMet').textContent=c.met;$('#cAut').textContent=c.aut;$('#cTot').textContent=tot;$('#cErr').textContent=c.err+(tot?` (${(100*c.err/tot).toFixed(1).replace('.',',')} %)`:'');$('#cMan').textContent=c.man;});
+ const cad=d.length>2&&S.t-d[d.length-1]<20?Math.round((d.length-1)/(d[d.length-1]-d[0])*3600):null;
+ upd('cad',cad,v=>$('#cCad').textContent=v?v.toLocaleString('fr-FR')+' p/h':'—');
+ upd('al',S.alarms.map(a=>a.msg+a.ack).join('|'),()=>$('#alarms').innerHTML=S.alarms.length?S.alarms.slice(0,8).map(a=>`<li class="${a.ack?'':'new'}"><time>${a.time}</time><span>${a.msg}${a.ack?' (acquittée)':''}</span></li>`).join(''):'<li class="none">Aucune alarme.</li>');
+ const msg=performance.now()<sayUntil?sayTxt:explain();upd('say',msg,m=>$('#say').textContent=m);
+ $('#clock').textContent=new Date().toLocaleTimeString('fr-FR');}
+
+let last=0;
+function loop(t){const real=Math.min(.05,(t-last)/1000||0);last=t;
+ if(!S.pause){const dt=real*S.speed;const n=Math.ceil(dt/.01);for(let i=0;i<n;i++){S.t+=dt/n;tick(dt/n);}}
+ else S.I=inputs();
+ scene();graf();gem();panels();requestAnimationFrame(loop);}
+S.I=inputs();S.Q={};spawn('met');
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
