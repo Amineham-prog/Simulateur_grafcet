@@ -7,7 +7,7 @@
 /* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
    IDEA: le banc d'essai : capteur sur son équerre, cible sur une règle graduée
    PICTURE: deux capteurs M18 en 3D, boîtier transparent, champ animé, cible mobile
-   COLOUR and TYPE: blanc, bleu inductif, violet capacitif, vert/rouge d'état ; Inter
+   COLOUR and TYPE: fond noir, bleu inductif, violet capacitif, vert/rouge d'état ; Inter
    LAYOUT: 2 colonnes sur écran de bureau, réglages + oscilloscope sous chaque vue, comparatif et quiz en bas */
 :root{color-scheme:light;--ink:#1a1a1a;--mut:#5b6470;--card:#f6f8fb;--line:#dde3ea;--ind:#2c6fb7;--cap:#7a3fb0}
 *{box-sizing:border-box;min-width:0}
@@ -63,6 +63,24 @@ th{background:var(--card)}thead th:nth-child(2){color:var(--ind)}thead th:nth-ch
 .q button.ok{background:#e9f7ef;border-color:#1f7a45;color:#145a32}.q button.ko{background:#fdeeee;border-color:#b02a2a;color:#7d1b1b}
 .q .ex{font-size:14px;color:var(--mut);margin-top:6px}
 #score{font-weight:800}
+/* fond noir */
+:root{color-scheme:dark;--ink:#eef1f5;--mut:#9aa6b2;--card:#14181d;--line:#2c333b;--ind:#4d94e6;--cap:#a06ad8}
+body{background:#000}
+.tag{background:#0e2a22;color:#5fd3ad}
+.pill{background:#1e242b;color:#9aa6b2}.pill.on{background:#1f7a45;color:#fff}
+.cv{background:radial-gradient(circle at 50% 40%,#2a3038,#0b0d10)}
+.lbl{background:rgba(10,12,15,.85);border-color:#3a434d;color:#eef1f5}
+.lbl.k{color:#ffb066}.lbl.f{color:#8cc2ff}.lbl.e{color:#d6b4ff}
+button{background:#1b2026;color:var(--ink)}
+button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
+.pan.i button.act,.pan.c button.act{color:#fff}
+.msg{background:#0d1014}
+.vt.g{color:#4fd28a}.vt.e{color:#ff6b6b}
+.wir svg text:not([fill]){fill:#eef1f5}
+.q p mark{background:#5a4a00;color:#fff}
+.q button{background:#1b2026}
+.q button.ok{background:#0f3321;border-color:#2ecc71;color:#bff0d3}.q button.ko{background:#3a1414;border-color:#ff6b6b;color:#ffc9c9}
+.q .ex b[style]{filter:brightness(1.6)}
 </style></head><body>
 <div class="wrap">
 <span class="tag">CAPTEURS · SIMULATION 3D</span>
@@ -190,7 +208,7 @@ function cylX(r1,r2,len,m,seg=40,open=false){const me=new THREE.Mesh(new THREE.C
 function boxM(x,y,z,m){return new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m)}
 function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
 function torX(r,t,m){const me=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,48),m);me.rotation.y=Math.PI/2;return me}
-function txt(t,size=3,col='#333'){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 40px Inter,Arial';g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));s.scale.set(size*2,size,1);return s}
+function txt(t,size=3,col='#e2e7ec'){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 40px Inter,Arial';g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));s.scale.set(size*2,size,1);return s}
 
 function makeView(box,home){
  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,3000);
@@ -380,19 +398,19 @@ function wiring(svg,col){svg.innerHTML=`
 <line x1="8" y1="150" x2="294" y2="150" stroke="#2c6fb7" stroke-width="2.5"/><text x="10" y="146" font-size="11" font-weight="800" fill="#2c6fb7">0 V</text>
 <line x1="45" y1="14" x2="45" y2="52" stroke="#7a4a22" stroke-width="4"/><text x="50" y="34" font-size="11" fill="#7a4a22" font-weight="700">BN</text>
 <line x1="45" y1="108" x2="45" y2="150" stroke="#2c6fb7" stroke-width="4"/><text x="50" y="132" font-size="11" fill="#2c6fb7" font-weight="700">BU</text>
-<rect x="15" y="52" width="70" height="56" rx="9" fill="#fff" stroke="${col}" stroke-width="3"/><text x="50" y="76" text-anchor="middle" font-weight="800" font-size="15">B1</text><text class="ty" x="50" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#5b6470">PNP NO</text>
-<line class="bk" x1="85" y1="80" x2="196" y2="80" stroke="#1a1a1a" stroke-width="4"/><text x="94" y="74" font-size="11" font-weight="700">BK noir</text>
+<rect x="15" y="52" width="70" height="56" rx="9" fill="#1b2026" stroke="${col}" stroke-width="3"/><text x="50" y="76" text-anchor="middle" font-weight="800" font-size="15">B1</text><text class="ty" x="50" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#5b6470">PNP NO</text>
+<line class="bk" x1="85" y1="80" x2="196" y2="80" stroke="#7d8792" stroke-width="4"/><text x="94" y="74" font-size="11" font-weight="700">BK noir</text>
 <polygon class="arr" points="-7,-6 7,0 -7,6" fill="#e67e22" transform="translate(150 80)"/>
-<rect x="196" y="50" width="82" height="76" rx="8" fill="#fff" stroke="#5b6470" stroke-width="2"/><text x="237" y="66" text-anchor="middle" font-size="12" font-weight="800">API</text>
+<rect x="196" y="50" width="82" height="76" rx="8" fill="#1b2026" stroke="#5b6470" stroke-width="2"/><text x="237" y="66" text-anchor="middle" font-size="12" font-weight="800">API</text>
 <circle class="in" cx="208" cy="80" r="6" fill="#d5dbe2" stroke="#5b6470"/><text x="218" y="84" font-size="12" font-weight="800">I0.0</text>
 <circle cx="208" cy="108" r="4" fill="#5b6470"/><text x="218" y="112" font-size="11" font-weight="700">COM</text>
-<path class="cu" d="M212 108 H288 V14" fill="none" stroke="#d23b3b" stroke-width="2.5"/><path class="cd" d="M212 108 H288 V150" fill="none" stroke="#2c6fb7" stroke-width="2.5"/>`}
+<path class="cu" d="M254 108 H288 V14" fill="none" stroke="#d23b3b" stroke-width="2.5"/><path class="cd" d="M254 108 H288 V150" fill="none" stroke="#2c6fb7" stroke-width="2.5"/>`}
 wiring($('wI'),'#2c6fb7');wiring($('wC'),'#7a3fb0');
 /* PNP envoie le +24 V ; NPN relie au 0 V ; l'entrée ne voit le capteur que si le type correspond à la carte */
 function setWire(X,st,on){const svg=$('w'+X),ok=st.typ===st.card,inp=on&&ok,q=c=>svg.querySelector(c);
  q('.ty').textContent=st.typ+' NO';q('.cu').style.display=st.card==='NPN'?'':'none';q('.cd').style.display=st.card==='PNP'?'':'none';
  const bkV=on?(st.typ==='PNP'?24:0):(st.card==='NPN'?24:0);
- q('.bk').setAttribute('stroke',bkV?'#d23b3b':'#1a1a1a');q('.in').setAttribute('fill',inp?'#2ecc71':'#d5dbe2');
+ q('.bk').setAttribute('stroke',bkV?'#ff5a5a':'#7d8792');q('.in').setAttribute('fill',inp?'#2ecc71':'#d5dbe2');
  const ar=q('.arr');ar.style.opacity=inp?1:0;ar.setAttribute('transform','translate(150 80)'+(st.typ==='NPN'?' scale(-1 1)':''));
  $('bk'+X).textContent=bkV+' V';
  const vt=$('vt'+X);let t,c='';
