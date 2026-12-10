@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capteurs inductif et capacitif en 3D</title>
+<meta name="claude:search" content="Simulation 3D du fonctionnement d'un capteur inductif et d'un capacitif M18, côte à côte. On approche une cible en acier, inox, aluminium, laiton, cuivre, plastique, bois, eau ou verre et on voit le champ, l'oscillateur, la portée réelle, la LED et la sortie PNP ou NPN vers l'automate, avec l'erreur de câblage si la carte d'entrées ne correspond pas. Détection de niveau d'eau à travers une cuve avec réglage du potentiomètre. Boîtier transparent, rotation à la souris, quiz en bas.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
+   IDEA: le banc d'essai : capteur sur son équerre, cible sur une règle graduée
+   PICTURE: deux capteurs M18 en 3D, boîtier transparent, champ animé, cible mobile
+   COLOUR and TYPE: blanc, bleu inductif, violet capacitif, vert/rouge d'état ; Inter
+   LAYOUT: 2 colonnes sur écran de bureau, réglages + oscilloscope sous chaque vue, comparatif et quiz en bas */
+:root{color-scheme:light;--ink:#1a1a1a;--mut:#5b6470;--card:#f6f8fb;--line:#dde3ea;--ind:#2c6fb7;--cap:#7a3fb0}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1800px;margin:0 auto;padding:20px max(2vw,14px) 40px}
+.tag{display:inline-block;background:#e3f3ee;color:#0d7a5f;font-weight:700;font-size:13px;padding:5px 14px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:10px 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px;max-width:1100px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pan{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan.i{border-top:6px solid var(--ind)}.pan.c{border-top:6px solid var(--cap)}
+.pan h2{font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;background:#eef1f5;color:#5b6470;white-space:nowrap}
+.pill.on{background:#1f7a45;color:#fff}
+.cv{height:540px;position:relative;cursor:grab;background:radial-gradient(circle at 50% 40%,#ffffff,#e2e8ef);border-radius:10px;overflow:hidden;touch-action:none}
+.cv:active{cursor:grabbing}.cv canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-130%);background:rgba(255,255,255,.85);border:1px solid #c5ced8;border-radius:4px;padding:0 4px;font-size:10px;line-height:1.4;font-weight:700;white-space:nowrap;pointer-events:none;color:#1a1a1a}
+.lbl.k{border-color:#e67e22;color:#8a4a00}.lbl.f{border-color:var(--ind);color:#0b4a8c}.lbl.e{border-color:var(--cap);color:#5a2a85}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut);pointer-events:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:6px 12px;background:#fff;color:var(--ink)}
+button:focus-visible{outline:3px solid #2c6fb7;outline-offset:2px}
+button.act{background:#1a1a1a;color:#fff;border-color:#1a1a1a}
+.pan.i button.act{background:var(--ind);border-color:var(--ind)}.pan.c button.act{background:var(--cap);border-color:var(--cap)}
+.ctl{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:700;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:4px 10px;font-size:15px}
+.chips button i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px;border:1px solid #0003}
+input[type=range]{width:100%;height:30px}
+.small{font-size:13px;color:var(--mut)}
+.out{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
+.osc{background:#0f1a14;border-radius:10px;height:150px;position:relative}.osc canvas{position:absolute;inset:0;width:100%;height:100%}
+.wir{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.wir svg{width:100%;height:auto;display:block}
+.pn{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:13px;font-weight:700;color:var(--mut)}.pn .chips button{min-height:32px;padding:2px 10px;font-size:14px}
+.vt{font-size:13px;font-weight:700;color:var(--mut);min-height:38px;line-height:1.35}.vt.g{color:#1f7a45}.vt.e{color:#b02a2a}
+.arr{transition:opacity .2s}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv b{display:block;font-size:22px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.msg{padding:10px 14px;border-radius:10px;background:#fff;border:1px solid var(--line);border-left:5px solid #2c6fb7;min-height:78px}
+.msg.g{border-left-color:#1f7a45}.msg.w{border-left-color:#e67e22}.msg.e{border-left-color:#b02a2a}
+h3{font-size:24px;margin:30px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}thead th:nth-child(2){color:var(--ind)}thead th:nth-child(3){color:var(--cap)}
+.scroll{overflow-x:auto}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q p{margin:0 0 6px;font-weight:700}.q p mark{background:#fff2b3;padding:0 3px;border-radius:3px}
+.q button{display:block;width:100%;text-align:left;margin-top:6px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
+.q button.ok{background:#e9f7ef;border-color:#1f7a45;color:#145a32}.q button.ko{background:#fdeeee;border-color:#b02a2a;color:#7d1b1b}
+.q .ex{font-size:14px;color:var(--mut);margin-top:6px}
+#score{font-weight:800}
+</style></head><body>
+<div class="wrap">
+<span class="tag">CAPTEURS · SIMULATION 3D</span>
+<h1>Capteur inductif et capteur capacitif : comment ça marche ?</h1>
+<p class="sub">Deux capteurs M18, PNP, 3 fils, sur un banc d'essai. Le boîtier est transparent : on voit la bobine, les électrodes, l'oscillateur et le champ. Approchez la cible, changez de matériau et regardez l'oscillateur, la LED et l'entrée de l'automate. Faites tourner la vue à la souris, molette pour zoomer.</p>
+
+<div class="cols">
+<!-- ============ INDUCTIF ============ -->
+<section class="pan i" id="pI">
+ <h2><span>Capteur inductif <span id="tI">M18</span></span> <span class="pill" id="stI">Sortie : 0</span></h2>
+ <div class="cv" id="cvI"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="autoI">Va-et-vient de la cible</button>
+  <button id="lblI" class="act">Étiquettes</button>
+  <button id="boxI">Masquer le boîtier</button>
+  <button id="viewI">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div><label>Matériau de la cible</label><div class="chips" id="matI"></div></div>
+  <div>
+   <label for="dI">Distance cible ↔ face : <span id="dIv">12 mm</span></label>
+   <input type="range" id="dI" min="0" max="25" step="0.5" value="12">
+   <label style="margin-top:6px">Taille (diamètre du filetage)</label>
+   <div class="chips" id="szI"></div>
+   <label style="margin-top:6px">Montage</label>
+   <div class="chips"><button id="noyeI" class="act">Noyé (Sn 5 mm)</button><button id="nnoyeI">Non noyé (Sn 8 mm)</button></div>
+  </div>
+ </div>
+ <div class="kv">
+  <div><span>Portée nominale Sn</span><b id="snI">5 mm</b></div>
+  <div><span>Facteur matériau</span><b id="kI">× 1</b></div>
+  <div><span>Portée réelle Sr</span><b id="srI">5 mm</b></div>
+  <div><span>Fil noir (sortie)</span><b id="bkI">0 V</b></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="oscI"></canvas></div>
+  <div class="wir"><div class="pn"><span>Capteur</span><div class="chips" id="tyI"><button data-v="PNP" class="act">PNP</button><button data-v="NPN">NPN</button></div><span>Entrées API</span><div class="chips" id="cdI"><button data-v="PNP" class="act">PNP</button><button data-v="NPN">NPN</button></div></div><svg id="wI" viewBox="0 0 300 160"></svg><div class="vt" id="vtI"></div></div>
+ </div>
+ <div class="msg" id="mI"></div>
+</section>
+
+<!-- ============ CAPACITIF ============ -->
+<section class="pan c" id="pC">
+ <h2><span>Capteur capacitif <span id="tC">M18</span></span> <span class="pill" id="stC">Sortie : 0</span></h2>
+ <div class="cv" id="cvC"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="autoC">Va-et-vient</button>
+  <button id="lblC" class="act">Étiquettes</button>
+  <button id="boxC">Masquer le boîtier</button>
+  <button id="viewC">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <label>Situation</label>
+   <div class="chips"><button id="mObj" class="act">Cible devant le capteur</button><button id="mLev">Niveau d'eau à travers une cuve</button></div>
+   <div id="objBox"><label style="margin-top:6px">Matériau de la cible</label><div class="chips" id="matC"></div></div>
+  </div>
+  <div>
+   <div id="dCbox"><label for="dC">Distance cible ↔ face : <span id="dCv">12 mm</span></label>
+   <input type="range" id="dC" min="0" max="25" step="0.5" value="12"></div>
+   <div id="lCbox" hidden><label for="lC">Niveau d'eau dans la cuve : <span id="lCv">20 %</span></label>
+   <input type="range" id="lC" min="0" max="100" step="1" value="20"></div>
+   <label style="margin-top:6px">Taille (diamètre du filetage)</label>
+   <div class="chips" id="szC"></div>
+   <label for="sC" style="margin-top:6px">Potentiomètre de sensibilité : <span id="sCv">× 1,00</span></label>
+   <input type="range" id="sC" min="0.4" max="2" step="0.05" value="1">
+   <div class="small">À gauche : moins sensible. À droite : plus sensible.</div>
+  </div>
+ </div>
+ <div class="kv">
+  <div><span>Portée nominale Sn</span><b id="snC">8 mm</b></div>
+  <div><span>Facteur matériau</span><b id="kC">× 1</b></div>
+  <div><span id="srCl">Portée réelle Sr</span><b id="srC">8 mm</b></div>
+  <div><span>Fil noir (sortie)</span><b id="bkC">0 V</b></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="oscC"></canvas></div>
+  <div class="wir"><div class="pn"><span>Capteur</span><div class="chips" id="tyC"><button data-v="PNP" class="act">PNP</button><button data-v="NPN">NPN</button></div><span>Entrées API</span><div class="chips" id="cdC"><button data-v="PNP" class="act">PNP</button><button data-v="NPN">NPN</button></div></div><svg id="wC" viewBox="0 0 300 160"></svg><div class="vt" id="vtC"></div></div>
+ </div>
+ <div class="msg" id="mC"></div>
+</section>
+</div>
+
+<h3>Inductif ou capacitif : lequel choisir ?</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Capteur inductif</th><th>Capteur capacitif</th></tr></thead>
+<tbody>
+<tr><th>Ce qu'il détecte</th><td>Uniquement les <b>métaux</b></td><td><b>Presque tout</b> : métal, eau, bois, plastique, verre, carton, granulés, poudres</td></tr>
+<tr><th>Ce qu'il y a dedans</th><td>Une bobine sur un noyau de ferrite + oscillateur</td><td>Une électrode active + électrode de compensation + oscillateur</td></tr>
+<tr><th>Champ produit</th><td>Champ <b>magnétique</b> alternatif</td><td>Champ <b>électrique</b></td></tr>
+<tr><th>Quand une cible arrive</th><td>Courants de Foucault dans le métal → l'oscillation <b>diminue</b> → sortie active</td><td>La capacité augmente → l'oscillation <b>démarre / augmente</b> → sortie active</td></tr>
+<tr><th>Portée (M18)</th><td>5 mm noyé, 8 mm non noyé ; réduite sur inox, laiton, alu, cuivre</td><td>Environ 8 mm, dépend du matériau ; réglable</td></tr>
+<tr><th>Réglage</th><td>Aucun</td><td>Potentiomètre de sensibilité</td></tr>
+<tr><th>Usages typiques</th><td>Présence de pièces métalliques, position d'une came, comptage de vis, tri métal / plastique</td><td>Niveau de liquide ou de granulés à travers une paroi, présence de cartons, de bouteilles</td></tr>
+<tr><th>Attention</th><td>Ne voit pas le plastique ni le bois</td><td>Sensible à l'humidité, à la poussière et aux dépôts : bien régler la sensibilité</td></tr>
+</tbody></table></div>
+
+<h3>Quiz : vérifiez que vous avez compris</h3>
+<p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <span id="score">Trouvées : 0 / 25</span></p>
+<div class="quiz" id="quiz"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const fmt=v=>(Math.round(v*10)/10).toString().replace('.',',');
+
+/* ---------- matériaux ---------- */
+const MI=[
+ {n:'Acier',k:1,c:0x8d949c,css:'#8d949c',met:1},{n:'Inox',k:.75,c:0xc3c8cf,css:'#c3c8cf',met:1},
+ {n:'Laiton',k:.5,c:0xc9a64a,css:'#c9a64a',met:1},{n:'Aluminium',k:.4,c:0xdfe3e8,css:'#dfe3e8',met:1},
+ {n:'Cuivre',k:.3,c:0xc87533,css:'#c87533',met:1},{n:'Plastique',k:0,c:0xf2f2f2,css:'#f2f2f2'},{n:'Bois',k:0,c:0xb5834a,css:'#b5834a'}];
+const MC=[
+ {n:'Acier',k:1,c:0x8d949c,css:'#8d949c',met:1},{n:'Eau',k:1,c:0x3a8fd8,css:'#3a8fd8',op:.55},
+ {n:'Bois',k:.6,c:0xb5834a,css:'#b5834a'},{n:'Verre',k:.5,c:0xbfe6e0,css:'#bfe6e0',op:.45},
+ {n:'Plastique',k:.4,c:0xf2f2f2,css:'#f2f2f2'},{n:'Carton',k:.3,c:0xc8a46e,css:'#c8a46e'}];
+
+/* ---------- outils three ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o));
+const T=(c,op,o={})=>M(c,Object.assign({transparent:true,opacity:op,depthWrite:false},o));
+function cylX(r1,r2,len,m,seg=40,open=false){const me=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg,1,open),m);me.rotation.z=-Math.PI/2;return me}
+function boxM(x,y,z,m){return new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m)}
+function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
+function torX(r,t,m){const me=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,48),m);me.rotation.y=Math.PI/2;return me}
+function txt(t,size=3,col='#333'){const c=document.createElement('canvas');c.width=128;c.height=64;const g=c.getContext('2d');g.font='bold 40px Inter,Arial';g.fillStyle=col;g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,32);const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthWrite:false}));s.scale.set(size*2,size,1);return s}
+
+function makeView(box,home){
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,3000);
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(r.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.95));
+ const d1=new THREE.DirectionalLight(0xffffff,.75);d1.position.set(40,90,70);scene.add(d1);
+ const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(-60,-20,-50);scene.add(d2);
+ const v={scene,cam,r,box,home,labels:[],showLbl:true,drag:null};
+ v.reset=()=>{v.t=new THREE.Vector3(...home.t);v.dist=home.dist;v.rotY=home.rotY;v.rotX=home.rotX};v.reset();
+ box.addEventListener('pointerdown',e=>{v.drag=[e.clientX,e.clientY,v.rotY,v.rotX];box.setPointerCapture(e.pointerId)});
+ box.addEventListener('pointermove',e=>{if(!v.drag)return;v.rotY=v.drag[2]-(e.clientX-v.drag[0])*.01;v.rotX=clamp(v.drag[3]+(e.clientY-v.drag[1])*.006,-.7,1.2)});
+ box.addEventListener('pointerup',()=>v.drag=null);
+ box.addEventListener('wheel',e=>{e.preventDefault();v.dist=clamp(v.dist*(1+e.deltaY*.001),50,320)},{passive:false});
+ v.label=(text,pos,show,cls='')=>{const el=document.createElement('div');el.className='lbl '+cls;el.textContent=text;box.appendChild(el);v.labels.push({el,pos,show})};
+ const p=new THREE.Vector3();
+ v.render=()=>{const w=box.clientWidth,h=box.clientHeight;if(v.w!==w||v.h!==h){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();v.w=w;v.h=h}
+  cam.position.set(v.t.x+v.dist*Math.sin(v.rotY)*Math.cos(v.rotX),v.t.y+v.dist*Math.sin(v.rotX),v.t.z+v.dist*Math.cos(v.rotY)*Math.cos(v.rotX));cam.lookAt(v.t);r.render(scene,cam);
+  for(const L of v.labels){const ok=v.showLbl&&(!L.show||L.show());if(ok){p.copy(typeof L.pos==='function'?L.pos():L.pos).project(cam);if(p.z>1)L.el.style.display='none';else{L.el.style.display='block';L.el.style.left=((p.x+1)/2*w)+'px';L.el.style.top=((1-p.y)/2*h)+'px'}}else L.el.style.display='none'}};
+ return v}
+
+/* banc : socle, équerre, rail gradué, cible */
+function bench(v,len){
+ const s=v.scene;
+ s.add(at(boxM(len+95,1.5,64,M(0xd5dbe2,{roughness:.8})),(45-len-50)/2+5,-30.75));
+ const bracket=at(boxM(3,1,46,T(0x7c8794,.55,{metalness:.5})),-22,0);s.add(bracket);
+ s.add(at(boxM(44,2,8,M(0x9aa4af,{metalness:.4})),21,-29));
+ for(let mm=0;mm<=40;mm++){const big=mm%5===0;s.add(at(boxM(.18,.2,big?6:3,M(0x222222)),mm,-27.9,big?-1:0));if(big){const t=txt(String(mm),1.3);s.add(at(t,mm,-26.8,5))}}
+ const mm=txt('mm',1.3);s.add(at(mm,43.5,-26.8,5));
+ const sr=new THREE.Group();sr.add(at(boxM(.4,2.4,9,M(0x1f7a45,{emissive:0x0d4d27}))));sr.add(at(new THREE.Mesh(new THREE.PlaneGeometry(26,26),T(0x1f7a45,.1,{side:THREE.DoubleSide})).rotateY(Math.PI/2),0,0));
+ sr.children[0].position.y=-27.6;s.add(sr);
+ const tg=new THREE.Group();const post=at(boxM(4,1,6,M(0x5b6470)),1.5,-20);tg.add(post);s.add(tg);
+ return{sr,tg,post,bracket}}
+function nuts(v){for(const x of[-18.5,-25.5]){const n=cylX(12.5,12.5,4,T(0xaab2bb,.5,{metalness:.8,roughness:.3}),6);n.rotation.x=Math.PI/6;v.scene.add(at(n,x))}}
+/* adapte le banc à la taille : équerre, support de cible, cible standard (côté = max(D, 3 Sn)) */
+function fitBench(b,D,P,plate){const R=D/2;b.bracket.scale.y=30+R+6;b.bracket.position.y=(-30+R+6)/2;
+ plate.scale.y=plate.scale.z=P/24;const top=-P/2;b.post.scale.y=Math.max(.1,top+28);b.post.position.y=(-28+top)/2;
+ b.sr.children[1].scale.set(P/24*1.1,P/24*1.1,1)}
+
+/* coque M18 filetée + équerre + LED + câble */
+function sensorBody(v,{len,front,metal,col}){
+ const g=new THREE.Group(),m=metal?T(0xb8bec7,.2,{metalness:.85,roughness:.25}):T(col,.24,{roughness:.4});
+ g.add(at(cylX(8.4,8.4,len+front,m,48),(-len+front)/2));
+ for(let x=-len+3;x<front-1;x+=1.5)g.add(at(torX(8.6,.32,m),x));
+ v.scene.add(g);return g}
+function sensorRear(v,len){
+ const s=v.scene,g=new THREE.Group();
+ g.add(at(cylX(8,8,6,T(0x2b2f36,.55)),-len-3));
+ const led=torX(7.9,.9,M(0x6b5a1a,{emissive:0x000000}));g.add(at(led,-len-1.2));
+ g.add(at(cylX(2.6,2.6,26,M(0x5b6470,{roughness:.7})),-len-19));
+ const ends=[[0x7a4a22,3],[0x1a1a1a,0],[0x2c6fb7,-3]];
+ for(const[c,y]of ends){const w=cylX(.8,.8,8,M(c));w.rotation.y=y*.08;g.add(at(w,-len-35,y*.7,y))}
+ s.add(g);return{led}}
+
+/* lignes de champ (en boucle autour de l'axe) */
+function field(n,layers,col){
+ const g=new THREE.Group(),curves=[],dots=[],mat=T(col,.5,{emissive:col,emissiveIntensity:.35}),dm=M(col,{emissive:col,emissiveIntensity:.6});
+ for(const ly of layers)for(let k=0;k<n;k++){const a=(k+(ly.off||0))/n*Math.PI*2,pts=[];
+  for(let i=0;i<=40;i++){const th=i/40*Math.PI,x=ly.L*Math.sin(th)-ly.back*Math.pow((1-Math.cos(th))/2,2),r=ly.r1+(ly.r2-ly.r1)*(1-Math.cos(th))/2+ly.sp*Math.sin(th);pts.push(new THREE.Vector3(x,r*Math.cos(a),r*Math.sin(a)))}
+  const cu=new THREE.CatmullRomCurve3(pts);curves.push(cu);g.add(new THREE.Mesh(new THREE.TubeGeometry(cu,40,.16,5,false),mat));
+  for(let j=0;j<2;j++){const d=new THREE.Mesh(new THREE.SphereGeometry(.5,8,8),dm);d.userData={cu,f:j/2};dots.push(d);g.add(d)}}
+ return{g,mat,dm,dots}}
+function moveDots(F,dt,dir){for(const d of F.dots){d.userData.f=((d.userData.f+dt*.35*dir)%1+1)%1;d.position.copy(d.userData.cu.getPointAt(d.userData.f))}}
+
+/* ========== INDUCTIF ========== */
+const I={f:1,Sn:5,P:24,sz:'M18',k:1,mat:MI[0],d:12,noye:true,auto:false,on:false,A:1,ph:0,boxVis:true};
+const vI=makeView($('cvI'),{t:[-12,0,0],dist:165,rotY:.95,rotX:.38});
+const bI=bench(vI,62);const i0=vI.scene.children.length;nuts(vI);
+const bodyN=sensorBody(vI,{len:62,front:0,metal:true}),bodyNN=sensorBody(vI,{len:62,front:-6,metal:true});
+const capN=at(cylX(8.2,8.2,1.2,T(0x2c6fb7,.45)),-.6),capNN=at(cylX(8.2,8.2,6,T(0x2c6fb7,.4)),-3);
+vI.scene.add(capN,capNN);
+const rI=sensorRear(vI,62);
+// noyau ferrite en pot + bobine
+const core=new THREE.Group(),fer=M(0x2e3238,{roughness:.9});
+core.add(at(cylX(7,7,4.5,fer,40,true),-3.6));core.children[0].material=M(0x2e3238,{roughness:.9,side:THREE.DoubleSide});
+core.add(at(cylX(2.2,2.2,4.5,fer),-3.6));core.add(at(cylX(7,7,1,fer),-6.3));
+const cu=M(0xc87533,{metalness:.7,roughness:.35,emissive:0x000000});
+for(let i=0;i<6;i++)core.add(at(torX(4.6,.42,cu),-5.4+i*.75));
+vI.scene.add(core);
+// circuit imprimé
+function pcb(v,x0,x1,chips){const g=new THREE.Group();g.add(at(boxM(x1-x0,.8,12,M(0x1f7a45,{roughness:.6})),(x0+x1)/2,-2));
+ for(const[x,w]of chips)g.add(at(boxM(w,1.4,5,M(0x15171a)),x,-.9));
+ for(let x=x0+2;x<x1-1;x+=4)g.add(at(boxM(1.6,.9,1.2,M(0xd9b44a,{metalness:.6})),x,-1.2,4.8));
+ v.scene.add(g);return g}
+pcb(vI,-46,-9,[[-14,5],[-25,4],[-36,3.5]]);
+for(const z of[-1.5,1.5])vI.scene.add(at(cylX(.25,.25,6,cu),-9.5,-1.5,z));
+const gI=new THREE.Group();vI.scene.children.slice(i0).forEach(o=>gI.add(o));vI.scene.add(gI);
+// champ
+let FI;function buildFI(){if(FI)vI.scene.remove(FI.g);
+ FI=I.noye?field(8,[{L:7.5,r1:2.4,r2:7,sp:1,back:0},{L:4.5,r1:3,r2:6.5,sp:.5,back:0,off:.5}],0x2c6fb7)
+          :field(8,[{L:12,r1:2.4,r2:9,sp:5,back:7},{L:7.5,r1:3,r2:8,sp:3,back:5,off:.5}],0x2c6fb7);
+ vI.scene.add(FI.g)}buildFI();
+// cible
+const plateI=at(boxM(3,24,24,M(0x8d949c,{metalness:.7,roughness:.35})),1.5);bI.tg.add(plateI);
+// courants de Foucault
+const eddy=new THREE.Group(),em=T(0xe67e22,0,{emissive:0xe67e22,emissiveIntensity:.6}),eDots=[];
+for(const r of[2.5,5,7.5]){eddy.add(torX(r,.22,em));for(let j=0;j<3;j++){const d=new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),em);d.userData={r,a:j/3*Math.PI*2};eDots.push(d);eddy.add(d)}}
+eddy.position.x=-.2;bI.tg.add(eddy);
+vI.label('Bobine',()=>V(-3,5*I.f,0),null,'f');
+vI.label('Noyau en ferrite',()=>V(-6,-7*I.f,0),null);
+vI.label('Oscillateur',new THREE.Vector3(-14,0,0));
+vI.label('Trigger (seuil)',new THREE.Vector3(-25,0,0));
+vI.label('Sortie PNP',new THREE.Vector3(-36,0,0));
+vI.label('LED',()=>V(-63,8*I.f,0));
+vI.label('Câble 3 fils',new THREE.Vector3(-95,0,3));
+vI.label('Champ magnétique',()=>V((I.noye?5:7)*I.Sn/(I.noye?5:8),(I.noye?8:12)*I.f,0),null,'f');
+vI.label('Courants de Foucault',()=>V(I.d,-9*I.f,0),()=>I.mat.met&&I.A<.95,'k');
+vI.label('Cible',()=>V(I.d+1.5,I.P/2+1,0));
+vI.label('Portée réelle Sr',()=>V(bI.sr.position.x,-25,8),()=>I.mat.k>0,'');
+
+/* ========== CAPACITIF ========== */
+const C={f:1,Sn:8,P:24,sz:'M18',k:1,mat:MC[0],d:12,mode:'obj',lev:20,sens:1,auto:false,on:false,A:0,S:0,ph:0};
+const vC=makeView($('cvC'),{t:[-10,4,0],dist:175,rotY:.95,rotX:.38});
+const bC=bench(vC,70);const c0=vC.scene.children.length;nuts(vC);
+const bodyC=sensorBody(vC,{len:70,front:0,metal:false,col:0x8a8f99});
+const rC=sensorRear(vC,70);
+vC.scene.add(at(cylX(8.2,8.2,1.2,T(0x7a3fb0,.35)),-.6));
+const cuC=M(0xc87533,{metalness:.7,roughness:.35});
+vC.scene.add(at(cylX(4,4,.6,cuC),-1.5));
+vC.scene.add(at(cylX(7.2,7.2,2.2,M(0xc87533,{metalness:.7,roughness:.35,side:THREE.DoubleSide}),40,true),-2));
+vC.scene.add(at(cylX(7.6,7.6,.4,M(0x9aa4af,{metalness:.7})),-5));
+pcb(vC,-52,-9,[[-15,5],[-27,4],[-40,3.5]]);
+const pot=new THREE.Group();pot.add(cylX(2.3,2.3,1.5,M(0xe8e8e8)));pot.add(at(boxM(.8,3.4,.7,M(0x333333)),-.8));
+vC.scene.add(at(pot,-76.6,4.6,0));
+const gC=new THREE.Group();vC.scene.children.slice(c0).forEach(o=>gC.add(o));vC.scene.add(gC);
+const FC=field(10,[{L:11,r1:1.5,r2:7.2,sp:2.5,back:0},{L:6.5,r1:2.5,r2:7.2,sp:1.2,back:0,off:.5}],0x7a3fb0);vC.scene.add(FC.g);
+const plateC=at(boxM(4,24,24,M(0x8d949c,{metalness:.7,roughness:.35})),2);bC.tg.add(plateC);
+// dipôles dans la cible
+const dip=[];for(const y of[-6,0,6])for(const z of[-6,0,6]){const p=new THREE.Mesh(new THREE.SphereGeometry(.7,8,8),M(0xd23b3b,{emissive:0x5a0000})),n=new THREE.Mesh(new THREE.SphereGeometry(.7,8,8),M(0x2c6fb7,{emissive:0x001f4a}));p.position.set(2,y,z);n.position.set(2,y,z);p.userData={y,z};n.userData={y,z};bC.tg.add(p,n);dip.push([p,n])}
+// cuve
+const tank=new THREE.Group(),wallM=T(0xdfe8f0,.35,{side:THREE.DoubleSide});
+tank.add(at(boxM(3,80,46,T(0xe6eef5,.55)),2.5,5));
+tank.add(at(boxM(46,80,.6,wallM),26,5,23));tank.add(at(boxM(46,80,.6,wallM),26,5,-23));tank.add(at(boxM(.6,80,46,wallM),49,5));tank.add(at(boxM(46,.6,46,wallM),26,-35));
+const water=at(boxM(44.6,1,45,T(0x3a8fd8,.45)),26.3,-34.5);tank.add(water);tank.visible=false;vC.scene.add(tank);
+vC.label('Électrode active',new THREE.Vector3(-1.5,0,0),null,'e');
+vC.label('Électrode de compensation',()=>V(-2,-8*C.f,0),null,'e');
+vC.label('Oscillateur',new THREE.Vector3(-15,0,0));
+vC.label('Trigger (seuil)',new THREE.Vector3(-27,0,0));
+vC.label('Sortie PNP',new THREE.Vector3(-40,0,0));
+vC.label('Potentiomètre',()=>V(-77,8*C.f,0));
+vC.label('LED',()=>V(-71,-9*C.f,0));
+vC.label('Champ électrique',()=>V(7*C.sens*C.Sn/8,9*C.f,0),null,'e');
+vC.label('Cible',()=>V(C.d+2,C.P/2+1,0),()=>C.mode==='obj');
+vC.label('Portée réelle Sr',()=>V(bC.sr.position.x,-25,8),()=>C.mode==='obj'&&C.mat.k*C.sens*C.Sn<=40);
+vC.label('Paroi plastique',new THREE.Vector3(2.5,30,0),()=>C.mode==='lev');
+vC.label('Eau',()=>new THREE.Vector3(26,water.position.y,0),()=>C.mode==='lev'&&C.lev>4,'e');
+
+/* ---------- interface ---------- */
+function chips(box,list,cb){box.innerHTML=list.map((m,i)=>`<button data-i="${i}"${i?'':' class="act"'}><i style="background:${m.css}"></i>${m.n}</button>`).join('');
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(list[+b.dataset.i])}}
+function setPlate(pl,m){pl.material.color.setHex(m.c);pl.material.metalness=m.met?.7:.05;pl.material.roughness=m.met?.35:.8;pl.material.transparent=!!m.op||!m.met;pl.material.opacity=m.op||(m.met?1:.85);pl.material.needsUpdate=true}
+chips($('matI'),MI,m=>{I.mat=m;setPlate(plateI,m)});
+chips($('matC'),MC,m=>{C.mat=m;setPlate(plateC,m)});
+$('dI').oninput=e=>{I.d=+e.target.value;I.auto=false;$('autoI').classList.remove('act')};
+$('dC').oninput=e=>{C.d=+e.target.value;C.auto=false;$('autoC').classList.remove('act')};
+$('lC').oninput=e=>{C.lev=+e.target.value;C.auto=false;$('autoC').classList.remove('act')};
+$('sC').oninput=e=>{C.sens=+e.target.value};
+$('autoI').onclick=e=>{I.auto=!I.auto;e.target.classList.toggle('act',I.auto)};
+$('autoC').onclick=e=>{C.auto=!C.auto;e.target.classList.toggle('act',C.auto)};
+$('lblI').onclick=e=>{vI.showLbl=!vI.showLbl;e.target.classList.toggle('act',vI.showLbl)};
+$('lblC').onclick=e=>{vC.showLbl=!vC.showLbl;e.target.classList.toggle('act',vC.showLbl)};
+let bodyCvis=true;
+$('boxI').onclick=e=>{I.boxVis=!I.boxVis;syncNoye();e.target.textContent=I.boxVis?'Masquer le boîtier':'Afficher le boîtier'};
+$('boxC').onclick=e=>{bodyCvis=!bodyCvis;bodyC.visible=bodyCvis;e.target.textContent=bodyCvis?'Masquer le boîtier':'Afficher le boîtier'};
+$('viewI').onclick=()=>vI.reset();$('viewC').onclick=()=>vC.reset();
+function syncNoye(){bodyN.visible=I.noye&&I.boxVis;bodyNN.visible=!I.noye&&I.boxVis;capN.visible=I.noye;capNN.visible=!I.noye;$('noyeI').classList.toggle('act',I.noye);$('nnoyeI').classList.toggle('act',!I.noye);buildFI();syncSizeI()}
+const SI={M8:{D:8,n:1.5,nn:2.5},M12:{D:12,n:2,nn:4},M18:{D:18,n:5,nn:8},M30:{D:30,n:10,nn:15}},SC={M12:{D:12,Sn:4},M18:{D:18,Sn:8},M30:{D:30,Sn:15}};
+function sizeChips(box,tab,cur,cb){box.innerHTML=Object.keys(tab).map(k=>`<button data-k="${k}"${k===cur?' class="act"':''}>${k}</button>`).join('');
+ box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(b.dataset.k)}}
+function syncSizeI(){const t=SI[I.sz];I.f=t.D/18;I.Sn=I.noye?t.n:t.nn;I.P=Math.max(10,t.D,3*I.Sn);
+ gI.scale.set(1,I.f,I.f);eddy.scale.set(1,I.f,I.f);fitBench(bI,t.D,I.P,plateI);
+ $('noyeI').textContent='Noyé (Sn '+fmt(t.n)+' mm)';$('nnoyeI').textContent='Non noyé (Sn '+fmt(t.nn)+' mm)';$('tI').textContent=I.sz;
+ const mx=Math.max(25,Math.ceil(t.nn*2.6));$('dI').max=mx;if(I.d>mx)I.d=mx;vI.dist=vI.home.dist*(.85+.15*I.f)}
+function syncSizeC(){const t=SC[C.sz];C.f=t.D/18;C.Sn=t.Sn;C.P=Math.max(10,t.D,3*C.Sn);
+ gC.scale.set(1,C.f,C.f);fitBench(bC,t.D,C.P,plateC);for(const[p,q]of dip)for(const o of[p,q]){o.position.y=o.userData.y*C.P/24;o.position.z=o.userData.z*C.P/24}
+ FC.g.scale.y=FC.g.scale.z=C.f;$('tC').textContent=C.sz;$('snC').textContent=fmt(C.Sn)+' mm';
+ const mx=Math.max(25,Math.ceil(C.Sn*2.6));$('dC').max=mx;if(C.d>mx)C.d=mx;vC.dist=vC.home.dist*(.85+.15*C.f)}
+sizeChips($('szI'),SI,'M18',k=>{I.sz=k;syncSizeI()});sizeChips($('szC'),SC,'M18',k=>{C.sz=k;syncSizeC()});
+$('noyeI').onclick=()=>{I.noye=true;syncNoye()};$('nnoyeI').onclick=()=>{I.noye=false;syncNoye()};syncNoye();syncSizeC();
+function setMode(m){C.mode=m;$('mObj').classList.toggle('act',m==='obj');$('mLev').classList.toggle('act',m==='lev');$('objBox').hidden=$('dCbox').hidden=m!=='obj';$('lCbox').hidden=m==='obj';
+ tank.visible=m==='lev';bC.tg.visible=m==='obj';bC.sr.visible=m==='obj';$('autoC').textContent=m==='obj'?'Va-et-vient':'Remplir / vider';
+ if(m==='lev'){vC.t.set(10,6,0);vC.dist=210}else vC.reset()}
+$('mObj').onclick=()=>setMode('obj');$('mLev').onclick=()=>setMode('lev');
+
+/* schéma de câblage PNP */
+function wiring(svg,col){svg.innerHTML=`
+<line x1="8" y1="14" x2="294" y2="14" stroke="#d23b3b" stroke-width="2.5"/><text x="10" y="10" font-size="11" font-weight="800" fill="#d23b3b">+24 V</text>
+<line x1="8" y1="150" x2="294" y2="150" stroke="#2c6fb7" stroke-width="2.5"/><text x="10" y="146" font-size="11" font-weight="800" fill="#2c6fb7">0 V</text>
+<line x1="45" y1="14" x2="45" y2="52" stroke="#7a4a22" stroke-width="4"/><text x="50" y="34" font-size="11" fill="#7a4a22" font-weight="700">BN</text>
+<line x1="45" y1="108" x2="45" y2="150" stroke="#2c6fb7" stroke-width="4"/><text x="50" y="132" font-size="11" fill="#2c6fb7" font-weight="700">BU</text>
+<rect x="15" y="52" width="70" height="56" rx="9" fill="#fff" stroke="${col}" stroke-width="3"/><text x="50" y="76" text-anchor="middle" font-weight="800" font-size="15">B1</text><text class="ty" x="50" y="96" text-anchor="middle" font-size="12" font-weight="700" fill="#5b6470">PNP NO</text>
+<line class="bk" x1="85" y1="80" x2="196" y2="80" stroke="#1a1a1a" stroke-width="4"/><text x="94" y="74" font-size="11" font-weight="700">BK noir</text>
+<polygon class="arr" points="-7,-6 7,0 -7,6" fill="#e67e22" transform="translate(150 80)"/>
+<rect x="196" y="50" width="82" height="76" rx="8" fill="#fff" stroke="#5b6470" stroke-width="2"/><text x="237" y="66" text-anchor="middle" font-size="12" font-weight="800">API</text>
+<circle class="in" cx="208" cy="80" r="6" fill="#d5dbe2" stroke="#5b6470"/><text x="218" y="84" font-size="12" font-weight="800">I0.0</text>
+<circle cx="208" cy="108" r="4" fill="#5b6470"/><text x="218" y="112" font-size="11" font-weight="700">COM</text>
+<path class="cu" d="M212 108 H288 V14" fill="none" stroke="#d23b3b" stroke-width="2.5"/><path class="cd" d="M212 108 H288 V150" fill="none" stroke="#2c6fb7" stroke-width="2.5"/>`}
+wiring($('wI'),'#2c6fb7');wiring($('wC'),'#7a3fb0');
+/* PNP envoie le +24 V ; NPN relie au 0 V ; l'entrée ne voit le capteur que si le type correspond à la carte */
+function setWire(X,st,on){const svg=$('w'+X),ok=st.typ===st.card,inp=on&&ok,q=c=>svg.querySelector(c);
+ q('.ty').textContent=st.typ+' NO';q('.cu').style.display=st.card==='NPN'?'':'none';q('.cd').style.display=st.card==='PNP'?'':'none';
+ const bkV=on?(st.typ==='PNP'?24:0):(st.card==='NPN'?24:0);
+ q('.bk').setAttribute('stroke',bkV?'#d23b3b':'#1a1a1a');q('.in').setAttribute('fill',inp?'#2ecc71':'#d5dbe2');
+ const ar=q('.arr');ar.style.opacity=inp?1:0;ar.setAttribute('transform','translate(150 80)'+(st.typ==='NPN'?' scale(-1 1)':''));
+ $('bk'+X).textContent=bkV+' V';
+ const vt=$('vt'+X);let t,c='';
+ if(!ok){t=`Erreur : capteur ${st.typ} sur entrées ${st.card}. `+(on?'La LED du capteur est allumée, mais aucun courant ne passe : I0.0 reste à 0 !':'Ce câblage ne marchera jamais : I0.0 restera toujours à 0.');c='e'}
+ else if(st.typ==='PNP')t=on?'Le capteur envoie le +24 V sur le fil noir : le courant entre dans l\'API (COM au 0 V) → I0.0 = 1':'Fil noir à 0 V : pas de courant → I0.0 = 0';
+ else t=on?'Le capteur relie le fil noir au 0 V : le courant sort de l\'API (COM au +24 V) → I0.0 = 1':'Fil noir « en l\'air » (≈ 24 V à travers l\'entrée) : pas de courant → I0.0 = 0';
+ if(ok&&on)c='g';if(vt.textContent!==t){vt.textContent=t;vt.className='vt '+c}
+ return inp}
+const WI={typ:'PNP',card:'PNP'},WC={typ:'PNP',card:'PNP'};
+for(const[X,st]of[['I',WI],['C',WC]])for(const[id,key]of[['ty','typ'],['cd','card']]){const box=$(id+X);box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));st[key]=b.dataset.v}}
+
+/* oscilloscope */
+function osc(cv,A,thr,on,ph,col,title,note){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(devicePixelRatio,2);if(cv.width!==w*dp){cv.width=w*dp;cv.height=h*dp}
+ const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);const mid=h/2+8,amp=(h/2-24);
+ g.strokeStyle='#1f3a2a';g.lineWidth=1;for(let x=0;x<w;x+=w/10){g.beginPath();g.moveTo(x,20);g.lineTo(x,h);g.stroke()}
+ g.setLineDash([6,5]);g.strokeStyle='#e6a23c';for(const s of[-1,1]){g.beginPath();g.moveTo(0,mid-s*thr*amp);g.lineTo(w,mid-s*thr*amp);g.stroke()}g.setLineDash([]);
+ g.strokeStyle=col;g.lineWidth=2.2;g.beginPath();for(let x=0;x<=w;x+=2){const y=mid-A*amp*Math.sin(x/w*Math.PI*14-ph);x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ g.font='600 11px Inter,Arial';g.fillStyle='#cfe9d9';g.fillText(title,8,15);g.fillStyle='#e6a23c';g.textAlign='right';g.fillText('seuil',w-6,mid-thr*amp-4);
+ g.fillStyle=on?'#2ecc71':'#9fb3a8';g.fillText(note,w-6,15);g.textAlign='left'}
+
+function msg(el,t,c){if(el.dataset.t===t)return;el.dataset.t=t;el.innerHTML=t;el.className='msg '+c}
+
+/* ---------- boucle ---------- */
+let last=performance.now(),tt=0;
+function step(dt){tt+=dt;
+ // --- inductif
+ if(I.auto){I.d=I.Sn*(1.25+.95*Math.sin(tt*.6));$('dI').value=I.d}
+ const Sn=I.Sn,k=I.mat.k,Sr=Sn*k;
+ if(k>0){if(I.d<=Sr)I.on=true;else if(I.d>Sr*1.1)I.on=false}else I.on=false;
+ const At=k>0?.3+.7*Math.min(1,I.d/(Sr*1.56)):1;I.A+=(At-I.A)*Math.min(1,dt*8);I.ph+=dt*9;
+ bI.tg.position.x=I.d;bI.sr.position.x=Sr;bI.sr.visible=k>0;
+ const sx=Sn/(I.noye?5:8),Lmax=(I.noye?7.5:12)*sx;FI.g.scale.set((k>0?clamp(I.d/Lmax,.12,1):1)*sx,I.f,I.f);
+ FI.mat.opacity=.12+.55*I.A*Math.abs(Math.sin(I.ph*.5));moveDots(FI,dt*I.A,Math.sin(I.ph*.25)>0?1:-1);
+ const ed=k>0?clamp((1-I.A)/.6,0,1):0;em.opacity=ed*.9;for(const d of eDots){d.userData.a+=dt*3*ed;d.position.set(0,d.userData.r*Math.cos(d.userData.a),d.userData.r*Math.sin(d.userData.a))}
+ cu.emissive.setHex(0xff8a3d);cu.emissiveIntensity=.15+.5*I.A*Math.abs(Math.sin(I.ph*.5));
+ rI.led.material.emissive.setHex(I.on?0xffc400:0);rI.led.material.color.setHex(I.on?0xffd23a:0x6b5a1a);
+ $('dIv').textContent=fmt(I.d)+' mm';$('snI').textContent=fmt(Sn)+' mm';$('kI').textContent='× '+fmt(k);$('srI').textContent=k?fmt(Sr)+' mm':'—';
+ $('stI').textContent='Sortie : '+(I.on?'1':'0');$('stI').classList.toggle('on',I.on);setWire('I',WI,I.on);
+ osc($('oscI'),I.A,.75,I.on,I.ph,'#5fb0ff','Oscillateur (bobine)',I.on?'amplitude sous le seuil → 1':'amplitude au-dessus → 0');
+ const n=I.mat.n.toLowerCase();
+ if(!k)msg($('mI'),`Le <b>${n}</b> n'est pas un métal : il ne perturbe pas le champ magnétique. L'oscillateur garde toute son amplitude, la sortie reste à 0. <b>Un capteur inductif ne voit que les métaux.</b>`,'w');
+ else if(I.on)msg($('mI'),`La cible en <b>${n}</b> est dans le champ : des <b>courants de Foucault</b> y circulent et prennent de l'énergie à l'oscillateur. L'amplitude passe <b>sous le seuil</b>, le trigger bascule : la sortie s'active et la LED s'allume (voir le câblage à droite).`,'g');
+ else msg($('mI'),`Cible en <b>${n}</b> à ${fmt(I.d)} mm : plus loin que la portée réelle Sr = Sn × ${fmt(k)} = <b>${fmt(Sr)} mm</b>. Le champ la touche trop peu, l'oscillation reste au-dessus du seuil.`+(k<1?` Avec ce métal la portée est réduite par rapport à l'acier.`:''),'');
+ // --- capacitif
+ let S,cov=0;
+ if(C.mode==='obj'){if(C.auto){C.d=C.Sn*(1.25+.95*Math.sin(tt*.6));$('dC').value=C.d}S=C.mat.k*C.sens*C.Sn/Math.max(C.d,.3)}
+ else{if(C.auto){C.lev=50+48*Math.sin(tt*.35);$('lC').value=C.lev}const wy=-35+C.lev*.8;cov=clamp((wy+9*C.f)/(18*C.f),0,1);S=C.sens*(.55+1.6*cov);water.scale.y=Math.max(.01,C.lev*.8);water.position.y=-35+C.lev*.4}
+ if(S>=1)C.on=true;else if(S<.9)C.on=false;
+ const Ct=clamp(.08+.62*S,0,1);C.A+=(Ct-C.A)*Math.min(1,dt*8);C.ph+=dt*9;
+ bC.tg.position.x=C.d;const SrC=C.mat.k*C.sens*C.Sn;bC.sr.position.x=SrC;bC.sr.visible=C.mode==='obj'&&SrC<=40;
+ FC.g.scale.x=C.sens*C.Sn/8;FC.mat.opacity=.15+.5*Math.abs(Math.sin(C.ph*.5))*(.4+.6*C.A);moveDots(FC,dt*(.4+C.A),Math.sin(C.ph*.25)>0?1:-1);
+ pot.rotation.x=(C.sens-1.2)*2.2;
+ const pol=C.mode==='obj'?clamp(C.mat.k*C.sens*C.Sn/Math.max(C.d,.3)/1.4,0,1):0;
+ for(const[p,q]of dip){const s=.3+1.1*pol*(.6+.4*Math.sin(C.ph*.5));p.position.x=2+s;q.position.x=2-s;p.visible=q.visible=pol>.03}
+ rC.led.material.emissive.setHex(C.on?0xffc400:0);rC.led.material.color.setHex(C.on?0xffd23a:0x6b5a1a);
+ $('dCv').textContent=fmt(C.d)+' mm';$('lCv').textContent=Math.round(C.lev)+' %';$('sCv').textContent='× '+C.sens.toFixed(2).replace('.',',');
+ $('kC').textContent=C.mode==='obj'?'× '+fmt(C.mat.k):'eau × 1';$('srCl').textContent=C.mode==='obj'?'Portée réelle Sr':'Eau devant le capteur';
+ $('srC').textContent=C.mode==='obj'?fmt(SrC)+' mm':Math.round(cov*100)+' %';
+ $('stC').textContent='Sortie : '+(C.on?'1':'0');$('stC').classList.toggle('on',C.on);setWire('C',WC,C.on);
+ osc($('oscC'),C.A,.7,C.on,C.ph,'#c79bff','Oscillateur (électrodes)',C.on?'amplitude au-dessus du seuil → 1':'amplitude sous le seuil → 0');
+ const nc=C.mat.n.toLowerCase();
+ if(C.mode==='obj'){
+  if(C.on)msg($('mC'),`Le <b>${nc}</b> entre dans le champ électrique : il <b>augmente la capacité</b> du condensateur formé par les électrodes. L'oscillation <b>monte au-dessus du seuil</b> : la sortie s'active et la LED s'allume (voir le câblage à droite).`,'g');
+  else msg($('mC'),`${nc[0].toUpperCase()+nc.slice(1)} à ${fmt(C.d)} mm : la capacité augmente trop peu, l'oscillation reste sous le seuil. Portée réelle pour ce matériau : Sr = ${fmt(C.Sn)} × ${fmt(C.mat.k)} × ${C.sens.toFixed(2).replace('.',',')} = <b>${fmt(SrC)} mm</b>.`+(C.mat.k<1?' Plus le matériau est « isolant et sec », plus la portée baisse.':''),'')}
+ else{
+  if(cov<.5&&C.on)msg($('mC'),`<b>Mauvais réglage :</b> l'eau n'est pas devant le capteur mais il détecte déjà la <b>paroi plastique</b> de la cuve. Sensibilité trop forte : tournez le potentiomètre vers la gauche.`,'e');
+  else if(cov>=.5&&!C.on)msg($('mC'),`<b>Mauvais réglage :</b> l'eau est devant le capteur mais il ne la voit pas. Sensibilité trop faible : tournez le potentiomètre vers la droite.`,'e');
+  else if(C.on)msg($('mC'),`L'eau (très « polarisable », εr ≈ 80) arrive derrière la paroi : la capacité augmente fortement et le capteur <b>détecte le niveau à travers le plastique</b>, sans toucher le liquide.`,'g');
+  else msg($('mC'),`Niveau bas : seule la paroi plastique est dans le champ. Bien réglé, le capteur l'<b>ignore</b>. Montez le niveau, puis essayez le potentiomètre au maximum.`,'')}
+}
+function loop(t){const dt=Math.min((t-last)/1000,.1);last=t;step(dt);vI.render();vC.render();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+/* ---------- quiz ---------- */
+const Q=[
+ ['Un capteur inductif détecte :',['Uniquement les métaux','Tous les matériaux','Seulement les liquides'],0,'Il crée un champ magnétique : seuls les métaux y créent des courants de Foucault.'],
+ ['Un capteur capacitif peut détecter :',['Uniquement les métaux','Le métal, l\'eau, le bois, le plastique…','Seulement les aimants'],1,'Tout matériau qui modifie la capacité est détecté, surtout l\'eau et les métaux.'],
+ ['Quand une pièce en acier approche d\'un inductif, l\'oscillation :',['Augmente','Diminue','Ne change pas'],1,'Les courants de Foucault prennent de l\'énergie : l\'amplitude chute sous le seuil.'],
+ ['Quand un objet approche d\'un capacitif, l\'oscillation :',['Augmente','Diminue','S\'arrête toujours'],0,'La capacité augmente, l\'oscillateur démarre et dépasse le seuil.'],
+ ['La portée d\'un inductif sur de l\'<mark>aluminium</mark> est :',['Plus grande que sur l\'acier','Identique','Plus petite que sur l\'acier'],2,'Facteur de correction ≈ 0,4 : Sr = Sn × 0,4.'],
+ ['Le <mark>potentiomètre</mark> d\'un capteur capacitif sert à :',['Régler la sensibilité','Changer PNP en NPN','Régler la tension'],0,'On le règle pour voir le produit sans voir la paroi ou la poussière.'],
+ ['Détecter le <mark>niveau d\'eau</mark> à travers une cuve en plastique :',['Inductif','Capacitif','Fin de course'],1,'Le capacitif « voit » l\'eau à travers une paroi non métallique.'],
+ ['Détecter des <mark>vis en acier</mark> sur un convoyeur, sans être gêné par les cartons :',['Capacitif','Inductif','Les deux pareils'],1,'L\'inductif ignore le carton et ne voit que le métal.'],
+ ['Un capteur <mark>noyé</mark> par rapport à un non noyé :',['Se monte encastré dans le métal, portée plus faible','A une portée plus grande','Ne détecte que le plastique'],0,'Le champ ne déborde pas sur les côtés : on peut l\'encastrer, mais Sn est plus petite.'],
+ ['Capteur PNP 3 fils : quand il détecte, le <mark>fil noir</mark> est à :',['0 V','+24 V','Il est coupé'],1,'PNP : la sortie « fournit » le +24 V à l\'entrée de l\'automate.'],
+ ['Capteur <mark>NPN</mark> 3 fils : quand il détecte, le fil noir est relié au :',['+24 V','0 V','Il est coupé'],1,'NPN : la sortie relie l\'entrée de l\'automate au 0 V (P comme Plus, N comme Négatif).'],
+ ['Un capteur <mark>NPN</mark> est branché sur une carte d\'entrées <mark>PNP</mark>. Que se passe-t-il ?',['Ça marche normalement','La LED s\'allume mais l\'automate ne voit jamais le capteur','Le capteur grille'],1,'Il faut que le type du capteur corresponde à la carte d\'entrées : sinon aucun courant ne passe.'],
+ ['La <mark>LED</mark> à l\'arrière du capteur s\'allume :',['Dès qu\'il est alimenté','Quand la sortie est active','Jamais'],1,'Elle permet de vérifier sur place que le capteur détecte.'],
+ ['M18 non noyé (Sn 8 mm), cible en <mark>inox</mark> (facteur 0,75) : portée réelle ?',['8 mm','10 mm','6 mm'],2,'Sr = Sn × facteur = 8 × 0,75 = 6 mm.'],
+ ['Capteur <mark>Sn 5 mm</mark> : à quelle distance placer la pièce pour être sûr de la détecter ?',['4 mm','5 mm','6 mm'],0,'On garde une marge : environ 80 % de Sn, soit 4 mm.'],
+ ['Pour avoir <mark>plus de portée</mark>, on choisit un capteur :',['Plus petit','Plus gros','De la même taille'],1,'Plus le diamètre est grand, plus la bobine est grande : M8 1,5 mm … M30 15 mm.'],
+ ['La pièce passe à <mark>3 cm</mark> du capteur. Un inductif M18 convient-il ?',['Oui','Oui, en NPN','Non, il faut une cellule photoélectrique'],2,'Sa portée est de 8 mm au maximum : il faut rapprocher le capteur ou changer de technologie.'],
+ ['Il faut <mark>encastrer</mark> le capteur à fleur dans une plaque en acier :',['Noyé','Non noyé','Peu importe'],0,'Le noyé ne « voit » pas le métal sur ses côtés.'],
+ ['Pour <mark>trier métal et plastique</mark> sur un convoyeur, il faut :',['Un inductif seul','Un capacitif + un inductif','Un capacitif seul'],1,'Pièce plastique = le capacitif détecte ET l\'inductif ne détecte pas.'],
+ ['Pourquoi un inductif plutôt qu\'un <mark>fin de course mécanique</mark> ?',['Il voit plus loin','Il est toujours moins cher','Pas de contact, donc pas d\'usure'],2,'Sans pièce mobile, il ne s\'use pas et supporte des cadences élevées.'],
+ ['Où apparaissent les <mark>courants de Foucault</mark> ?',['Dans la cible métallique','Dans la bobine','Dans le câble'],0,'Le champ alternatif crée des courants dans le métal, qui « freinent » l\'oscillateur.'],
+ ['Un capacitif détecte le <mark>bois humide</mark> plus loin que le bois sec :',['Faux','Vrai','Il ne détecte pas le bois'],1,'L\'eau augmente fortement la capacité.'],
+ ['Les <mark>3 fils</mark> d\'un capteur :',['Noir +24 V, bleu sortie, marron 0 V','Marron sortie, bleu +24 V, noir 0 V','Marron +24 V, bleu 0 V, noir sortie'],2,'BN marron = +24 V, BU bleu = 0 V, BK noir = sortie.'],
+ ['Comment vérifier qu\'un capteur <mark>PNP</mark> détecte vraiment ?',['On regarde seulement la LED','Voltmètre entre fil noir et 0 V : on doit lire 24 V','On mesure entre marron et bleu'],1,'La LED montre le capteur, le voltmètre montre ce qui arrive vraiment sur le fil de sortie.'],
+ ['Un capacitif mal réglé (trop sensible) risque de :',['Détecter la paroi ou la poussière','Ne plus rien détecter du tout','Griller l\'automate'],0,'Trop sensible = fausses détections ; trop peu = ne voit pas le produit.']];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
+const found=new Set();$('score').textContent=`Trouvées : 0 / ${Q.length}`;
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q;if(+b.dataset.a!==Q[i][2]){if(!found.has(i)){b.classList.add('ko');$('ex'+i).innerHTML='<b style="color:#b02a2a">Faux.</b> Essayez une autre réponse.'}return}
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ko'));b.classList.add('ok');$('ex'+i).innerHTML='<b style="color:#1f7a45">Bravo.</b> '+Q[i][3];found.add(i);$('score').textContent=`Trouvées : ${found.size} / ${Q.length}`};
+}
+</script>
+</body></html>
