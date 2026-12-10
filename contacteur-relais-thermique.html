@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Contacteur et relais thermique</title>
+<meta name="claude:search" content="Simulation animée d'un contacteur et d'un relais thermique qui commandent et protègent le moteur asynchrone d'un convoyeur. Deux schémas côte à côte, commande câblée avec auto-maintien et commande par automate, autour d'un contacteur dessiné comme le vrai avec ses bornes A1, A2, 1-2, 3-4, 5-6, 13-14. On démarre, on coince une pièce, on règle la molette et on voit le thermique déclencher. Quiz en bas.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
+   IDEA: l'armoire électrique ouverte : schéma à gauche, appareil réel au centre, schéma automate à droite
+   PICTURE: contacteur et relais thermique dessinés comme les vrais, bornes repérées, fils qui s'allument
+   COLOUR and TYPE: blanc, rouge puissance, bleu commande, vert/orange/rouge d'état ; Inter
+   LAYOUT: 3 colonnes sur un écran de bureau, réglages et jauges dessous, quiz en bas */
+:root{color-scheme:light;--ink:#1a1a1a;--mut:#5b6470;--card:#f6f8fb;--line:#dde3ea}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1800px;margin:0 auto;padding:20px max(2vw,14px) 40px}
+.tag{display:inline-block;background:#e3f3ee;color:#0d7a5f;font-weight:700;font-size:13px;padding:5px 14px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:10px 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,.72fr) minmax(0,1fr);gap:14px;align-items:stretch}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.col{background:#fff;border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;transition:opacity .3s,border-color .3s}
+.col.act{border-color:#2c6fb7;box-shadow:0 0 0 3px #e3efff}
+.col.off{opacity:.5}
+.col h2{font-size:20px;margin:0 0 2px;text-align:center}
+.col .st{font-size:13px;text-align:center;color:var(--mut);margin-bottom:4px;min-height:20px}
+.col svg{width:100%;height:auto;display:block;flex:1}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+button{font:inherit;font-weight:700;min-height:46px;border-radius:10px;border:2px solid transparent;cursor:pointer;padding:6px 10px}
+button:focus-visible{outline:3px solid #2c6fb7;outline-offset:2px}
+.b-on{background:#1f7a45;color:#fff}.b-off{background:#b02a2a;color:#fff}
+.b-jam{background:#fff4e0;color:#8a5a00;border-color:#e6a23c}.b-jam.act{background:#e67e22;color:#fff}
+.b-rst{background:#e8f0fb;color:#0b4a8c;border-color:#2c6fb7}
+.b-new{background:#fff;color:var(--mut);border-color:var(--line)}
+.v3d{margin-top:16px!important;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.62fr);gap:16px;margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:12px}
+@media(max-width:1100px){.v3d{grid-template-columns:minmax(0,1fr)}}
+.t3{font-weight:800;font-size:18px;text-align:center;margin-bottom:6px}
+.cv{height:620px;position:relative;cursor:grab;background:radial-gradient(circle at 50% 40%,#ffffff,#e4e9ef);border-radius:10px;overflow:hidden}
+.cv:active{cursor:grabbing}.cv canvas{display:block;width:100%;height:100%}
+.v3d h2{font-size:20px;margin:4px 0 6px}.v3d .side p{margin:0 0 10px;color:var(--mut);font-size:15px}
+.v3d .side button{width:100%;margin-bottom:8px;background:#e8f0fb;color:#0b4a8c;border-color:#2c6fb7}.v3d .side button.act{background:#2c6fb7;color:#fff}
+.leg{list-style:none;padding:0;margin:8px 0 0;font-size:14px}.leg li{display:flex;gap:8px;align-items:center;margin:5px 0}.leg s{width:14px;height:14px;border-radius:3px;display:inline-block;flex:none}
+.ctl{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1.1fr) minmax(0,1.3fr);gap:16px;margin-top:16px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+@media(max-width:1100px){.ctl{grid-template-columns:minmax(0,1fr)}}
+.ctl .b3{display:grid;gap:8px}
+label{font-weight:700;display:block;margin-bottom:4px}
+input[type=range]{width:100%;height:30px}
+.small{font-size:13px;color:var(--mut)}
+.big{font-size:34px;font-weight:800;line-height:1;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-weight:700;margin-top:6px}
+.bar{position:relative;height:16px;background:#e5e9ee;border-radius:8px;overflow:hidden;margin-top:4px}
+.bar i{position:absolute;inset:0 auto 0 0;width:0;border-radius:8px;background:#1f7a45}
+.bar b{position:absolute;top:-2px;bottom:-2px;width:3px;background:#222;left:80%}
+.msg{padding:12px 14px;border-radius:10px;background:#fff;border-left:5px solid #2c6fb7;min-height:96px}
+.msg.w{border-color:#e67e22}.msg.e{border-color:#b02a2a}.msg.g{border-color:#1f7a45}
+h3{font-size:24px;margin:30px 0 4px}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:10px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.q p{margin:0 0 8px;font-weight:700}
+.q button{display:block;width:100%;text-align:left;margin-top:8px;background:#fff;color:var(--ink);border-color:var(--line);font-weight:600}
+.q button.ok{background:#e9f7ef;border-color:#1f7a45;color:#145a32}.q button.ko{background:#fdeeee;border-color:#b02a2a;color:#7d1b1b}
+.q .ex{margin-top:8px;font-size:15px;color:var(--mut)}
+.flow{stroke-dasharray:10 8;animation:fl .6s linear infinite}
+@keyframes fl{to{stroke-dashoffset:-18}}
+@media(prefers-reduced-motion:reduce){.flow{animation:none}}
+</style></head><body>
+<div class="wrap">
+<a href="./" style="color:#0b4a8c;font-weight:700;text-decoration:none">← Retour aux simulations</a><br>
+<span class="tag">PRÉACTIONNEURS · SIMULATION</span>
+<h1>Contacteur et relais thermique du convoyeur</h1>
+<p class="sub">Le même contacteur KM1 peut être commandé de deux façons. Appuie sur <b>Marche</b> à gauche (câblé) ou à droite (automate), et regarde le vrai appareil et son schéma de puissance au centre.</p>
+
+<div class="cols">
+ <div class="col" id="colC">
+  <h2>① Commande câblée (auto-maintien)</h2><div class="st" id="stC"></div>
+  <svg id="svC" viewBox="0 0 360 430" font-family="Inter,Arial,sans-serif"></svg>
+  <div class="btns"><button class="b-on" id="cOn">▶ S1 Marche</button><button class="b-off" id="cOff">■ S0 Arrêt</button></div>
+ </div>
+ <div class="col" id="colR">
+  <h2>Le contacteur réel</h2><div class="st">les repères gravés = les repères des schémas</div>
+  <svg id="svR" viewBox="0 0 400 640" font-family="Inter,Arial,sans-serif"></svg>
+ </div>
+ <div class="col" id="colP">
+  <h2>Schéma de puissance</h2><div class="st">le même appareil, en symboles</div>
+  <svg id="svP" viewBox="0 0 260 640" font-family="Inter,Arial,sans-serif"></svg>
+ </div>
+ <div class="col" id="colA">
+  <h2>② Commande par automate</h2><div class="st" id="stA"></div>
+  <svg id="svA" viewBox="0 0 360 430" font-family="Inter,Arial,sans-serif"></svg>
+  <div class="btns"><button class="b-on" id="aOn">▶ S1 Marche (I0.0)</button><button class="b-off" id="aOff">■ S0 Arrêt (I0.1)</button></div>
+ </div>
+</div>
+
+<div class="ctl">
+ <div class="b3"><button class="b-jam" id="bJam">Pièce coincée</button><button class="b-rst" id="bRst">RESET thermique</button><button class="b-new" id="bNew">Recommencer (moteur neuf)</button></div>
+ <div><label for="ir">Molette du thermique : <span id="irv">1,9 A</span></label><input id="ir" type="range" min="1.6" max="2.5" step="0.1" value="1.9">
+  <div class="small">Plaque moteur : In = 1,9 A. Plage du thermique 1,6 – 2,5 A.</div>
+  <div class="row" style="margin-top:12px"><span>Courant moteur</span><span class="big" id="cur">0,0 A</span></div></div>
+ <div><div class="row"><span>Chauffe du bilame</span><span id="hv">0 %</span></div><div class="bar"><i id="hb"></i><b></b></div><div class="small" style="text-align:right">trait = déclenchement</div>
+  <div class="row"><span>Température moteur</span><span id="tv">0 %</span></div><div class="bar"><i id="tb"></i><b></b></div><div class="small" style="text-align:right">trait = le bobinage grille</div></div>
+ <div class="msg" id="msg"></div>
+</div>
+
+<div class="v3d">
+ <div><div class="t3">Contacteur KM1</div><div class="cv" id="cv3"><div id="no3d" style="position:absolute;inset:0;display:grid;place-items:center;color:#5b6470">Chargement de la vue 3D…</div></div></div>
+ <div><div class="t3">Relais thermique F1</div><div class="cv" id="cv4"></div></div>
+ <div class="side"><h2>Vues 3D</h2>
+  <p>Fais tourner chaque appareil avec la souris (clic gauche maintenu). La molette de la souris zoome. Appuie sur <b>Marche</b> : la bobine attire l'armature, qui fait descendre les ponts de contacts. En commande automate, le 13-14 n'est pas câblé.</p>
+  <button id="b3in" class="act">Voir l'intérieur</button><button id="b3rot" class="act">Rotation automatique</button><button id="b3rz">Vue de face</button>
+  <ul class="leg"><li><s style="background:#c87533"></s>Bobine A1-A2 (électroaimant)</li><li><s style="background:#3a3f45"></s>Noyau fixe et armature mobile</li><li><s style="background:#f5f5f5;border:1px solid #999"></s>Porte-contacts</li><li><s style="background:#b9c2cc"></s>Ponts de contacts 1-2, 3-4, 5-6, 13-14</li><li><s style="background:#e6c229"></s>Ressorts de rappel</li><li><s style="background:#d9a441"></s>Bilames chauffés du thermique F1</li><li><s style="background:#b87333"></s>Conducteurs de puissance L1/T1, L2/T2, L3/T3</li><li><s style="background:#2c6fb7"></s>Fils de commande A1, A2, 13-14, 95-96</li></ul>
+ </div>
+</div>
+
+<h3>Quiz : à toi de jouer</h3>
+<p class="sub">Clique ta réponse. Tu peux vérifier chacune dans la simulation.</p>
+<div class="quiz" id="quiz"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const IN=1.9,TRIP=1.25,BURN=1.25;
+const S={mode:'',s0:false,s1:false,q:false,jam:false,trip:false,burn:false,rst:false,ir:1.9,h:0,t:0,I:0,ang:0,off:0};
+const fr=v=>v.toFixed(1).replace('.',',');
+const W=(k,x1,y1,x2,y2)=>`<line data-k="${k}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke-width="3.5" stroke-linecap="round"/>`;
+const SW=(id,x,y1,y2)=>`<circle cx="${x}" cy="${y1}" r="4.5" fill="#333"/><circle cx="${x}" cy="${y2}" r="4.5" fill="#333"/><line id="${id}" x1="${x}" y1="${y2}" x2="${x}" y2="${y1}" stroke="#333" stroke-width="4.5" stroke-linecap="round"/>`;
+const T=(x,y,t,o='')=>`<text x="${x}" y="${y}" font-size="15" font-weight="700" ${o}>${t}</text>`;
+const coilG=(id,y)=>`<rect id="${id}" x="135" y="${y}" width="90" height="44" rx="7" fill="#fff" stroke="#2c6fb7" stroke-width="3"/><text x="180" y="${y+28}" font-size="17" font-weight="800" fill="#0b4a8c" text-anchor="middle">KM1</text>`+T(127,y+14,'A1','font-size="13" fill="#666" text-anchor="end"')+T(127,y+42,'A2','font-size="13" fill="#666" text-anchor="end"');
+function setSw(el,px,py,closed,ex,ey){el.setAttribute('x1',px);el.setAttribute('y1',py);el.setAttribute('x2',closed?ex:ex-22);el.setAttribute('y2',closed?ey:ey+7)}
+
+/* ① câblé */
+$('svC').innerHTML=T(180,26,'+24 V','fill="#2c6fb7" text-anchor="middle"')+W('a',180,32,180,46)
+ +SW('cF',180,46,76)+T(165,60,'95','text-anchor="end"')+T(165,78,'96','text-anchor="end"')+T(192,66,'F1 (thermique)','fill="#666" font-size="13"')
+ +W('t',180,76,180,98)+SW('cS0',180,98,128)+T(192,118,'S0 Arrêt','fill="#b02a2a"')
+ +W('o',180,128,180,150)+W('o',110,150,250,150)+W('o',110,150,110,170)+W('o',250,150,250,170)
+ +SW('cS1',110,170,205)+T(70,192,'S1','fill="#1f7a45" text-anchor="end"')+T(70,210,'Marche','fill="#1f7a45" font-size="12" text-anchor="end"')
+ +SW('cAux',250,170,205)+T(262,186,'KM1','fill="#0b4a8c"')+T(262,204,'13-14','fill="#0b4a8c"')
+ +W('m',110,205,110,228)+W('h',250,205,250,228)+W('m',110,228,250,228)+W('m',180,228,180,262)
+ +coilG('cCoil',262)+W('c',180,306,180,340)+T(180,360,'0 V','fill="#2c6fb7" text-anchor="middle"')
+ +T(180,400,'Le 13-14 « tient » la bobine quand on lâche S1','font-size="13" fill="#5b6470" text-anchor="middle" font-weight="600"');
+
+/* ② automate */
+$('svA').innerHTML=`<line x1="40" y1="34" x2="320" y2="34" stroke="#2c6fb7" stroke-width="3.5"/>`+T(40,24,'+24 V','fill="#2c6fb7"')
+ +W('a',80,34,80,48)+SW('aS1',80,48,80)+W('i0',80,80,80,110)+T(92,70,'S1','fill="#1f7a45"')
+ +W('a',180,34,180,48)+SW('aS0',180,48,80)+W('i1',180,80,180,110)+T(192,70,'S0','fill="#b02a2a"')
+ +W('a',280,34,280,48)+SW('aF',280,48,80)+W('i2',280,80,280,110)+T(292,70,'95-96','')
+ +`<rect x="30" y="110" width="300" height="130" rx="10" fill="#edf4fc" stroke="#2c6fb7" stroke-width="2.5"/>`
+ +T(180,132,'AUTOMATE','fill="#0b4a8c" text-anchor="middle" font-size="13"')
+ +[['l0',80,'I0.0'],['l1',180,'I0.1'],['l2',280,'I0.2']].map(([i,x,t])=>`<circle id="${i}" cx="${x-18}" cy="150" r="7" fill="#cfe0f3"/>`+T(x-6,155,t,'font-size="13" fill="#0b4a8c"')).join('')
+ +`<rect id="prog" x="44" y="166" width="272" height="44" rx="6" fill="#fff" stroke="#9db7d6"/>`
+ +T(180,185,'Q0.0 = (I0.0 OU Q0.0)','text-anchor="middle" font-size="14"')+T(180,203,'ET I0.1 ET I0.2','text-anchor="middle" font-size="14"')
+ +`<circle id="lq" cx="162" cy="226" r="7" fill="#cfe0f3"/>`+T(174,231,'Q0.0','font-size="13" fill="#0b4a8c"')
+ +W('out',180,240,180,262)+coilG('aCoil',262)+W('c',180,306,180,340)+T(180,360,'0 V','fill="#2c6fb7" text-anchor="middle"')
+ +T(180,400,'C\'est le programme qui « tient » Q0.0','font-size="13" fill="#5b6470" text-anchor="middle" font-weight="600"');
+
+/* contacteur réel */
+const screw=(x,y,id)=>`<g ${id?`id="${id}"`:''}><circle cx="${x}" cy="${y}" r="11" fill="#cfd4da" stroke="#7b838c" stroke-width="2"/><path d="M${x-6} ${y-6} L${x+6} ${y+6} M${x+6} ${y-6} L${x-6} ${y+6}" stroke="#5f666e" stroke-width="2.4"/></g>`;
+const PX=[150,200,250], PC=['#7b4a26','#222','#8a8f96'];
+let R='';
+R+=PX.map((x,i)=>`<path d="M${x} 0 V 70" stroke="${PC[i]}" stroke-width="7" fill="none"/>`).join('');
+R+=['L1','L2','L3'].map((t,i)=>T(PX[i]+8,18,t,'font-size="13" fill="#c0392b"')).join('');
+R+=`<path id="wA1" d="M0 110 H 40 Q 60 110 60 90 V 78 H 104" stroke="#2c6fb7" stroke-width="5" fill="none"/>`;
+R+=`<path id="wA2" d="M0 250 H 104 V 238" stroke="#2c6fb7" stroke-width="5" fill="none"/>`;
+R+=`<path id="w13" d="M400 110 H 360 Q 340 110 340 90 V 78 H 300" stroke="#2c6fb7" stroke-width="4" fill="none"/>`;
+R+=`<path id="w14" d="M400 250 H 300 V 238" stroke="#2c6fb7" stroke-width="4" fill="none"/>`;
+R+=T(4,104,'A1','font-size="13" fill="#2c6fb7"')+T(4,268,'A2','font-size="13" fill="#2c6fb7"')+T(372,104,'13','font-size="13" fill="#2c6fb7"')+T(372,268,'14','font-size="13" fill="#2c6fb7"');
+R+=`<rect x="84" y="40" width="236" height="230" rx="14" fill="#dfe3e8" stroke="#6b737c" stroke-width="2.5"/>`
+ +`<rect x="84" y="40" width="236" height="62" rx="14" fill="#c9ced5"/><rect x="84" y="208" width="236" height="62" rx="14" fill="#c9ced5"/>`
+ +`<rect x="108" y="112" width="188" height="88" rx="8" fill="#f2f4f6" stroke="#9aa2ab"/>`
+ +T(202,134,'KM1','font-size="18" fill="#1a1a1a" text-anchor="middle" font-weight="800"')
+ +T(202,154,'9 A AC-3 · 4 kW 400 V','font-size="12" fill="#444" text-anchor="middle" font-weight="600"')
+ +T(202,172,'bobine 24 V DC','font-size="12" fill="#0b4a8c" text-anchor="middle" font-weight="700"')
+ +`<rect x="176" y="180" width="52" height="16" rx="3" fill="#333"/><rect id="ind" x="180" y="182" width="20" height="12" rx="2" fill="#888"/>`;
+R+=screw(104,78)+PX.map(x=>screw(x,78)).join('')+screw(300,78);
+R+=screw(104,238)+PX.map(x=>screw(x,238)).join('')+screw(300,238);
+const lab=(x,y,t,c='#333')=>`<text x="${x}" y="${y}" font-size="12" font-weight="800" fill="${c}" text-anchor="middle">${t}</text>`;
+R+=lab(104,57,'A1','#0b4a8c')+lab(150,57,'1/L1')+lab(200,57,'3/L2')+lab(250,57,'5/L3')+lab(300,57,'13 NO','#0b4a8c');
+R+=lab(104,264,'A2','#0b4a8c')+lab(150,264,'2/T1')+lab(200,264,'4/T2')+lab(250,264,'6/T3')+lab(300,264,'14 NO','#0b4a8c');
+R+=PX.map(x=>`<path class="pw" d="M${x} 270 V 296" stroke="#b87333" stroke-width="9" fill="none"/>`).join('');
+R+=`<rect x="110" y="290" width="200" height="140" rx="12" fill="#e4e7eb" stroke="#6b737c" stroke-width="2.5"/>`
+ +`<rect x="110" y="290" width="200" height="40" rx="12" fill="#cdd2d8"/>`
+ +T(120,352,'F1','font-size="16" font-weight="800"')+T(120,370,'relais','font-size="11" fill="#555" font-weight="600"')+T(120,383,'thermique','font-size="11" fill="#555" font-weight="600"')
+ +`<circle cx="228" cy="372" r="28" fill="#fff" stroke="#555" stroke-width="2"/><g id="dial" transform="translate(228 372)"><path d="M0 -26 L5 -6 L-5 -6 Z" fill="#c0392b"/><circle r="8" fill="#888"/></g>`
+ +lab(206,416,'1,6')+lab(252,416,'2,5')+lab(228,338,'réglage (A)','#666')
+ +`<rect id="rstB" x="266" y="344" width="34" height="22" rx="6" fill="#2c6fb7"/>`+lab(283,382,'RESET','#2c6fb7')
+ +`<rect x="266" y="392" width="34" height="14" rx="3" fill="#333"/><rect id="tripI" x="268" y="394" width="30" height="10" rx="2" fill="#7f8c8d"/>`
+ +lab(283,422,'défaut','#666');
+R+=`<path id="w95" d="M310 312 H 345 Q 360 312 360 297 V 280" stroke="#2c6fb7" stroke-width="3" fill="none" stroke-dasharray="5 4"/>`+T(316,330,'95-96','font-size="11" fill="#2c6fb7"');
+R+=PX.map((x,i)=>`<path class="pw" d="M${x} 430 V 470 Q ${x} 490 ${200+(i-1)*18} 500 V 520" stroke="${PC[i]}" stroke-width="6" fill="none"/>`).join('');
+R+=lab(132,456,'2/T1')+lab(270,456,'6/T3');
+R+=`<rect id="mot" x="140" y="520" width="120" height="80" rx="16" fill="#3d6fa8"/>`
+ +[0,1,2,3,4,5].map(i=>`<line x1="${155+i*18}" y1="528" x2="${155+i*18}" y2="592" stroke="#2a5585" stroke-width="3"/>`).join('')
+ +T(200,566,'M1 3~','font-size="15" fill="#fff" text-anchor="middle" font-weight="800"')
+ +`<rect x="260" y="552" width="22" height="14" fill="#8a929b"/>`
+ +`<g id="fan" transform="translate(296 560)"><circle r="14" fill="#e8ebef" stroke="#555" stroke-width="2"/><g stroke="#555" stroke-width="4"><line x1="-11" y1="0" x2="11" y2="0"/><line x1="0" y1="-11" x2="0" y2="11"/></g></g>`
+ +`<rect x="20" y="612" width="360" height="18" rx="9" fill="#444"/><g id="parts"></g>`
+ +`<rect id="jam" x="330" y="584" width="24" height="28" fill="#e67e22" stroke="#8a4a00" stroke-width="2" visibility="hidden"/>`
+ +`<text id="burn" x="200" y="512" font-size="16" font-weight="800" fill="#b02a2a" text-anchor="middle" visibility="hidden">MOTEUR GRILLÉ</text>`;
+$('svR').innerHTML=R;
+/* schéma de puissance */
+const QX=[70,130,190];let P='';
+P+=['L1','L2','L3'].map((t,i)=>T(QX[i],22,t,'font-size="14" fill="#c0392b" text-anchor="middle"')).join('');
+P+=QX.map(x=>`<line class="pp0" x1="${x}" y1="30" x2="${x}" y2="120" stroke="#c0392b" stroke-width="3.5"/>`).join('');
+P+=QX.map((x,i)=>`<path d="M${x-7} 120 a7 7 0 0 0 14 0" fill="none" stroke="#333" stroke-width="2.5"/><circle cx="${x}" cy="172" r="4" fill="#333"/><line id="pk${i}" x1="${x}" y1="172" x2="${x}" y2="122" stroke="#333" stroke-width="4" stroke-linecap="round"/>`
+ +lab(x-16,124,String(2*i+1),'#c0392b')+lab(x-16,178,String(2*i+2),'#c0392b')).join('');
+P+=`<line id="pkl" x1="22" y1="147" x2="190" y2="147" stroke="#2c6fb7" stroke-width="2" stroke-dasharray="6 4"/>`+T(20,140,'KM1','font-size="15" fill="#0b4a8c"');
+P+=QX.map(x=>`<line class="pp1" x1="${x}" y1="172" x2="${x}" y2="280" stroke="#c0392b" stroke-width="3.5"/>`).join('');
+P+=`<rect x="44" y="280" width="172" height="80" rx="4" fill="#fff" stroke="#333" stroke-width="2.5"/>`;
+P+=QX.map(x=>`<path class="pp1" d="M${x} 280 V 300 H ${x+14} V 330 H ${x} V 360" fill="none" stroke="#c0392b" stroke-width="3.5"/>`).join('');
+P+=T(20,326,'F1','font-size="15" fill="#333"');
+P+=`<line x1="216" y1="320" x2="236" y2="320" stroke="#888" stroke-width="2" stroke-dasharray="4 3"/><circle cx="244" cy="300" r="3.5" fill="#333"/><circle cx="244" cy="340" r="3.5" fill="#333"/><line id="p95" x1="244" y1="340" x2="244" y2="300" stroke="#333" stroke-width="3.5"/>`
+ +lab(244,292,'95','#2c6fb7')+lab(244,356,'96','#2c6fb7');
+P+=QX.map(x=>`<line class="pp1" x1="${x}" y1="360" x2="${x}" y2="430" stroke="#c0392b" stroke-width="3.5"/>`).join('');
+P+=lab(48,402,'2/T1')+lab(108,402,'4/T2')+lab(168,402,'6/T3');
+P+=QX.map((x,i)=>`<line class="pp1" x1="${x}" y1="430" x2="${130+(i-1)*22}" y2="470" stroke="#c0392b" stroke-width="3.5"/>`).join('');
+P+=`<circle id="pm" cx="130" cy="510" r="44" fill="#fff" stroke="#333" stroke-width="3"/>`+T(130,508,'M','font-size="22" text-anchor="middle" font-weight="800"')+T(130,532,'3 ~','font-size="16" text-anchor="middle"')+T(186,560,'M1','font-size="15"');
+P+=`<text x="130" y="610" font-size="13" fill="#5b6470" text-anchor="middle" font-weight="600">mêmes repères que l'appareil</text>`;
+$('svP').innerHTML=P;
+
+/* ---------- vue 3D ---------- */
+let u3d=()=>{};
+if(window.THREE){try{
+ $('no3d').remove();
+ const views=[];let auto=true,inside=true;
+ const mkView=(id,z,ly)=>{const box=$(id);const rd=new THREE.WebGLRenderer({antialias:true,alpha:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(rd.domElement);
+  const sc=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,0.1,100);cam.position.set(0,ly+.6,z);cam.lookAt(0.3,ly,0);
+  sc.add(new THREE.HemisphereLight(0xffffff,0x8899aa,0.95));const dl=new THREE.DirectionalLight(0xffffff,0.75);dl.position.set(5,8,6);sc.add(dl);
+  const G=new THREE.Group();sc.add(G);const sub=new THREE.Group();G.add(sub);
+  const v={box,rd,sc,cam,G,sub,rotY:-.45,rotX:.12,drag:null};
+  box.addEventListener('pointerdown',e=>{v.drag=[e.clientX,e.clientY,v.rotY,v.rotX];box.setPointerCapture(e.pointerId);auto=false;$('b3rot').classList.remove('act')});
+  box.addEventListener('pointermove',e=>{if(!v.drag)return;v.rotY=v.drag[2]+(e.clientX-v.drag[0])*.01;v.rotX=Math.max(-.6,Math.min(.8,v.drag[3]+(e.clientY-v.drag[1])*.006))});
+  box.addEventListener('pointerup',()=>v.drag=null);
+  box.addEventListener('wheel',e=>{e.preventDefault();cam.position.z=Math.max(7,Math.min(26,cam.position.z+e.deltaY*.01))},{passive:false});
+  const fit=()=>{const w=box.clientWidth,h=box.clientHeight;rd.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()};
+  v.ro=new ResizeObserver(fit);v.ro.observe(box);fit();views.push(v);return v};
+ const vK=mkView('cv3',19.5,1.7),vF=mkView('cv4',17,0);vF.sub.position.y=2.0;
+ let G=vK.sub;
+ const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.55,metalness:.1},o));
+ const B=(w,h,d,m,x,y,z,par=G)=>{const k=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);k.position.set(x,y,z);par.add(k);return k};
+ const C=(r,h,m,x,y,z,rx=0,par=G,rz=0)=>{const k=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,20),m);k.position.set(x,y,z);k.rotation.x=rx;k.rotation.z=rz;par.add(k);return k};
+ const path=(m,t,...p)=>{for(let i=0;i<p.length-1;i++){const [a,b]=[p[i],p[i+1]];B(Math.abs(a[0]-b[0])+t,Math.abs(a[1]-b[1])+t,Math.abs(a[2]-b[2])+t,m,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2)}};
+ const inner=[];
+ const label=(t,col,x,y,z,sz=1,inn=false)=>{const cv=document.createElement('canvas'),g=cv.getContext('2d');g.font='bold 44px Inter,Arial';const tw=Math.ceil(g.measureText(t).width)+28;cv.width=tw;cv.height=72;g.font='bold 44px Inter,Arial';g.textAlign='center';g.textBaseline='middle';g.lineWidth=10;g.strokeStyle='rgba(255,255,255,.95)';g.strokeText(t,tw/2,38);g.fillStyle=col;g.fillText(t,tw/2,38);
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(.6*sz*tw/72,.6*sz,1);sp.position.set(x,y,z);sp.renderOrder=9;G.add(sp);if(inn)inner.push(sp);return sp};
+ const caseM=M(0xd5dae0,{transparent:true,opacity:.2,depthWrite:false}),ledgeM=M(0xc2c8cf,{transparent:true,opacity:.3,depthWrite:false}),thM=M(0xdfe3e8,{transparent:true,opacity:.2,depthWrite:false});
+ /* ===== CONTACTEUR KM1 (y 0..3.6) ===== */
+ B(4.6,3.6,3,caseM,0,1.8,0);B(4.6,.7,.6,ledgeM,0,3.25,1.7);B(4.6,.7,.6,ledgeM,0,.35,1.7);
+ let plM;{const cv=document.createElement('canvas');cv.width=512;cv.height=256;const g=cv.getContext('2d');g.fillStyle='#f2f4f6';g.fillRect(0,0,512,256);g.fillStyle='#1a1a1a';g.font='bold 64px Inter,Arial';g.textAlign='center';g.fillText('KM1',256,90);g.font='600 34px Inter,Arial';g.fillStyle='#444';g.fillText('9 A AC-3 · 4 kW 400 V',256,150);g.fillStyle='#0b4a8c';g.font='bold 34px Inter,Arial';g.fillText('bobine 24 V DC',256,205);
+  plM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(cv),transparent:true,opacity:.25});const pl=new THREE.Mesh(new THREE.PlaneGeometry(2.4,1.2),plM);pl.position.set(0,1.95,1.52);G.add(pl)}
+ const scrM=M(0xc9ced5,{metalness:.15,roughness:.4}),slotM=M(0x555b62),XS=[-1.8,-.9,0,.9,1.8];
+ const screw=(x,y,z=2.05)=>{C(.24,.18,scrM,x,y,z,Math.PI/2);B(.38,.06,.05,slotM,x,y,z+.1)};
+ XS.forEach(x=>{screw(x,3.25);screw(x,.35)});
+ [['A1','#0b4a8c'],['1/L1','#c0392b'],['3/L2','#c0392b'],['5/L3','#c0392b'],['13 NO','#0b4a8c']].forEach(([t,c],i)=>label(t,c,XS[i],3.72,2.3,.75));
+ [['A2','#0b4a8c'],['2/T1','#c0392b'],['4/T2','#c0392b'],['6/T3','#c0392b'],['14 NO','#0b4a8c']].forEach(([t,c],i)=>label(t,c,XS[i]+.02,-.08,2.4,.75));
+ // électroaimant
+ const ironM=M(0x3a3f45,{metalness:.4,roughness:.4});
+ B(2.4,.45,1.4,ironM,0,.45,0);B(.45,.9,1.4,ironM,-.98,1.05,0);B(.45,.9,1.4,ironM,.98,1.05,0);B(.5,.9,1.4,ironM,0,1.05,0);
+ const coilM=M(0xc87533,{metalness:.4,roughness:.35});
+ const coil=new THREE.Mesh(new THREE.TorusGeometry(.48,.22,16,40),coilM);coil.rotation.x=Math.PI/2;coil.position.set(0,1.05,0);coil.scale.set(1,1.15,2.2);G.add(coil);
+ // partie mobile
+ const mob=new THREE.Group();G.add(mob);
+ B(2.4,.4,1.4,ironM,0,1.85,0,mob);B(.3,1.0,.3,M(0xf5f5f5),0,2.5,0,mob);B(4.1,.28,.7,M(0xf5f5f5),0,2.95,0,mob);
+ const brM=M(0xc3ccd6,{metalness:.2,roughness:.3}),XP=[-.9,0,.9,1.8];XP.forEach(x=>B(.62,.08,.36,brM,x,2.76,0,mob));
+ const fxM=M(0x9aa3ad,{metalness:.2,roughness:.3});XP.forEach(x=>{B(.2,.1,.36,fxM,x-.26,2.62,0);B(.2,.1,.36,fxM,x+.26,2.62,0)});
+ // conducteurs internes des pôles : borne haut -> contact fixe, contact fixe -> borne bas
+ const powM=M(0xb87333,{metalness:.3}),auxM=M(0x5d8fd0,{metalness:.2});
+ XP.forEach((x,i)=>{const m=i<3?powM:auxM;
+  path(m,.1,[x-.26,2.62,0],[x-.26,3.25,0],[x-.26,3.25,1.95],[x,3.25,1.95]);
+  path(m,.1,[x+.26,2.62,0],[x+.26,2.62,-.95],[x+.26,.12,-.95],[x+.26,.12,1.95],[x,.12,1.95],[x,.35,1.95])});
+ ['1-2','3-4','5-6','13-14'].forEach((t,i)=>label(t,i<3?'#a33':'#0b4a8c',XP[i],2.28,.75,.6,true));
+ // alimentation de la bobine A1 / A2
+ const cwM=M(0x2c6fb7);
+ path(cwM,.08,[-1.8,3.25,1.95],[-1.8,1.25,1.95],[-1.8,1.25,.95],[-.45,1.25,.95]);
+ path(cwM,.08,[-1.8,.35,1.95],[-1.8,.85,1.95],[-1.8,.85,.95],[-.45,.85,.95]);
+ // ressorts
+ const spM=M(0xe6c229,{metalness:.3}),springs=[];
+ const helix=(r,n,len)=>{const pts=[];for(let i=0;i<=80;i++){const a=i/80*Math.PI*2*n;pts.push(new THREE.Vector3(Math.cos(a)*r,i/80*len,Math.sin(a)*r))}return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),160,.025,6)};
+ [-1.6,1.6].forEach(x=>{const sp=new THREE.Mesh(helix(.14,7,1),spM);sp.position.set(x,.68,0);G.add(sp);springs.push(sp)});
+ label('bobine A1-A2','#a0522d',-2.85,1.05,.9,.75,true);label('armature mobile','#333',-2.95,1.85,.4,.75,true);label('ressort','#9a7d00',-2.3,.55,.4,.65,true);
+ // câbles extérieurs
+ const cab=(x,col,y0,y1,z=2.05)=>C(.11,y1-y0,M(col),x,(y0+y1)/2,z);
+ const hcab=(y,col,x0,x1,z=2.05)=>C(.1,x1-x0,M(col),(x0+x1)/2,y,z,0,G,Math.PI/2);
+ const Tk=[];const Lw=[cab(-.9,0x7b4a26,3.4,4.7),cab(0,0x222222,3.4,4.7),cab(.9,0x8a8f96,3.4,4.7)];
+ label('L1','#c0392b',-.9,4.95,2.05,.8);label('L2','#c0392b',0,4.95,2.05,.8);label('L3','#c0392b',.9,4.95,2.05,.8);label('réseau 400 V','#c0392b',2.3,4.95,2.05,.7);
+ const cA1=cab(-1.8,0x2c6fb7,3.4,4.5),cA1h=hcab(4.5,0x2c6fb7,-3.6,-1.8);label('+24 V (commande)','#0b4a8c',-3.6,4.82,2.05,.7);
+ const cA2=hcab(.35,0x2c6fb7,-3.6,-1.95);label('0 V','#0b4a8c',-3.6,.7,2.05,.7);
+ const c13=cab(1.8,0x2c6fb7,3.4,4.1),c13h=hcab(4.1,0x2c6fb7,1.8,3.9);label('13 → auto-maintien','#0b4a8c',3.9,4.42,2.05,.7);
+ const c14=hcab(.35,0x2c6fb7,1.95,3.9);label('14 → bobine','#0b4a8c',3.9,.7,2.05,.7);
+ // sorties vers le relais thermique
+ [[-.9,0x7b4a26],[0,0x222222],[.9,0x8a8f96]].forEach(([x,c])=>Tk.push(C(.11,1.25,M(c),x,-.4,2.05)));
+ label('vers le relais thermique F1','#c0392b',0,-1.35,2.05,.75);
+ /* ===== RELAIS THERMIQUE F1 (y -3.3..-0.8) ===== */
+ G=vF.sub;
+ [[-.9,0x7b4a26],[0,0x222222],[.9,0x8a8f96]].forEach(([x,c])=>Tk.push(C(.11,1.1,M(c),x,.45,2.0)));
+ label('depuis KM1 (2/T1, 4/T2, 6/T3)','#c0392b',0,1.25,2.0,.75);
+ B(4,2.5,2.6,thM,0,-2.05,.55);B(4,.55,.5,ledgeM,0,-3.0,1.7);
+ const pinM=M(0xb87333,{metalness:.4});[-.9,0,.9].forEach(x=>B(.22,1.05,.12,pinM,x,-.3,2.0));
+ // bilames chauffés
+ const bil=[-.9,0,.9].map(x=>{const g=new THREE.Group();g.position.set(x,-2.75,.55);G.add(g);const m=M(0xd9a441);B(.1,1.15,.5,m,0,.58,0,g);B(.06,1.15,.5,M(0x9aa4ae),-.08,.58,0,g);
+  const h=new THREE.Mesh(helix(.16,6,.9),powM);h.position.set(0,.12,0);g.add(h);return {g,m}});
+ [-.9,0,.9].forEach(x=>{path(powM,.09,[x,-.82,2.0],[x,-.95,2.0],[x,-.95,.55],[x,-1.55,.55]);path(powM,.09,[x,-2.75,.55],[x,-3.0,.55],[x,-3.0,1.95])});
+ const bar=B(3.2,.12,.18,M(0xf5f5f5),.3,-1.6,.95);
+ // contact 95-96 interne
+ B(.15,.15,.3,fxM,1.55,-1.35,.55);B(.15,.15,.3,fxM,1.55,-2.0,.55);
+ const blade=new THREE.Group();blade.position.set(1.55,-2.0,.55);G.add(blade);B(.07,.65,.2,M(0x2c6fb7),0,.33,0,blade);
+ label('bilames chauffés','#8a6414',-2.5,-2.3,.6,.75,true);label('contact 95-96','#0b4a8c',2.3,-2.5,.6,.65,true);label('barrette','#555',-1.9,-1.45,.95,.6,true);
+ // face avant : molette, boutons, voyant, bornes
+ C(.45,.12,M(0xffffff),-.4,-1.9,1.88,Math.PI/2);const ndl=new THREE.Group();ndl.position.set(-.4,-1.9,1.96);G.add(ndl);B(.07,.36,.03,M(0xc0392b),0,.16,0,ndl);
+ label('1,6','#333',-.95,-2.45,2.0,.55);label('2,5','#333',.15,-2.45,2.0,.55);label('réglage','#555',-.4,-1.3,2.0,.55);
+ B(.42,.28,.22,M(0x2c6fb7),.55,-1.55,1.92);label('RESET','#2c6fb7',.55,-1.2,2.0,.5);
+ B(.32,.24,.2,M(0xc0392b),.55,-2.05,1.92);label('test','#c0392b',.55,-2.32,2.0,.45);
+ const trI=B(.42,.14,.08,M(0x7f8c8d),-.4,-2.75,1.9);
+ [[-1.2,'95'],[-1.65,'96'],[-2.1,'97'],[-2.55,'98']].forEach(([y,t])=>{C(.17,.14,scrM,1.5,y,1.92,Math.PI/2);label(t,'#0b4a8c',1.82,y,2.0,.5)});
+ const c95=hcab(-1.2,0x2c6fb7,1.6,3.1,1.95),c96=hcab(-1.65,0x2c6fb7,1.6,3.1,1.95);label('95-96 → commande','#0b4a8c',2.9,-.8,1.95,.7);
+ [-.9,0,.9].forEach(x=>{C(.2,.15,scrM,x,-3.0,1.98,Math.PI/2)});
+ label('2/T1','#c0392b',-.9,-3.42,2.1,.6);label('4/T2','#c0392b',0,-3.42,2.1,.6);label('6/T3','#c0392b',.9,-3.42,2.1,.6);
+ const Tw=[cab(-.9,0x7b4a26,-4.6,-3.15),cab(0,0x222222,-4.6,-3.15),cab(.9,0x8a8f96,-4.6,-3.15)];label('vers moteur M1','#c0392b',0,-4.9,2.05,.75);
+ 
+ $('b3rot').onclick=()=>{auto=!auto;$('b3rot').classList.toggle('act',auto)};
+ $('b3rz').onclick=()=>{auto=false;views.forEach(v=>{v.rotY=0;v.rotX=.05});$('b3rot').classList.remove('act')};
+ $('b3in').onclick=()=>{inside=!inside;$('b3in').classList.toggle('act',inside);$('b3in').textContent=inside?'Voir l\'intérieur':'Boîtiers fermés';
+  [caseM,thM].forEach(m=>{m.opacity=inside?.2:.97;m.depthWrite=!inside});ledgeM.opacity=inside?.3:1;plM.opacity=inside?.25:1;inner.forEach(l=>l.visible=inside)};
+ let yk=0,bk=0;
+ const glow=(m,v,c)=>m.emissive.setHex(v?c:0);
+ u3d=(on,trip,h,ir,dt,cab)=>{
+  yk+=((on?-.25:0)-yk)*Math.min(1,dt*14);mob.position.y=yk;springs.forEach(sp=>{sp.scale.y=1+yk*2.2});
+  glow(coilM,on,0x6a3000);glow(brM,on,0x0a6a1a);glow(powM,on,0x6a1a00);glow(auxM,on&&cab,0x0a3a8a);glow(cwM,on,0x0a3a8a);
+  [cA1,cA1h,cA2].forEach(c=>glow(c.material,on,0x1e4f9a));[c13,c13h,c14].forEach(c=>{glow(c.material,on&&cab,0x1e4f9a);c.visible=cab!==false});
+  Lw.concat(Tk).forEach(w=>glow(w.material,on,0x3a0800));Tw.forEach(w=>glow(w.material,on,0x3a0800));
+  const k=Math.min(h/TRIP,1.15);bil.forEach(b=>{b.g.rotation.z=-k*.3;glow(b.m,trip||k>.82,trip?0x7a1000:0x6a3000)});
+  bk+=((trip?1:0)-bk)*Math.min(1,dt*10);bar.position.x=.3+k*.12;blade.rotation.z=bk*.6;
+  [c95,c96].forEach(c=>c.material.color.setHex(trip?0xc0392b:0x2c6fb7));
+  ndl.rotation.z=-(-60+(ir-1.6)/.9*120)*Math.PI/180;trI.material.color.setHex(trip?0xe67e22:0x7f8c8d);
+  views.forEach(v=>{if(auto&&!v.drag)v.rotY+=dt*.22;v.G.rotation.set(v.rotX,v.rotY,0);v.rd.render(v.sc,v.cam)})};
+}catch(err){['cv3','cv4'].forEach(i=>$(i).innerHTML='<p style="padding:20px">La vue 3D n\'a pas pu s\'afficher sur ce navigateur.</p>');console.error(err)}}
+else $('no3d').textContent='La vue 3D n\'a pas pu se charger (pas de connexion à la bibliothèque 3D).';
+function msg(t,c){const m=$('msg');if(m.dataset.t===t)return;m.dataset.t=t;m.innerHTML=t;m.className='msg '+(c||'')}
+function paint(svg,on){svg.querySelectorAll('[data-k]').forEach(l=>{const v=on[l.dataset.k];l.setAttribute('class',v?'flow':'');l.setAttribute('stroke',v?'#2c6fb7':'#9db7d6')})}
+const parts=[0,1,2,3,4,5].map(i=>i*60);
+function step(dt){
+ S.q=!!S.mode&&!S.trip&&!S.burn&&!S.s0&&(S.s1||S.q);
+ const coil=S.q, C=S.mode==='cable', A=S.mode==='api';
+ S.I+=((coil?(S.jam?2.7:IN):0)-S.I)*Math.min(1,dt*6);
+ S.h+=((S.I/S.ir)**2-S.h)*dt/10; S.t+=((S.I/IN)**2-S.t)*dt/25;
+ if(!S.trip&&S.h>=TRIP)S.trip=true;
+ if(!S.burn&&S.t>=BURN)S.burn=true;
+ if(coil&&!S.jam){S.off=(S.off+dt*60)%360;S.ang=(S.ang+dt*500)%360}else if(coil)S.ang=(S.ang+dt*100)%360;
+ setSw($('cF'),180,76,!S.trip,180,46);setSw($('cS0'),180,128,!(C&&S.s0),180,98);setSw($('cS1'),110,205,C&&S.s1,110,170);setSw($('cAux'),250,205,coil,250,170);
+ paint($('svC'),{a:1,t:!S.trip,o:!S.trip&&!(C&&S.s0),m:coil&&C,h:coil&&C,c:coil&&C});
+ $('cCoil').setAttribute('fill',coil&&C?'#cfe3fb':'#fff');
+ setSw($('aF'),280,80,!S.trip,280,48);setSw($('aS0'),180,80,!(A&&S.s0),180,48);setSw($('aS1'),80,80,A&&S.s1,80,48);
+ paint($('svA'),{a:1,i0:A&&S.s1,i1:!(A&&S.s0),i2:!S.trip,out:coil&&A,c:coil&&A});
+ [['l0',A&&S.s1],['l1',!(A&&S.s0)],['l2',!S.trip],['lq',coil&&A]].forEach(([i,v])=>$(i).setAttribute('fill',v?'#2c6fb7':'#cfe0f3'));
+ $('prog').setAttribute('fill',coil&&A?'#e3efff':'#fff');$('aCoil').setAttribute('fill',coil&&A?'#cfe3fb':'#fff');
+ $('colC').className='col'+(C?' act':A?' off':'');$('colA').className='col'+(A?' act':C?' off':'');
+ $('stC').textContent=C?'● commande active':A?'inactive : l\'automate a la main':'';$('stA').textContent=A?'● commande active':C?'inactive : la commande câblée a la main':'';
+ const blue=v=>v?'#1e88ff':'#9db7d6';
+ ['wA1','wA2'].forEach(i=>{$(i).setAttribute('stroke',blue(coil));$(i).setAttribute('class',coil?'flow':'')});
+ ['w13','w14'].forEach(i=>{$(i).style.opacity=A?.15:1;$(i).setAttribute('stroke',blue(coil&&C));$(i).setAttribute('class',coil&&C?'flow':'')});
+ $('w95').setAttribute('stroke',S.trip?'#b02a2a':'#2c6fb7');
+ $('ind').setAttribute('x',coil?204:180);$('ind').setAttribute('fill',coil?'#2ecc71':'#888');
+ document.querySelectorAll('#svR .pw').forEach(p=>p.setAttribute('class','pw'+(coil?' flow':'')));
+ QX.forEach((x,i)=>setSw($('pk'+i),x,172,coil,x,122));setSw($('p95'),244,340,!S.trip,244,300);
+ document.querySelectorAll('#svP .pp1').forEach(l=>{l.setAttribute('class','pp1'+(coil?' flow':''));l.setAttribute('stroke',coil?'#c0392b':'#e6b0aa')});
+ $('pm').setAttribute('fill',S.burn?'#555':coil?'#eaf1fb':'#fff');
+ $('dial').setAttribute('transform',`translate(228 372) rotate(${-60+(S.ir-1.6)/0.9*120})`);
+ $('tripI').setAttribute('fill',S.trip?'#e67e22':'#7f8c8d');
+ $('fan').setAttribute('transform',`translate(296 560) rotate(${S.ang})`);
+ $('mot').setAttribute('fill',S.burn?'#333':S.t>1?'#c0392b':S.t>0.9?'#d35400':'#3d6fa8');
+ $('burn').setAttribute('visibility',S.burn?'visible':'hidden');$('jam').setAttribute('visibility',S.jam?'visible':'hidden');
+ $('parts').innerHTML=parts.map(p=>{const x=24+((p+S.off)%300);return x<310?`<rect x="${x}" y="592" width="20" height="20" rx="3" fill="#7f8c8d"/>`:''}).join('');
+ u3d(coil,S.trip,S.h,S.ir,dt,S.mode!=='api');
+ $('cur').textContent=fr(S.I)+' A';$('cur').style.color=S.I>2.1?'#b02a2a':'inherit';
+ const hp=Math.min(S.h/TRIP*80,100),tp=Math.min(S.t/BURN*80,100),col=p=>p>=80?'#b02a2a':p>66?'#e67e22':'#1f7a45';
+ $('hb').style.width=hp+'%';$('hb').style.background=col(hp);$('hv').textContent=Math.round(hp)+' %';
+ $('tb').style.width=tp+'%';$('tb').style.background=col(tp);$('tv').textContent=Math.round(tp)+' %';
+ $('bJam').classList.toggle('act',S.jam);
+ if(S.burn)msg('<b>Le moteur a grillé.</b> Le thermique était réglé trop haut ('+fr(S.ir)+' A au lieu de 1,9 A) : il n\'a pas coupé à temps. Règle-le sur <b>In de la plaque</b>, puis « Recommencer ».','e');
+ else if(S.trip&&S.jam)msg('<b>Déclenchement !</b> Le bilame a ouvert <b>95-96</b> : la bobine KM1 n\'est plus alimentée, le contacteur retombe, le moteur s\'arrête. Retire la pièce, puis <b>RESET</b>.','e');
+ else if(S.trip&&S.ir<IN)msg('<b>Déclenchement intempestif !</b> La molette est <b>sous</b> le courant normal du moteur ('+fr(S.ir)+' A &lt; 1,9 A). Le convoyeur s\'arrête sans raison. Règle sur 1,9 A puis RESET.','w');
+ else if(S.trip)msg('Le thermique est déclenché (95-96 ouvert). Attends qu\'il refroidisse, puis <b>RESET</b>.','w');
+ else if(S.s0)msg(C?'S0 ouvre le circuit : la bobine retombe, le 13-14 s\'ouvre aussi, le moteur s\'arrête.':'I0.1 passe à 0 : le programme remet <b>Q0.0 à 0</b>, la bobine retombe.','e');
+ else if(coil&&S.jam)msg('<b>Surcharge :</b> le tapis force, le courant monte à 2,7 A. Le bilame chauffe… le temps compte !','w');
+ else if(coil&&S.s1)msg(C?'S1 fermé → bobine <b>A1-A2</b> alimentée → les pôles 1-2, 3-4, 5-6 et le contact <b>13-14</b> se ferment.':'I0.0 = 1 → le programme met <b>Q0.0 à 1</b> → bobine <b>A1-A2</b> alimentée → les pôles se ferment.','g');
+ else if(coil)msg(C?'On a lâché S1, le moteur tourne toujours : le courant passe par <b>13-14</b>. C\'est l\'<b>auto-maintien</b>.':'On a lâché S1, <b>Q0.0 reste à 1</b> : le programme se souvient (« OU Q0.0 »). Ici, le 13-14 ne sert pas.','g');
+ else if(S.rst)msg('Thermique réarmé. Le moteur <b>ne redémarre pas tout seul</b> : c\'est une sécurité. Réappuie sur Marche.','g');
+ else msg('Le moteur est arrêté. Appuie sur <b>S1 Marche</b>, à gauche ou à droite.');
+}
+let last=performance.now();
+function loop(t){const dt=Math.min((t-last)/1000,0.1);last=t;step(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+const press=(m,k)=>{if(S.mode!==m){S.q=false;S.mode=m}S[k]=true;S.rst=false;clearTimeout(press[k]);press[k]=setTimeout(()=>{S[k]=false},700)};
+$('cOn').onclick=()=>press('cable','s1');$('cOff').onclick=()=>press('cable','s0');
+$('aOn').onclick=()=>press('api','s1');$('aOff').onclick=()=>press('api','s0');
+$('bJam').onclick=()=>{S.jam=!S.jam};
+$('bRst').onclick=()=>{if(!S.trip)return;if(S.h>1.0){$('msg').dataset.t='';msg('Trop tôt : le bilame est encore chaud ('+Math.round(Math.min(S.h/TRIP*80,100))+' %). Attends qu\'il descende sous 64 %.','w');return}S.trip=false;S.q=false;S.rst=true};
+$('bNew').onclick=()=>{Object.assign(S,{q:false,jam:false,trip:false,burn:false,rst:false,h:0,t:0,I:0})};
+$('ir').oninput=e=>{S.ir=+e.target.value;$('irv').textContent=fr(S.ir)+' A'};
+const Q=[
+ ['Le tapis est bloqué. Après quelques secondes, le moteur s\'arrête tout seul. Qui a agi ?',['L\'automate','Le relais thermique F1','Le moteur lui-même'],1,'Le bilame a chauffé et ouvert 95-96, ce qui a coupé la bobine de KM1.'],
+ ['Plaque moteur : 400 V, 1,9 A. Sur quelle valeur règle-t-on la molette du thermique ?',['2,5 A, pour être tranquille','1,9 A','1,6 A'],1,'On règle sur In de la plaque. Plus haut, le moteur peut griller. Plus bas, ça déclenche pour rien.'],
+ ['L\'automate sort du 24 V DC. Quelle bobine choisir pour KM1 ?',['24 V DC','230 V AC','400 V AC'],0,'La bobine doit avoir la tension que fournit la sortie qui la commande.'],
+ ['Commande câblée : on lâche S1 et le moteur continue de tourner. Grâce à quoi ?',['Au contact 13-14 de KM1 (auto-maintien)','Au relais thermique','À l\'élan du moteur'],0,'Le 13-14 est en parallèle sur S1 : il maintient la bobine. Avec l\'automate, c\'est le programme qui garde Q0.0 à 1.'],
+ ['Sur le contacteur réel, où branche-t-on la commande de la bobine ?',['Sur 1/L1 et 2/T1','Sur A1 et A2','Sur 13 et 14'],1,'A1-A2 = la bobine. 1-2, 3-4, 5-6 = la puissance. 13-14 = contact auxiliaire.'],
+ ['Que fait le contact 95-96 quand le thermique déclenche ?',['Il se ferme et allume le moteur','Il s\'ouvre et coupe la bobine de KM1','Il coupe directement le 400 V'],1,'Le thermique ne coupe pas la puissance lui-même : il ouvre la commande, et c\'est KM1 qui coupe le moteur.']
+];
+$('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,a=+b.dataset.a,ok=a===Q[i][2];
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ok','ko'));b.classList.add(ok?'ok':'ko');
+ $('ex'+i).innerHTML=(ok?'<b style="color:#1f7a45">Bravo.</b> ':'<b style="color:#b02a2a">Pas tout à fait.</b> ')+Q[i][3]};
+}
+</script>
+</body></html>
