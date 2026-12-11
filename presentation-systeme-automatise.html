@@ -104,6 +104,22 @@ main{max-width:none;padding:8px 10px 30px;gap:10px}
 .stage .fig{flex:1 1 0;min-height:0}.stage .fig svg{width:100%;height:100%}
 ul.leg{font-size:13px;margin-top:4px}
 }
+/* QCM */
+.qcm .rap{display:grid;gap:6px;margin:6px 0 10px;font-size:15px}
+.qcm .rap div{background:var(--bg);border-radius:6px;padding:6px 10px}
+.qcm .rap b{font-weight:600}
+.score{font-weight:700;color:var(--on);white-space:nowrap}
+.qz{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr))}
+.q{border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.q p{margin:0 0 6px;font-weight:600}
+.q p .tag{display:inline-block;font-size:12px;font-weight:600;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 5px;margin-right:6px;vertical-align:1px}
+.q mark{background:var(--act);color:inherit;padding:0 3px;border-radius:3px}
+.q button{font:15px Barlow,sans-serif;min-height:38px;margin:0 6px 6px 0;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;text-align:left}
+.q button:hover{border-color:var(--ink)}
+.q button.ok{background:color-mix(in srgb,var(--on) 18%,var(--panel));border-color:var(--on)}
+.q button.ko{background:color-mix(in srgb,var(--bad) 15%,var(--panel));border-color:var(--bad)}
+.q .ex{font-size:14.5px;min-height:1.2em}
+.q .ex .y{color:var(--on)}.q .ex .n{color:var(--bad)}
 
 </style>
 </head>
@@ -215,6 +231,16 @@ ul.leg{font-size:13px;margin-top:4px}
 </div>
 </section>
 </div>
+<section class="card qcm" id="qcm">
+<h2>QCM : entrées, sorties, TOR, analogique et chaîne fonctionnelle</h2>
+<p class="sub">15 questions sur les éléments du poste de tri. Cliquez sur une réponse : juste, elle passe en vert avec l'explication ; fausse, elle passe en rouge, essayez une autre réponse. <span class="score" id="score">Trouvées : 0 / 15</span></p>
+<div class="rap">
+<div><b>Entrée</b> : l'information va <b>vers</b> l'API (%I…). <b>Sortie</b> : l'ordre part <b>de</b> l'API (%Q…).</div>
+<div><b>TOR</b> (tout ou rien, numérique) : 0 ou 1, un bit (%IX, %QX). <b>Analogique</b> : une valeur qui varie en continu (4-20 mA, 0-10 V), un mot (%IW, %QW).</div>
+<div><b>Chaîne d'information</b> : Acquérir → Traiter → Communiquer. <b>Chaîne d'énergie</b> : Alimenter → Distribuer → Convertir → Transmettre → Agir.</div>
+</div>
+<div class="qz" id="quiz"></div>
+</section>
 </main>
 
 <script>
@@ -427,6 +453,32 @@ function loop(t){const real=Math.min(.05,(t-last)/1000||0);last=t;
  scene();graf();gem();panels();requestAnimationFrame(loop);}
 S.I=inputs();S.Q={};spawn('met');
 requestAnimationFrame(loop);
+}
+
+/* ---------- QCM ---------- */
+{
+const Q=[
+ ['E/S','La cellule de présence <mark>pp</mark> (%IX0.0) est pour l\'API :',['Une entrée','Une sortie'],0,'Elle informe l\'API qu\'une pièce est là. Le %I veut dire Input (entrée).'],
+ ['E/S','Le bouton <mark>Marche</mark> du pupitre est :',['Une sortie','Une entrée'],1,'C\'est l\'opérateur qui donne une information à l\'API : %IX0.4.'],
+ ['E/S','Le contacteur <mark>KM1</mark> du moteur du tapis (%QX0.0) est :',['Une entrée','Une sortie'],1,'L\'API commande sa bobine pour faire tourner le tapis. Le %Q veut dire sortie.'],
+ ['E/S','La bobine <mark>14M1</mark> du distributeur du vérin est :',['Une sortie','Une entrée'],0,'L\'API l\'alimente pour faire sortir le vérin : %QX0.1.'],
+ ['E/S','Le voyant <mark>H2 défaut</mark> du pupitre est :',['Une entrée','Une sortie'],1,'L\'API l\'allume pour prévenir l\'opérateur : %QX0.4. Un voyant ne donne aucune information à l\'API.'],
+ ['E/S','Les capteurs <mark>a0 et a1</mark> sur le vérin sont :',['Des entrées','Des sorties'],0,'Ils disent à l\'API si le vérin est rentré (a0) ou sorti (a1) : %IX0.2 et %IX0.3.'],
+ ['TOR / Ana','Le capteur inductif <mark>m</mark> donne un signal :',['Analogique : la quantité de métal','TOR : métal ou pas métal'],1,'Il ne répond que 0 ou 1 : il voit du métal ou il n\'en voit pas.'],
+ ['TOR / Ana','Dans l\'adresse <mark>%IX0.2</mark>, le X indique :',['Un bit : 0 ou 1 (TOR)','Une valeur analogique','Une sortie'],0,'X = bit, donc TOR. Une valeur analogique se lit dans un mot : %IW.'],
+ ['TOR / Ana','On ajoute un <mark>transmetteur de pression d\'air 4-20 mA</mark> pour afficher les bars sur l\'IHM. C\'est :',['Une entrée TOR','Une sortie analogique','Une entrée analogique'],2,'La pression varie en continu et l\'API la lit : entrée analogique, sur un mot %IW. Le poste n\'en a pas aujourd\'hui.'],
+ ['TOR / Ana','On remplace KM1 par un <mark>variateur</mark> et l\'API règle la vitesse du tapis avec une consigne <mark>0-10 V</mark>. C\'est :',['Une entrée analogique','Une sortie analogique','Une sortie TOR'],1,'L\'API envoie une valeur qui varie (0 à 10 V) : sortie analogique, sur un mot %QW.'],
+ ['Chaîne','La cellule <mark>pp</mark> réalise la fonction :',['Acquérir','Traiter','Communiquer','Distribuer'],0,'Elle prend une information sur la pièce : c\'est le début de la chaîne d\'information.'],
+ ['Chaîne','L\'<mark>API</mark> réalise la fonction :',['Acquérir','Distribuer','Traiter','Convertir'],2,'Il lit les entrées, applique le programme (GRAFCET) et décide des sorties.'],
+ ['Chaîne','Le <mark>pupitre (voyants) et l\'IHM</mark> réalisent la fonction :',['Traiter','Communiquer','Acquérir','Alimenter'],1,'Ils renseignent l\'opérateur : état du poste, compteurs, alarmes. C\'est la fin de la chaîne d\'information.'],
+ ['Chaîne','Le contacteur <mark>KM1</mark> et le <mark>distributeur 5/2</mark> réalisent la fonction :',['Convertir','Transmettre','Distribuer','Traiter'],2,'Ce sont des préactionneurs : sur ordre de l\'API, ils laissent passer l\'énergie (électrique ou air) vers l\'actionneur.'],
+ ['Chaîne','Le <mark>moteur du tapis</mark> et le <mark>vérin d\'éjection</mark> réalisent la fonction :',['Distribuer','Agir','Acquérir','Convertir'],3,'Ce sont des actionneurs : ils convertissent l\'énergie électrique ou pneumatique en mouvement. Agir, c\'est l\'effet sur la pièce (avancer, être poussée).']];
+const qz=document.getElementById('quiz'),sc=document.getElementById('score');
+qz.innerHTML=Q.map((q,i)=>`<div class="q"><p><span class="tag">${q[0]}</span>${i+1}. ${q[1]}</p>${q[2].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}" aria-live="polite"></div></div>`).join('');
+const found=new Set();sc.textContent=`Trouvées : 0 / ${Q.length}`;
+qz.onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,ex=document.getElementById('ex'+i);
+ if(+b.dataset.a!==Q[i][3]){if(!found.has(i)){b.classList.add('ko');ex.innerHTML='<b class="n">Faux.</b> Essayez une autre réponse.';}return;}
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ko'));b.classList.add('ok');ex.innerHTML='<b class="y">Bravo.</b> '+Q[i][4];found.add(i);sc.textContent=`Trouvées : ${found.size} / ${Q.length}`;};
 }
 </script>
 </body>
