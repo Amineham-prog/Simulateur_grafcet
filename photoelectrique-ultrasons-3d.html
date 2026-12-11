@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Capteurs photoélectrique et ultrasons en 3D</title>
+<meta name="claude:search" content="Simulation 3D d'un capteur photoélectrique (barrage, réflex avec réflecteur et filtre polarisant, proximité avec effacement d'arrière-plan) sur un convoyeur et d'un capteur à ultrasons au-dessus d'une cible (cône, écho, temps de vol, zone morte, sortie TOR et 4-20 mA). Objets variés : carton, bouteille transparente, bouteille d'eau, pièce noire, canette brillante, mousse, liquide, surface inclinée, laine. Câblage PNP vers l'automate. QCM de 15 questions pour choisir le bon capteur selon le cas d'usage.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
+   IDEA: deux capteurs « sans contact à distance » face aux objets qui les piègent
+   PICTURE: photoélectrique sur convoyeur (3 montages) et ultrasons au-dessus d'une cible, boîtiers transparents
+   COLOUR and TYPE: fond noir, rouge photoélectrique, violet ultrasons, vert/rouge d'état ; Inter
+   LAYOUT: 2 colonnes sur écran de bureau, réglages + courbe + câblage sous chaque vue, comparatif et QCM en bas */
+:root{color-scheme:dark;--ink:#eef1f5;--mut:#9aa6b2;--card:#14181d;--line:#2c333b;--ph:#ff5a5f;--us:#9b8cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1800px;margin:0 auto;padding:20px max(2vw,14px) 40px}
+.tag{display:inline-block;background:#0e2a22;color:#5fd3ad;font-weight:700;font-size:13px;padding:5px 14px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:10px 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px;max-width:1150px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pan{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan.p{border-top:6px solid var(--ph)}.pan.u{border-top:6px solid var(--us)}
+.pan h2{font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;background:#1e242b;color:#9aa6b2;white-space:nowrap}
+.pill.on{background:#1f7a45;color:#fff}.pill.err{background:#8a1f1f;color:#fff}
+.cv{height:520px;position:relative;cursor:grab;background:radial-gradient(circle at 50% 40%,#2a3038,#0b0d10);border-radius:10px;overflow:hidden;touch-action:none}
+.cv:active{cursor:grabbing}.cv canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-130%);background:rgba(10,12,15,.85);border:1px solid #3a434d;border-radius:4px;padding:0 4px;font-size:10px;line-height:1.4;font-weight:700;white-space:nowrap;pointer-events:none;color:#eef1f5}
+.lbl.r{border-color:var(--ph);color:#ffb3b5}.lbl.v{border-color:var(--us);color:#d4ccff}.lbl.y{border-color:#e6c229;color:#ffe680}.lbl.g{border-color:#2ecc71;color:#a8f0c6}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut);pointer-events:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:6px 12px;background:#1b2026;color:var(--ink)}
+button:focus-visible{outline:3px solid #4d94e6;outline-offset:2px}
+button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
+.pan.p button.act{background:#a8343a;border-color:var(--ph);color:#fff}.pan.u button.act{background:#5a4bc0;border-color:var(--us);color:#fff}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+label,.lab{font-weight:700;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:4px 10px;font-size:15px}
+input[type=range]{width:100%;height:30px}
+.small{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+.out{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
+.osc{background:#0f1a14;border-radius:10px;height:230px;position:relative}.osc canvas{position:absolute;inset:0;width:100%;height:100%}
+.wir{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.wir svg{width:100%;height:auto;display:block}
+.wir svg text{fill:#eef1f5;font-family:Inter,Arial,sans-serif}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv b{display:block;font-size:21px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.kv.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kv b.e{color:#ff6b6b}.kv b.g{color:#4fd28a}
+.msg{padding:10px 14px;border-radius:10px;background:#0d1014;border:1px solid var(--line);border-left:5px solid #4d94e6;min-height:78px}
+.msg.g{border-left-color:#2ecc71}.msg.w{border-left-color:#e67e22}.msg.e{border-left-color:#ff6b6b}
+h3{font-size:24px;margin:30px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.scroll{overflow-x:auto}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q p{margin:0 0 6px;font-weight:700}
+.q button{display:block;width:100%;text-align:left;margin-top:6px;background:#1b2026;color:var(--ink);border-color:var(--line);font-weight:600}
+.q button.ok{background:#0f3321;border-color:#2ecc71;color:#bff0d3}.q button.ko{background:#3a1414;border-color:#ff6b6b;color:#ffc9c9}
+.q .ex{font-size:14px;color:var(--mut);margin-top:6px}.q .ex.ko{color:#ff8a8a;font-weight:700}
+#score{font-weight:800}
+.home{display:inline-block;color:#8cc2ff;font-weight:700;text-decoration:none;margin-bottom:10px;padding:6px 0}.home:hover{text-decoration:underline}
+</style></head><body>
+<div class="wrap">
+<a class="home" href="./">← Retour aux simulations</a><br>
+<span class="tag">CAPTEURS À DISTANCE · SIMULATION 3D</span>
+<h1>Photoélectrique ou ultrasons : lequel choisir ?</h1>
+<p class="sub">À gauche, les trois montages du capteur photoélectrique installés côte à côte sur le même convoyeur : barrage (I0.0), réflex (I0.1) et proximité (I0.2). L'objet passe devant les trois : comparez leurs réactions. À droite, un capteur à ultrasons qui mesure la distance d'une cible placée sous lui. Changez d'objet (transparent, noir, brillant, liquide, mousse…) et regardez lequel des deux capteurs se fait piéger. Faites tourner la vue à la souris, molette pour zoomer. Le QCM en bas vous entraîne à choisir le bon capteur.</p>
+
+<div class="cols">
+<!-- ============ PHOTOÉLECTRIQUE ============ -->
+<section class="pan p">
+ <h2><span>Capteur photoélectrique : les 3 montages</span> <span class="pill" id="stP">I0.0 = 0 · I0.1 = 0 · I0.2 = 0</span></h2>
+ <div class="cv" id="cvP"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="runP" class="act">Convoyeur en marche</button>
+  <button id="lblP" class="act">Étiquettes</button>
+  <button id="viewP">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <span class="lab">Objet sur le convoyeur</span>
+   <div class="chips" id="oP"><button data-v="carton" class="act">Carton</button><button data-v="verre">Bouteille transparente</button><button data-v="eau">Bouteille d'eau</button><button data-v="noir">Pièce noire mate</button><button data-v="brillant">Canette brillante</button><button data-v="mousse">Bloc de mousse</button></div>
+   <label for="xP" style="margin-top:8px">Position de l'objet le long du convoyeur : <span id="xPv">0 cm</span></label>
+   <input type="range" id="xP" min="-62" max="62" step="1" value="-60">
+   <div class="chips"><button data-go="-38">Devant le barrage</button><button data-go="0">Devant le réflex</button><button data-go="38">Devant la proximité</button></div>
+   <span class="lab" style="margin-top:8px">Sensibilité des 3 capteurs</span>
+   <div class="chips" id="sP"><button data-v="0">Faible</button><button data-v="1" class="act">Normale</button><button data-v="2">Forte</button></div>
+  </div>
+  <div>
+   <span class="lab">Réflex (I0.1)</span>
+   <div class="chips"><button id="polP">Filtre polarisant</button></div>
+   <span class="lab" style="margin-top:8px">Proximité (I0.2)</span>
+   <label for="dP" style="font-weight:600">Distance capteur → objet : <span id="dPv">26 cm</span></label>
+   <input type="range" id="dP" min="6" max="42" step="1" value="26">
+   <div class="chips"><button id="bgP">Fond brillant derrière</button><button id="bgsP">Effacement d'arrière-plan</button></div>
+   <label for="gP" id="gPl" class="hide" style="margin-top:6px;font-weight:600">Distance de réglage : <span id="gPv">35 cm</span></label>
+   <input type="range" id="gP" class="hide" min="15" max="45" step="1" value="35">
+  </div>
+ </div>
+ <div class="kv k3">
+  <div><span>Barrage · I0.0</span><b id="kbar">0</b><span id="lbar">lumière 100 %</span></div>
+  <div><span>Réflex · I0.1</span><b id="kref">0</b><span id="lref">lumière 100 %</span></div>
+  <div><span>Proximité · I0.2</span><b id="kprox">0</b><span id="lprox">lumière 0 %</span></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="oscP"></canvas></div>
+  <div class="wir" id="wirP"></div>
+ </div>
+ <div class="msg" id="msgP"></div>
+</section>
+
+<!-- ============ ULTRASONS ============ -->
+<section class="pan u">
+ <h2><span>Capteur à ultrasons M30</span> <span class="pill" id="stU">I0.3 = 0</span></h2>
+ <div class="cv" id="cvU"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="autoU">Monter / descendre la cible</button>
+  <button id="lblU" class="act">Étiquettes</button>
+  <button id="viewU">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <span class="lab">Cible sous le capteur</span>
+   <div class="chips" id="oU"><button data-v="carton" class="act">Carton</button><button data-v="verre">Bouteille transparente</button><button data-v="noir">Pièce noire</button><button data-v="brillant">Tôle brillante</button><button data-v="liquide">Cuve d'eau</button><button data-v="mousse">Liquide + mousse</button><button data-v="incline">Surface inclinée 45°</button><button data-v="laine">Laine / textile</button></div>
+  </div>
+  <div>
+   <label for="dU">Distance capteur → cible : <span id="dUv">50 cm</span></label>
+   <input type="range" id="dU" min="3" max="100" step="1" value="50">
+   <label for="spU" style="margin-top:4px">Point de commutation de la sortie TOR : <span id="spUv">40 cm</span></label>
+   <input type="range" id="spU" min="15" max="80" step="1" value="40">
+   <div class="small">Zone morte 0 à 10 cm · plage de mesure 10 à 80 cm · sortie analogique 4 mA à 10 cm, 20 mA à 80 cm · cône ± 8°.</div>
+  </div>
+ </div>
+ <div class="kv">
+  <div><span>Distance mesurée</span><b id="kU1">–</b></div>
+  <div><span>Temps de vol (aller-retour)</span><b id="kU2">–</b></div>
+  <div><span>Sortie TOR I0.3</span><b id="kU3">0</b></div>
+  <div><span>Sortie analogique</span><b id="kU4">–</b></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="oscU"></canvas></div>
+  <div class="wir" id="wirU"></div>
+ </div>
+ <div class="msg" id="msgU"></div>
+</section>
+</div>
+
+<h3>Comparatif : quel montage pour quel besoin ?</h3>
+<div class="scroll"><table>
+<thead><tr><th>Capteur</th><th>Principe</th><th>Portée typique</th><th>Points forts</th><th>Pièges</th></tr></thead>
+<tbody>
+<tr><td><b>Photo barrage</b></td><td>Émetteur d'un côté, récepteur en face. L'objet coupe le faisceau.</td><td>jusqu'à 20 à 50 m</td><td>Très grande portée, fiable en milieu sale, détecte tous les objets opaques.</td><td>2 boîtiers à câbler et à aligner. Laisse passer les objets transparents.</td></tr>
+<tr><td><b>Photo réflex</b></td><td>Un seul boîtier + un réflecteur (catadioptre) en face.</td><td>jusqu'à 5 à 10 m</td><td>Un seul câble, alignement facile.</td><td>Objets brillants : ils renvoient la lumière comme le réflecteur. Solution : <b>réflex polarisé</b>.</td></tr>
+<tr><td><b>Photo proximité</b> (diffus)</td><td>Un seul boîtier. L'objet renvoie lui-même la lumière.</td><td>quelques cm à 1 m</td><td>Rien à installer en face.</td><td>Portée qui dépend de la couleur (noir = portée courte). Un fond clair ou brillant peut être détecté.</td></tr>
+<tr><td><b>Proximité à effacement d'arrière-plan</b></td><td>Mesure l'angle de retour de la lumière (triangulation).</td><td>jusqu'à 1 à 2 m</td><td>Détecte noir ou blanc à la même distance, ignore le fond.</td><td>Un peu plus cher. Transparents toujours difficiles.</td></tr>
+<tr><td><b>Ultrasons</b></td><td>Envoie un son de 40 à 400 kHz et mesure le temps de retour de l'écho.</td><td>quelques cm à 8 m</td><td>Insensible à la couleur, à la transparence, à la brillance, à la poussière. Sortie 4-20 mA pour mesurer une distance ou un niveau.</td><td>Zone morte près du capteur. Mousse, laine et surfaces inclinées ne renvoient pas d'écho. Plus lent que l'optique.</td></tr>
+</tbody></table></div>
+
+<h3>QCM : choisir le bon capteur</h3>
+<p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <span id="score">Trouvées : 0 / 15</span></p>
+<div class="quiz" id="quiz"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const fmt=(v,d=1)=>{const p=Math.pow(10,d);return(Math.round(v*p)/p).toFixed(d).replace('.',',')};
+const pct=v=>Math.round(v*100)+' %';
+
+/* ---------- outils three ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o));
+const Tr=(c,op,o={})=>M(c,Object.assign({transparent:true,opacity:op,depthWrite:false},o));
+const Gl=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending});
+const cylY=(r1,r2,h,m,seg=36,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,open),m);
+const boxM=(x,y,z,m)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m);
+const sph=(r,m)=>new THREE.Mesh(new THREE.SphereGeometry(r,12,10),m);
+function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
+function tube(pts,r,m,seg=40){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,6,false),m)}
+
+function makeView(box,home){
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,3000);
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(r.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.85));
+ const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(40,90,70);scene.add(d1);
+ const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(-60,-20,-50);scene.add(d2);
+ const v={scene,cam,r,box,home,labels:[],showLbl:true,drag:null};
+ v.reset=()=>{v.t=new THREE.Vector3(...home.t);v.dist=home.dist;v.rotY=home.rotY;v.rotX=home.rotX};v.reset();
+ box.addEventListener('pointerdown',e=>{v.drag=[e.clientX,e.clientY,v.rotY,v.rotX];box.setPointerCapture(e.pointerId)});
+ box.addEventListener('pointermove',e=>{if(!v.drag)return;v.rotY=v.drag[2]-(e.clientX-v.drag[0])*.01;v.rotX=clamp(v.drag[3]+(e.clientY-v.drag[1])*.006,-.7,1.3)});
+ box.addEventListener('pointerup',()=>v.drag=null);
+ box.addEventListener('wheel',e=>{e.preventDefault();v.dist=clamp(v.dist*(1+e.deltaY*.001),40,500)},{passive:false});
+ v.label=(text,pos,show,cls='')=>{const el=document.createElement('div');el.className='lbl '+cls;el.textContent=text;box.appendChild(el);const L={el,pos,show};v.labels.push(L);return L};
+ const p=new THREE.Vector3();
+ v.render=()=>{const w=box.clientWidth,h=box.clientHeight;if(v.w!==w||v.h!==h){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();v.w=w;v.h=h}
+  cam.position.set(v.t.x+v.dist*Math.sin(v.rotY)*Math.cos(v.rotX),v.t.y+v.dist*Math.sin(v.rotX),v.t.z+v.dist*Math.cos(v.rotY)*Math.cos(v.rotX));cam.lookAt(v.t);r.render(scene,cam);
+  for(const L of v.labels){const ok=v.showLbl&&(!L.show||L.show());if(ok){p.copy(typeof L.pos==='function'?L.pos():L.pos).project(cam);if(p.z>1)L.el.style.display='none';else{L.el.style.display='block';L.el.style.left=((p.x+1)/2*w)+'px';L.el.style.top=((1-p.y)/2*h)+'px'}}else L.el.style.display='none'}};
+ return v}
+function grp(id,cb){const box=$(id);box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(b.dataset.v)}}
+function setGrp(id,v){$(id).querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.v===String(v)))}
+
+/* ======================= PHOTOÉLECTRIQUE ======================= */
+// unités : cm. Faisceaux à y = 6, le long de z. Lentilles des capteurs à z = -24. 3 postes le long du convoyeur.
+const BY=6,ZL=-24,ZF=24,ZBG=29.5;
+const OBJ={ // T = transmission (une traversée), R = lumière renvoyée vers le capteur (proximité), sh = brillant
+ carton:{n:'Carton',a:'le carton',T:0,R:.8,sh:false,hx:6,hz:5},
+ verre:{n:'Bouteille transparente vide',a:'la bouteille',T:.8,R:.03,sh:false,hx:4,hz:4},
+ eau:{n:'Bouteille d\'eau',a:'la bouteille d\'eau',T:.45,R:.06,sh:false,hx:4,hz:4},
+ noir:{n:'Pièce noire mate',a:'la pièce noire',T:0,R:.06,sh:false,hx:6,hz:5},
+ brillant:{n:'Canette brillante',a:'la canette',T:0,R:1.6,sh:true,hx:3.4,hz:3.4},
+ mousse:{n:'Bloc de mousse',a:'le bloc de mousse',T:.05,R:.85,sh:false,hx:6,hz:5}};
+const TH=[.3,.5,.85],THP=[.75,.5,.3],SNP=60;
+const MODES=[{m:'bar',sx:-38,n:'Barrage',io:'I0.0',col:'#ff5a5f'},{m:'ref',sx:0,n:'Réflex',io:'I0.1',col:'#ffb04a'},{m:'prox',sx:38,n:'Proximité',io:'I0.2',col:'#5fd3ad'}];
+const P={obj:'carton',x:-60,run:true,sens:1,pol:false,d:26,bg:false,bgs:false,g:35,hist:[],ht:0};
+const vP=makeView($('cvP'),{t:[0,2,0],dist:215,rotY:2.55,rotX:.5});
+{const s=vP.scene;
+ s.add(at(boxM(130,2,40,M(0x2a2d31,{roughness:.9})),0,-1));
+ for(const z of[-21,21])s.add(at(boxM(132,5,2,M(0x7d8792,{metalness:.6,roughness:.4})),0,-1.5,z));
+ for(const x of[-65,65]){const rl=cylY(2.4,2.4,40,M(0x9aa4af,{metalness:.7}));rl.rotation.x=Math.PI/2;s.add(at(rl,x,-1.2,0))}
+ for(const x of[-60,60])for(const z of[-21,21])s.add(at(boxM(2.5,24,2.5,M(0x7d8792,{metalness:.5})),x,-15,z));
+ s.add(at(boxM(160,1,90,M(0x1c2025,{roughness:1})),0,-27.5));
+ // marquage au sol de chaque poste
+ for(const st of MODES)s.add(at(boxM(16,.2,80,M(new THREE.Color(st.col).getHex(),{emissive:new THREE.Color(st.col).getHex(),emissiveIntensity:.15,transparent:true,opacity:.35})),st.sx,-26.8,0));
+}
+const belt=[];{for(let i=0;i<26;i++){const m=at(boxM(.6,.25,39,M(0x3a3f46)),-65+i*5,0.1,0);belt.push(m);vP.scene.add(m)}}
+// boîtier capteur photo générique : lentille vers +z local
+function photoBox(){
+ const g=new THREE.Group();
+ g.add(boxM(7,11,6,Tr(0x8a96a2,.22,{side:THREE.DoubleSide})));
+ g.add(at(boxM(7.2,.6,6.2,M(0x3a3f46)),0,-5.2));
+ const em=new THREE.Group();em.add(at(cylY(.9,.9,1.4,M(0xff4040,{emissive:0xff2020,emissiveIntensity:.9})),0,0,0));em.children[0].rotation.x=Math.PI/2;
+ em.add(at(cylY(1.5,1.5,.4,Tr(0xffffff,.35)),0,0,1.8));em.children[1].rotation.x=Math.PI/2;em.position.set(-1.3,0,0.8);g.add(em);
+ const rx=new THREE.Group();rx.add(boxM(1.6,1.6,.4,M(0x1a1a40,{metalness:.4})));
+ rx.add(at(cylY(1.5,1.5,.4,Tr(0xffffff,.35)),0,0,1.8));rx.children[1].rotation.x=Math.PI/2;rx.position.set(1.3,0,0.8);g.add(rx);
+ g.add(at(boxM(5.5,8,.3,M(0x1f6b3a)),0,0,-1.8));
+ g.add(at(sph(.55,M(0x2ecc71,{emissive:0x2ecc71,emissiveIntensity:.8})),-1.4,5.6,0));
+ const lyM=M(0x554400,{emissive:0x000000});g.add(at(sph(.55,lyM),1.4,5.6,0));
+ const pol=new THREE.Group();for(const x of[-1.3,1.3]){pol.add(at(boxM(2.6,2.6,.2,Tr(0x88ccff,.45)),x,0,3.3));for(let k=-1;k<=1;k++)pol.add(at(boxM(x<0?.12:2.4,x<0?2.4:.12,.25,M(0x335577)),x+(x<0?k*.7:0),x<0?0:k*.7,3.35))}
+ pol.visible=false;g.add(pol);
+ g.add(tube([V(0,-4,-3),V(0,-4,-6),V(0,-8,-8),V(0,-14,-8)],.5,M(0x5b6470),12));
+ return{g,em,rx,lyM,pol}}
+const Gl2=c=>Gl(c,.5);
+const mkBeam=(m,r=.55)=>{const b=cylY(r,r,1,m,12,true);b.rotation.x=Math.PI/2;vP.scene.add(b);return b};
+function seg(b,x,z1,z2,op){if(op<=0.01||Math.abs(z2-z1)<.1){b.visible=false;return}b.visible=true;b.position.set(x,BY,(z1+z2)/2);b.scale.set(1,Math.abs(z2-z1),1);b.material.opacity=op}
+const STs=MODES.map(def=>{
+ const st=Object.assign({},def),s=vP.scene,sx=def.sx;
+ st.S1=photoBox();st.S1.g.position.set(sx,BY,-27);s.add(st.S1.g);
+ s.add(at(cylY(1,1,33,M(0x5b6470,{metalness:.6})),sx,-11,-27));
+ if(def.m==='bar'){st.S1.rx.visible=false;st.S2=photoBox();st.S2.g.position.set(sx,BY,27);st.S2.g.rotation.y=Math.PI;st.S2.em.visible=false;s.add(st.S2.g);s.add(at(cylY(1,1,33,M(0x5b6470,{metalness:.6})),sx,-11,27))}
+ if(def.m==='ref'){const refl=new THREE.Group();const d=cylY(4.2,4.2,1,M(0xd42a2a,{roughness:.3,metalness:.2}),6);d.rotation.x=Math.PI/2;refl.add(d);
+  for(let i=0;i<7;i++){const a=i/6*Math.PI*2,r=i?2.4:0;const t=cylY(1.1,1.1,1.1,M(0xff5555,{roughness:.15,metalness:.3}),6);t.rotation.x=Math.PI/2;refl.add(at(t,r*Math.cos(a),r*Math.sin(a),-.1))}
+  refl.position.set(sx,BY,25);s.add(refl);s.add(at(cylY(1,1,30,M(0x5b6470,{metalness:.6})),sx,-12,27))}
+ if(def.m==='prox'){st.bgPanel=at(boxM(24,30,1,M(0xe8edf2,{metalness:.7,roughness:.2})),sx,8,ZBG+.5);s.add(st.bgPanel);
+  st.gMark=at(boxM(16,.3,.3,M(0x2ecc71,{emissive:0x2ecc71,emissiveIntensity:.8})),sx,.3,0);s.add(st.gMark)}
+ st.bOut=mkBeam(Gl(0xff3030,.6));st.bTr=mkBeam(Gl(0xff3030,.3));st.bRet=mkBeam(Gl(0xffa040,.5),.45);
+ st.spot=at(sph(1.1,Gl(0xff5050,.8)),sx,BY,0);s.add(st.spot);
+ st.phO=[];st.phR=[];for(let i=0;i<6;i++){const a=sph(.5,M(0xff6060,{emissive:0xff3030,emissiveIntensity:1}));a.userData.f=i/6;st.phO.push(a);s.add(a);const b=sph(.42,M(0xffb060,{emissive:0xff8a20,emissiveIntensity:1}));b.userData.f=i/6;st.phR.push(b);s.add(b)}
+ vP.label(`${def.n} · ${def.io}`,V(sx,BY+12,-27),null,def.m==='bar'?'r':def.m==='ref'?'y':'g');
+ return st});
+// objets
+const objG={};
+{const add=(k,g)=>{objG[k]=g;g.visible=false;vP.scene.add(g)};
+ let g=new THREE.Group();g.add(at(boxM(12,12,10,M(0xb98a55,{roughness:.95})),0,6));g.add(at(boxM(12.05,2,10.05,M(0xcfb27a,{roughness:.7})),0,12));add('carton',g);
+ const bottle=(liq)=>{const g=new THREE.Group(),gm=Tr(0xbfe6ff,.22,{roughness:.05,metalness:.1});g.add(at(cylY(4,4,13,gm),0,6.5));g.add(at(cylY(1.5,4,3,gm),0,14.5));g.add(at(cylY(1.5,1.5,2,M(0x2b6cd6)),0,17));
+  if(liq)g.add(at(cylY(3.7,3.7,11,Tr(0x4aa3ff,.45)),0,5.8));return g};
+ add('verre',bottle(false));add('eau',bottle(true));
+ g=new THREE.Group();g.add(at(boxM(12,12,10,M(0x111111,{roughness:1})),0,6));add('noir',g);
+ g=new THREE.Group();g.add(at(cylY(3.4,3.4,12,M(0xe0e4e8,{metalness:1,roughness:.12})),0,6));g.add(at(cylY(2.9,3.4,.8,M(0xc8ccd0,{metalness:1,roughness:.2})),0,12.4));add('brillant',g);
+ g=new THREE.Group();g.add(at(boxM(12,12,10,M(0xf1e3a6,{roughness:1})),0,6));for(let i=0;i<14;i++)g.add(at(sph(.6,M(0xc9b878,{roughness:1})),-5+((i*7)%11),1+((i*5)%11),5.05));add('mousse',g);}
+// étiquettes des pièces (une seule fois)
+const [SB,SR,SX]=STs;
+vP.label('Émetteur seul (2 fils)',V(SB.sx-1.3,BY-7,-27),null,'r');
+vP.label('Récepteur seul (sortie PNP)',V(SB.sx,BY-7,27),null,'r');
+vP.label('Réflecteur (catadioptre)',V(SR.sx,BY+5,25),null,'y');
+vP.label('Émetteur + récepteur dans le même boîtier',V(SR.sx,BY-7,-27),null);
+vP.label('Filtres polarisants',V(SR.sx,BY-3,-23.5),()=>P.pol,'v');
+vP.label('Rien en face : l\'objet renvoie la lumière',V(SX.sx,BY-7,-27),null,'g');
+vP.label('Fond brillant',V(SX.sx+8,20,ZBG),()=>P.bg);
+vP.label('Limite de détection réglée',()=>V(SX.sx,1,ZL+P.g),()=>P.bgs,'g');
+vP.label('LED jaune : sortie',V(SX.sx+1.4,BY+6.5,-27),null,'y');
+const objTop=()=>{const o=OBJ[P.obj];return V(P.x,o.hx===4?20:14,objZ())};
+const lbObj=vP.label('',objTop,null);
+
+function objZ(){const o=OBJ[P.obj];return ZL+P.d+o.hz}
+function photoCalc(st){
+ const o=OBJ[P.obj],zc=objZ(),inB=Math.abs(P.x-st.sx)<o.hx+.4,front=zc-o.hz,back=zc+o.hz;
+ const r={inB,front,back,o,retFrom:null,L:1,th:TH[P.sens],det:false,why:''};
+ if(st.m==='bar'){r.L=inB?o.T:1;r.det=r.L<=r.th}
+ else if(st.m==='ref'){
+  const base=P.pol?.85:1;
+  if(!inB){r.L=base;r.retFrom=ZF-1}
+  else if(o.sh&&!P.pol){r.L=.92;r.retFrom=front;r.why='trap'}
+  else if(o.sh&&P.pol){r.L=0;r.why='polok'}
+  else{r.L=base*o.T*o.T;r.retFrom=r.L>.02?ZF-1:null}
+  r.det=r.L<=r.th}
+ else{
+  r.th=THP[P.sens];
+  const Lof=(R,d)=>clamp(.5*R/.9*Math.pow(SNP/d,2),0,1);
+  let Lo=0,Lb=0;
+  if(inB)Lo=Lof(o.R,P.d);
+  if(P.bg)Lb=Lof(1.1,ZBG-ZL)*(inB?o.T*o.T:1);
+  r.L=Math.max(Lo,Lb);r.src=Lo>=Lb?(inB?'obj':null):'bg';
+  r.det=P.bgs?(inB&&P.d<=P.g&&o.R>=.04):r.L>=r.th;
+  r.retFrom=r.src==='obj'?front:r.src==='bg'?ZBG:null}
+ return r}
+
+function photoMsg(r,m){
+ const o=r.o,n=o.a,N=n[0].toUpperCase()+n.slice(1);
+ if(m==='bar'){
+  if(!r.inB)return['','<b>Barrage.</b> Le récepteur, en face, reçoit toute la lumière de l\'émetteur. Pas d\'objet dans le faisceau : la sortie reste à 0.'];
+  if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} est opaque : le récepteur ne reçoit plus rien, l'objet est détecté et I0.0 passe à 1. Le barrage est le montage le plus sûr, mais il faut câbler deux boîtiers.`];
+  if(r.det)return['g',`<b>Détecté.</b> L'objet laisse passer ${pct(r.L)} de la lumière, c'est sous le seuil de ${pct(r.th)} : le récepteur considère le faisceau coupé.`];
+  return['e',`<b>Piège : objet non détecté !</b> La bouteille transparente laisse passer ${pct(r.L)} de la lumière, plus que le seuil de ${pct(r.th)}. Le récepteur croit que rien ne passe. Solutions : sensibilité forte, capteur spécial « objets transparents », ou capteur à ultrasons.`]}
+ if(m==='ref'){
+  if(!r.inB)return['',`<b>Réflex.</b> Un seul boîtier : la lumière part, rebondit sur le réflecteur (catadioptre) et revient au récepteur${P.pol?' à travers les filtres polarisants (on perd un peu de lumière)':''}. Pas d'objet : sortie à 0.`];
+  if(r.why==='trap')return['e','<b>Piège : canette non détectée !</b> Le métal brillant renvoie la lumière vers le capteur comme le ferait le réflecteur. Le capteur croit toujours voir son réflecteur. Activez le <b>filtre polarisant</b>.'];
+  if(r.why==='polok')return['g','<b>Réflex polarisé : canette détectée.</b> Le catadioptre fait tourner la lumière d\'un quart de tour (polarisation), le métal brillant non. Le filtre du récepteur ne laisse passer que la lumière tournée : celle renvoyée par la canette est bloquée.'];
+  if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} empêche la lumière d'atteindre le réflecteur : détecté, I0.0 = 1.`];
+  if(r.det)return['g',`<b>Détecté.</b> La lumière traverse l'objet deux fois (aller et retour) : il n'en revient que ${pct(r.L)}, sous le seuil de ${pct(r.th)}.`];
+  return['e',`<b>Piège : objet non détecté !</b> Même après deux traversées, il revient ${pct(r.L)} de lumière, au-dessus du seuil de ${pct(r.th)}. Pour les transparents : sensibilité forte, réflex spécial transparents, ou ultrasons.`]}
+ // proximité
+ if(P.bgs){
+  if(r.det)return['g',`<b>Effacement d'arrière-plan : détecté.</b> Le capteur ne regarde pas la QUANTITÉ de lumière mais l'ANGLE sous lequel elle revient (triangulation). ${N} est à ${P.d} cm, plus près que la limite réglée (${P.g} cm) : détecté, même s'il est noir.${P.bg?' Le fond, plus loin, est ignoré.':''}`];
+  if(r.inB&&P.d>P.g)return['w',`<b>Hors zone.</b> L'objet est à ${P.d} cm, au-delà de la limite réglée (${P.g} cm) : il est traité comme du fond et ignoré. Rapprochez la limite ou l'objet.`];
+  if(r.inB&&o.R<.04)return['e','<b>Non détecté.</b> La bouteille transparente ne renvoie presque pas de lumière vers le capteur. Pour les transparents, l\'ultrason est plus sûr.'];
+  return['',`<b>Effacement d'arrière-plan.</b> Seuls les objets plus près que ${P.g} cm sont détectés${P.bg?' : le fond brillant à 54 cm est ignoré':''}. Faites passer un objet.`]}
+ if(!r.inB&&P.bg&&r.det)return['e','<b>Piège : détection sans objet !</b> Le fond brillant à 54 cm renvoie assez de lumière pour faire basculer la sortie. Le capteur croit voir un objet en permanence. Activez l\'<b>effacement d\'arrière-plan</b> ou baissez la sensibilité.'];
+ if(!r.inB)return['','<b>Proximité (diffus).</b> Un seul boîtier, rien en face : c\'est l\'objet lui-même qui renvoie la lumière. Pas d\'objet : rien ne revient, sortie à 0.'];
+ if(r.det&&P.bg&&r.src==='bg')return['w','<b>Sortie active, mais à cause du fond.</b> La lumière traverse l\'objet et le fond brillant la renvoie. Le résultat est faux.'];
+ if(r.det)return['g',`<b>Détecté.</b> ${N} renvoie ${pct(r.L)} de la lumière, au-dessus du seuil de ${pct(r.th)}.${o.sh?' Le métal brillant renvoie très fort quand il est bien en face.':''} La portée dépend de la couleur : faites l'essai avec la pièce noire.`];
+ if(o.R<.1&&o.T<.1)return['e',`<b>Non détecté.</b> La pièce noire absorbe la lumière : il ne revient que ${pct(r.L)}, sous le seuil. Une pièce noire n'est vue que de très près. Rapprochez-la, ou utilisez l'effacement d'arrière-plan.`];
+ if(o.T>.3)return['e','<b>Non détecté.</b> La bouteille laisse passer la lumière au lieu de la renvoyer. La proximité standard ne convient pas aux transparents : préférez l\'ultrason.'];
+ return['w',`<b>Non détecté à ${P.d} cm.</b> Trop peu de lumière revient (${pct(r.L)}). Rapprochez l'objet ou augmentez la sensibilité.`]}
+
+// câblage PNP
+function wirPhoto(){const row=(y,st,lab)=>`<rect x="10" y="${y-18}" width="128" height="36" rx="8" fill="#1b2026" stroke="${st.col}" stroke-width="2"/>
+<text x="20" y="${y-2}" font-size="12" font-weight="700">${st.n}</text><text x="20" y="${y+12}" font-size="10" fill="#9aa6b2">${lab}</text>
+<circle cx="124" cy="${y}" r="6" id="wL${st.m}" fill="#554400"/>
+<path d="M138 ${y} H318" stroke="#555" stroke-width="5" id="wK${st.m}"/><text x="150" y="${y-6}" font-size="11">BK noir → ${st.io}</text>
+<text x="330" y="${y+4}" font-size="13">${st.io}</text><circle cx="400" cy="${y}" r="7" id="wI${st.m}" fill="#333"/>`;
+ return `<svg viewBox="0 0 430 215" role="img" aria-label="Câblage des 3 capteurs PNP vers l'automate">
+<text x="370" y="16" text-anchor="middle" font-size="13" font-weight="700">API · entrées</text>
+<rect x="318" y="24" width="104" height="150" rx="10" fill="none" stroke="#5b6470" stroke-width="2"/>
+${row(50,MODES[0],'récepteur PNP, 3 fils')}${row(100,MODES[1],'1 boîtier PNP, 3 fils')}${row(150,MODES[2],'1 boîtier PNP, 3 fils')}
+<text x="10" y="195" font-size="11" fill="#9aa6b2">Tous : BN marron → +24 V, BU bleu → 0 V.</text>
+<text x="10" y="210" font-size="11" fill="#9aa6b2">L'émetteur du barrage n'a que 2 fils (BN, BU) : il n'a pas de sortie.</text>
+</svg>`}
+$('wirP').innerHTML=wirPhoto();
+
+/* ======================= ULTRASONS ======================= */
+const DZ=10,RMAX=80,HALF=8*Math.PI/180,FLOOR=-105;
+const TU={
+ carton:{n:'Carton',E:1,h:10},verre:{n:'Bouteille transparente',E:.9,h:22},noir:{n:'Pièce noire',E:1,h:10},brillant:{n:'Tôle brillante',E:1,h:3},
+ liquide:{n:'Cuve d\'eau',E:1,liq:true},mousse:{n:'Liquide + mousse',E:.08,liq:true},incline:{n:'Surface inclinée 45°',E:.04,h:12},laine:{n:'Laine / textile',E:.2,h:10}};
+const U={obj:'carton',d:50,sp:40,auto:false,res:null,ph:0};
+const vU=makeView($('cvU'),{t:[4,-42,0],dist:255,rotY:.7,rotX:.22});
+{const s=vU.scene;
+ s.add(at(boxM(90,2,70,M(0x1c2025,{roughness:1})),0,FLOOR-1));
+ // potence
+ s.add(at(cylY(1.6,1.6,FLOOR*-1+22,M(0x5b6470,{metalness:.6})),-34,(FLOOR+22)/2-1));
+ s.add(at(boxM(36,2.4,2.4,M(0x5b6470,{metalness:.6})),-16,20));
+ s.add(at(boxM(6,6,.8,M(0x7d8792,{metalness:.6})),0,16,2.8));
+}
+// capteur M30 (lentille à y = 0, vers le bas)
+const sU=new THREE.Group();
+sU.add(at(cylY(2.6,2.6,14,Tr(0xb8c0c8,.25,{metalness:.7,roughness:.3})),0,7));
+for(let y=1;y<13;y+=1.2)sU.add(at(cylY(2.75,2.75,.35,Tr(0xb8c0c8,.35,{metalness:.8})),0,y));
+for(const y of[11.5,17.5])sU.add(at(cylY(3.8,3.8,1.6,M(0x9aa4af,{metalness:.8,roughness:.3}),6),0,y));
+const piezo=at(cylY(2.1,2.1,.5,M(0xd8b04a,{metalness:.8,roughness:.3})),0,.6);sU.add(piezo);
+sU.add(at(cylY(2.2,2.2,.3,M(0x2a2a2a,{roughness:.9})),0,.15));
+sU.add(at(boxM(3.2,7,.3,M(0x1f6b3a)),0,6.5));
+sU.add(at(cylY(2.6,2.6,3,M(0x2b3138)),0,15.5));
+const uLyM=M(0x554400);sU.add(at(sph(.6,uLyM),1.4,17.2,1.4));sU.add(at(sph(.6,M(0x2ecc71,{emissive:0x2ecc71,emissiveIntensity:.8})),-1.4,17.2,1.4));
+sU.add(tube([V(0,17,0),V(0,22,0),V(-4,26,0),V(-14,27,0),V(-32,26,0)],.7,M(0x5b6470),20));
+vU.scene.add(sU);
+// cône, zone morte, repères
+const coneM=Tr(0x9b8cff,.13,{side:THREE.DoubleSide,emissive:0x3a2a90,emissiveIntensity:.5});
+const cone=new THREE.Mesh(new THREE.ConeGeometry(Math.tan(HALF),1,40,1,true),coneM);vU.scene.add(cone);
+const dzM=Tr(0xff4d4d,.2,{side:THREE.DoubleSide,emissive:0x701010});
+const dz=at(new THREE.Mesh(new THREE.ConeGeometry(Math.tan(HALF)*DZ,DZ,40,1,true),dzM),0,-DZ/2);vU.scene.add(dz);
+const ringAt=(y,col,op=.9)=>{const t=new THREE.Mesh(new THREE.TorusGeometry(1,.06,6,48),M(col,{emissive:col,emissiveIntensity:.8,transparent:true,opacity:op}));t.rotation.x=Math.PI/2;t.position.y=y;const r=Math.max(1.5,-y*Math.tan(HALF)+1.5);t.scale.set(r,r,1);vU.scene.add(t);return t};
+ringAt(-DZ,0xff6b6b,.7);ringAt(-RMAX,0x9b8cff,.7);
+const spRing=ringAt(-40,0x2ecc71);
+// cibles
+const tgt={};
+const colM=M(0x3a4048,{metalness:.5,roughness:.5});
+const column=cylY(3,3,1,colM);vU.scene.add(column);
+{const add=(k,g)=>{tgt[k]=g;g.visible=false;vU.scene.add(g)};
+ let g=new THREE.Group();g.add(at(boxM(26,10,26,M(0xb98a55,{roughness:.95})),0,-5));add('carton',g);
+ g=new THREE.Group();const gm=Tr(0xbfe6ff,.25,{roughness:.05});g.add(at(cylY(5,5,16,gm),0,-14));g.add(at(cylY(1.8,5,4,gm),0,-4));g.add(at(cylY(1.8,1.8,2,M(0x2b6cd6)),0,-1));add('verre',g);
+ g=new THREE.Group();g.add(at(boxM(26,10,26,M(0x111111,{roughness:1})),0,-5));add('noir',g);
+ g=new THREE.Group();g.add(at(boxM(30,3,30,M(0xe0e4e8,{metalness:1,roughness:.1})),0,-1.5));add('brillant',g);
+ g=new THREE.Group();const pl=at(boxM(30,1.5,30,M(0x8a96a2,{metalness:.6,roughness:.4})),0,0);pl.rotation.z=Math.PI/4;g.add(pl);add('incline',g);
+ g=new THREE.Group();for(let i=0;i<40;i++)g.add(at(sph(3+(i%3),M(0xd9cbb0,{roughness:1})),-10+((i*7)%21),-3-((i*3)%6),-10+((i*11)%21)));add('laine',g);}
+// cuve
+const tank=new THREE.Group();{const wm=Tr(0xcfe0ec,.15,{side:THREE.DoubleSide,metalness:.3}),H=FLOOR*-1-2,yc=(FLOOR-2)/2;
+ tank.add(at(boxM(40,H,.5,wm),0,yc,20),at(boxM(40,H,.5,wm),0,yc,-20),at(boxM(.5,H,40,wm),20,yc),at(boxM(.5,H,40,wm),-20,yc));}
+vU.scene.add(tank);
+const water=boxM(39,1,39,Tr(0x3a8ee6,.45));vU.scene.add(water);
+const waterTop=boxM(39,.2,39,Tr(0xa8d4ff,.5));vU.scene.add(waterTop);
+const foam=new THREE.Group();for(let i=0;i<70;i++)foam.add(at(sph(1.6+(i%3)*.6,M(0xf7f3e8,{roughness:1})),-17+((i*7)%35),-1.5-((i*5)%4),-17+((i*13)%35)));vU.scene.add(foam);
+// ondes
+const waves=[],echoes=[];
+for(let i=0;i<3;i++){const w=new THREE.Mesh(new THREE.TorusGeometry(1,.18,6,48),M(0xb9adff,{emissive:0x9b8cff,emissiveIntensity:1,transparent:true,opacity:.9}));w.rotation.x=Math.PI/2;waves.push(w);vU.scene.add(w);
+ const e=new THREE.Mesh(new THREE.TorusGeometry(1,.18,6,48),M(0x6ee7ff,{emissive:0x3fd0ff,emissiveIntensity:1,transparent:true,opacity:.9}));e.rotation.x=Math.PI/2;echoes.push(e);vU.scene.add(e)}
+const defl=tube([V(0,0,0),V(30,0,0)],.35,M(0xff9f43,{emissive:0xff7a00,emissiveIntensity:.8,transparent:true,opacity:.8}),4);vU.scene.add(defl);
+vU.label('Membrane piézo (émet et reçoit)',V(0,.6,0),null,'v');
+vU.label('Boîtier M30 fileté',V(0,9,0),null);
+vU.label('LED jaune : sortie',V(1.4,18.4,1.4),null,'y');
+vU.label('Zone morte (0-10 cm)',V(0,-6,0),null,'r');
+vU.label('Fin de plage 80 cm',V(0,-RMAX,0),()=>U.d>RMAX-6||U.d<RMAX-14?true:false,'v');
+vU.label('Point de commutation TOR',()=>V(0,-U.sp,0),null,'g');
+vU.label('Cône d\'émission ± 8°',()=>V(Math.min(U.d,100)*.55*Math.tan(HALF)+2,-Math.min(U.d,100)*.55,0),null,'v');
+vU.label('Écho dévié : perdu',V(26,-50,0),()=>U.obj==='incline','r');
+vU.label('Câble 4 fils vers l\'API',V(-20,27,0),null);
+const lbU=vU.label('',()=>V(14,-U.d+3,12),null);
+
+function usCalc(){
+ const t=TU[U.obj],d=U.d,A=t.E*(1-.45*d/100);
+ let st='ok';if(d<DZ)st='zm';else if(d>RMAX)st=A>=.35?'hors':'perdu';else if(A<.35)st='perdu';
+ const ok=st==='ok',tof=2*d/34.3;
+ const mA=ok?4+16*(d-DZ)/(RMAX-DZ):st==='hors'?20.5:21.5;
+ const iw=mA>21?32767:Math.round((mA-4)/16*27648);
+ const out=ok&&d<=U.sp;
+ return{t,d,A,st,ok,tof,mA,iw,out}}
+function usMsg(r){
+ const t=r.t;
+ if(r.st==='zm')return['e',`<b>Zone morte !</b> La cible est à ${r.d} cm, à moins de 10 cm du capteur. Après l'émission, la membrane vibre encore un court instant : elle ne peut pas entendre un écho qui revient trop vite. Aucune mesure fiable : sortie en défaut. Éloignez le capteur de la cible.`];
+ if(r.st==='hors')return['w',`<b>Hors plage.</b> La cible est à ${r.d} cm, au-delà de la fenêtre de mesure de 80 cm : la sortie analogique sature à 20,5 mA.`];
+ if(r.st==='perdu'){
+  if(U.obj==='mousse')return['e','<b>Pas d\'écho !</b> La mousse absorbe les ultrasons comme une éponge. Le capteur ne mesure rien. Pour une cuve avec mousse (bière, lessive, lait), choisir un capteur de <b>pression hydrostatique</b> en fond de cuve ou un radar.'];
+  if(U.obj==='incline')return['e','<b>Pas d\'écho !</b> L\'onde rebondit sur la surface inclinée comme une balle sur un mur penché : elle part sur le côté et ne revient pas au capteur. Le capteur doit être <b>perpendiculaire</b> à la cible (quelques degrés d\'écart au plus).'];
+  if(U.obj==='laine')return['e','<b>Écho trop faible.</b> La laine et les textiles absorbent le son. L\'écho revient trop faible pour être mesuré. Pour ces matières, choisir un capteur photoélectrique.'];
+  return['w','<b>Écho trop faible</b> à cette distance. Rapprochez le capteur.']}
+ const extra={verre:' Le verre transparent est vu comme n\'importe quel objet : l\'ultrason ignore la transparence.',noir:' Le noir ne pose aucun problème : l\'ultrason ignore la couleur.',brillant:' La tôle brillante est mesurée normalement : l\'ultrason ignore la brillance.',liquide:` Niveau d'eau dans la cuve : ${105-r.d-0} cm environ.`,carton:''}[U.obj]||'';
+ return['g',`<b>Écho reçu après ${fmt(r.tof,2)} ms.</b> Distance = vitesse du son × temps ÷ 2 = 343 m/s × ${fmt(r.tof,2)} ms ÷ 2 = ${r.d} cm.${extra} Sortie TOR : ${r.out?'cible plus près que le point de commutation → I0.3 = 1':'cible plus loin que le point de commutation → I0.3 = 0'}.`]}
+function wirUS(){return `<svg viewBox="0 0 430 210" role="img" aria-label="Câblage du capteur à ultrasons vers l'automate">
+<rect x="10" y="40" width="120" height="130" rx="10" fill="#1b2026" stroke="#9b8cff" stroke-width="2"/>
+<text x="70" y="70" text-anchor="middle" font-size="14" font-weight="700">Ultrasons</text>
+<text x="70" y="88" text-anchor="middle" font-size="12" fill="#9aa6b2">PNP + 4-20 mA</text>
+<circle cx="70" cy="120" r="8" id="wUly" fill="#554400"/>
+<text x="70" y="145" text-anchor="middle" font-size="13" font-weight="700" id="wUma">12 mA</text>
+<path d="M130 60 H300" stroke="#8b5a2b" stroke-width="5"/><text x="150" y="54" font-size="12">BN marron +24 V</text>
+<path d="M130 95 H300" stroke="#555" stroke-width="5" id="wUbk"/><text x="150" y="89" font-size="12">BK noir : sortie TOR</text>
+<path d="M130 130 H300" stroke="#ddd" stroke-width="5" id="wUwh"/><text x="150" y="124" font-size="12">WH blanc : 4-20 mA</text>
+<path d="M130 160 H300" stroke="#2b6cd6" stroke-width="5"/><text x="150" y="154" font-size="12">BU bleu 0 V</text>
+<rect x="300" y="30" width="120" height="150" rx="10" fill="#1b2026" stroke="#5b6470" stroke-width="2"/>
+<text x="360" y="22" text-anchor="middle" font-size="13" font-weight="700">API</text>
+<text x="310" y="64" font-size="13">+24 V</text><text x="310" y="99" font-size="13">I0.3 (TOR)</text><text x="310" y="134" font-size="13">IW64 (ana.)</text><text x="310" y="164" font-size="13">0 V (M)</text>
+<circle cx="405" cy="95" r="7" id="wUin" fill="#333"/>
+<text x="360" y="200" text-anchor="middle" font-size="12" id="wUiw" fill="#9aa6b2">IW64 = 0</text>
+</svg>`}
+$('wirU').innerHTML=wirUS();
+
+/* ---------- interface ---------- */
+grp('oP',v=>{P.obj=v;P.hist=[]});
+grp('sP',v=>{P.sens=+v});
+$('xP').oninput=e=>{P.x=+e.target.value;P.run=false;$('runP').classList.remove('act')};
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{P.x=+b.dataset.go;P.run=false;$('runP').classList.remove('act');$('xP').value=P.x});
+$('runP').onclick=e=>{P.run=!P.run;e.target.classList.toggle('act',P.run)};
+$('polP').onclick=e=>{P.pol=!P.pol;e.target.classList.toggle('act',P.pol)};
+$('dP').oninput=e=>{P.d=+e.target.value};
+$('bgP').onclick=e=>{P.bg=!P.bg;e.target.classList.toggle('act',P.bg)};
+$('bgsP').onclick=e=>{P.bgs=!P.bgs;e.target.classList.toggle('act',P.bgs);$('gP').classList.toggle('hide',!P.bgs);$('gPl').classList.toggle('hide',!P.bgs)};
+$('gP').oninput=e=>{P.g=+e.target.value};
+$('lblP').onclick=e=>{vP.showLbl=!vP.showLbl;e.target.classList.toggle('act',vP.showLbl)};
+$('viewP').onclick=()=>vP.reset();
+grp('oU',v=>{U.obj=v});
+$('dU').oninput=e=>{U.d=+e.target.value;U.auto=false;$('autoU').classList.remove('act')};
+$('spU').oninput=e=>{U.sp=+e.target.value};
+$('autoU').onclick=e=>{U.auto=!U.auto;e.target.classList.toggle('act',U.auto);U.ph=Math.asin(clamp((U.d-52)/48,-1,1))};
+$('lblU').onclick=e=>{vU.showLbl=!vU.showLbl;e.target.classList.toggle('act',vU.showLbl)};
+$('viewU').onclick=()=>vU.reset();
+
+/* ---------- courbes ---------- */
+function prepCv(c){const w=c.clientWidth,h=c.clientHeight,dp=Math.min(devicePixelRatio,2);if(c.width!==w*dp||c.height!==h*dp){c.width=w*dp;c.height=h*dp}const g=c.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);return{g,w,h}}
+function drawP(){
+ const{g,w,h}=prepCv($('oscP'));const x0=72,x1=w-10,top=16,lh=(h-top-4)/3,N=160,hs=P.hist,X=i=>x1-(hs.length-1-i)*(x1-x0)/N;
+ g.font='11px Inter,Arial';g.fillStyle='#9aa6b2';g.fillText('Lumière reçue (rouge), seuil (pointillés) et sortie (vert) · 8 s',x0,11);
+ MODES.forEach((st,k)=>{const y0=top+k*lh+4,y1=y0+lh-24,o0=y1+5,o1=y1+16,Y=v=>y1-(y1-y0)*clamp(v,0,1);
+  g.fillStyle=st.col;g.font='700 11px Inter,Arial';g.fillText(st.n,4,y0+12);g.font='11px Inter,Arial';g.fillStyle='#9aa6b2';g.fillText(st.io,4,o1);
+  g.strokeStyle='#22382b';g.lineWidth=1;g.strokeRect(x0,y0,x1-x0,y1-y0);
+  const res=STs[k].res;if(res&&!(st.m==='prox'&&P.bgs)){g.setLineDash([5,4]);g.strokeStyle='#e6c229';g.beginPath();g.moveTo(x0,Y(res.th));g.lineTo(x1,Y(res.th));g.stroke();g.setLineDash([])}
+  g.strokeStyle='#ff5a5f';g.lineWidth=2;g.beginPath();hs.forEach((s,i)=>{i?g.lineTo(X(i),Y(s[k][0])):g.moveTo(X(i),Y(s[k][0]))});g.stroke();
+  g.strokeStyle='#4fd28a';g.lineWidth=2;g.beginPath();hs.forEach((s,i)=>{const y=s[k][1]?o0:o1;i?(g.lineTo(X(i),hs[i-1][k][1]?o0:o1),g.lineTo(X(i),y)):g.moveTo(X(i),y)});g.stroke()})}
+function drawU(r){
+ const{g,w,h}=prepCv($('oscU'));const x0=36,x1=w-10,ym=(h-30)/2+8,amp=(h-60)/2,T=6,X=t=>x0+(x1-x0)*t/T;
+ g.fillStyle='rgba(255,77,77,.15)';g.fillRect(X(0),12,X(2*DZ/34.3)-X(0),h-42);
+ g.fillStyle='rgba(155,140,255,.08)';g.fillRect(X(2*DZ/34.3),12,X(2*RMAX/34.3)-X(2*DZ/34.3),h-42);
+ g.strokeStyle='#22382b';g.lineWidth=1;g.beginPath();g.moveTo(x0,ym);g.lineTo(x1,ym);g.stroke();
+ g.fillStyle='#9aa6b2';g.font='11px Inter,Arial';g.fillText('Signal de la membrane : émission puis écho',x0,10);
+ for(let t=0;t<=T;t++){g.fillText(t+' ms',X(t)-8,h-6)}
+ g.fillStyle='#ff8a8a';g.fillText('zone morte',X(0)+2,h-22);g.fillStyle='#b9adff';g.fillText('fenêtre de mesure 10-80 cm',X(1.2),h-22);
+ g.setLineDash([5,4]);g.strokeStyle='#e6c229';for(const s of[1,-1]){g.beginPath();g.moveTo(X(2*DZ/34.3),ym-s*amp*.35);g.lineTo(x1,ym-s*amp*.35);g.stroke()}g.setLineDash([]);
+ g.strokeStyle='#2ecc71';g.beginPath();g.moveTo(X(2*U.sp/34.3),14);g.lineTo(X(2*U.sp/34.3),h-34);g.stroke();
+ const te=r.tof,Ae=r.st==='zm'||r.d>RMAX+15?0:r.A;
+ g.strokeStyle='#b9adff';g.lineWidth=1.6;g.beginPath();
+ for(let i=0;i<=900;i++){const t=i/900*T;let s=0;
+  if(t<.3)s=Math.sin(t*2*Math.PI*40)*.95;else if(t<2*DZ/34.3)s=Math.sin(t*2*Math.PI*40)*.95*Math.exp(-(t-.3)*9);
+  const de=t-te;if(de>0&&de<.35)s+=Math.sin(de*2*Math.PI*40)*Ae*Math.sin(de/.35*Math.PI);
+  const x=X(t),y=ym-s*amp;i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();
+ if(Ae>0&&te<T){g.fillStyle='#6ee7ff';g.fillText('écho '+fmt(te,2)+' ms',Math.min(X(te)+4,x1-80),ym-amp*Math.max(Ae,.4)-4)}}
+
+/* ---------- boucle ---------- */
+let last=performance.now(),acc=0;
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ // ----- photo
+ if(P.run){P.x+=dt*14;if(P.x>62)P.x=-62;$('xP').value=Math.round(P.x)}
+ $('xPv').textContent=Math.round(P.x)+' cm';$('dPv').textContent=P.d+' cm';$('gPv').textContent=P.g+' cm';
+ for(const b of belt){b.position.x+=P.run?dt*14:0;if(b.position.x>65)b.position.x-=130}
+ for(const k in objG)objG[k].visible=k===P.obj;
+ objG[P.obj].position.set(P.x,0,objZ());lbObj.el.textContent=OBJ[P.obj].n;
+ let near=STs[0],io=[];
+ for(const st of STs){
+  const r=photoCalc(st);st.res=r;if(Math.abs(P.x-st.sx)<Math.abs(P.x-near.sx))near=st;
+  const bar=st.m==='bar',ref=st.m==='ref',prox=st.m==='prox',sx=st.sx;
+  const out=bar?st.S2:st.S1;out.lyM.emissive.setHex(r.det?0xffcc00:0);out.lyM.color.setHex(r.det?0xffdd33:0x554400);
+  if(ref)st.S1.pol.visible=P.pol;
+  if(prox){st.bgPanel.visible=P.bg;st.gMark.visible=P.bgs;st.gMark.position.z=ZL+P.g}
+  const xe=sx-1.3,xr=bar?sx-1.3:sx+1.3;
+  const endFar=bar?ZF:ref?ZF-1:(P.bg?ZBG:ZL+62),stop=r.inB?r.front:endFar;
+  seg(st.bOut,xe,ZL,stop,.55);
+  seg(st.bTr,xe,r.back,endFar,r.inB&&r.o.T>.04?.55*r.o.T:0);
+  if(!bar&&r.retFrom!==null)seg(st.bRet,xr,ZL,r.retFrom,.1+.5*r.L);else seg(st.bRet,0,0,0,0);
+  st.spot.visible=r.inB||prox&&P.bg;st.spot.position.set(xe,BY,(r.inB?r.front:endFar)-.3);
+  const sOut=Math.abs(stop-ZL);
+  st.phO.forEach(p=>{p.userData.f=(p.userData.f+dt*.9)%1;p.position.set(xe,BY,ZL+p.userData.f*sOut)});
+  const rv=st.bRet.visible;st.phR.forEach(p=>{p.visible=rv;if(!rv)return;p.userData.f=(p.userData.f+dt*.9)%1;const zf=r.retFrom;p.position.set(xr,BY,zf-(zf-ZL)*p.userData.f)});
+  const wrong=r.det!==r.inB,kb=$('k'+st.m);kb.textContent=(r.det?'1':'0')+(r.det?' · détecté':' · rien')+(wrong?' ⚠':'');kb.className=wrong?'e':r.det?'g':'';
+  $('l'+st.m).textContent='lumière reçue '+pct(r.L)+(prox&&P.bgs?'':' · seuil '+pct(r.th));
+  $('wL'+st.m).setAttribute('fill',r.det?'#ffdd33':'#554400');$('wK'+st.m).setAttribute('stroke',r.det?'#ffd23f':'#555');$('wI'+st.m).setAttribute('fill',r.det?'#4fd28a':'#333');
+  io.push(st.io+' = '+(r.det?1:0));st.wrong=wrong}
+ $('stP').textContent=io.join(' · ');$('stP').className='pill '+(STs.some(s=>s.wrong)?'err':STs.some(s=>s.res.det)?'on':'');
+ const[mc,mt0]=photoMsg(near.res,near.m),mt=`<span style="color:${near.col};font-weight:800">${near.n} (${near.io}) · </span>`+mt0;
+ const mp=$('msgP');if(mp.dataset.k!==mt){mp.innerHTML=mt;mp.dataset.k=mt;mp.className='msg '+mc}
+ acc+=dt;if(acc>=.05){acc=0;P.hist.push(STs.map(s=>[s.res.L,s.res.det]));if(P.hist.length>161)P.hist.shift()}
+ drawP();
+ // ----- ultrasons
+ if(U.auto){U.ph+=dt*.4;U.d=Math.round(52+48*Math.sin(U.ph));$('dU').value=U.d}
+ $('dUv').textContent=U.d+' cm';$('spUv').textContent=U.sp+' cm';
+ const u=usCalc();U.res=u;const d=U.d,t=u.t;
+ for(const k in tgt)tgt[k].visible=k===U.obj;
+ const liq=!!t.liq;tank.visible=liq;water.visible=liq;waterTop.visible=U.obj==='liquide';foam.visible=U.obj==='mousse';column.visible=!liq;
+ if(!liq){tgt[U.obj].position.y=-d;const top=U.obj==='incline'?-d-11:-d-(t.h||10),hc=Math.max(.5,top-FLOOR);column.scale.y=hc;column.position.y=FLOOR+hc/2}
+ else{const wt=U.obj==='mousse'?-d-5:-d,hw=Math.max(.5,wt-FLOOR);water.scale.y=hw;water.position.y=FLOOR+hw/2;waterTop.position.y=wt;foam.position.y=-d}
+ const L=Math.min(d,105);cone.scale.set(L,L,L);cone.position.y=-L/2;
+ const r2=-U.sp*Math.tan(HALF);spRing.position.y=-U.sp;const sr=Math.max(1.5,U.sp*Math.tan(HALF)+1.5);spRing.scale.set(sr,sr,1);
+ // ondes : vitesse visuelle 60 cm/s
+ const vs=60,per=Math.max(2*L/vs,1)+.6;U.wt=((U.wt||0)+dt);
+ waves.forEach((w,i)=>{const p=(U.wt+i*per/3)%per,y=-p*vs;w.visible=p*vs<L;w.position.y=y;const rr=Math.max(.8,-y*Math.tan(HALF)+1);w.scale.set(rr,rr,1)});
+ const echoOK=u.st!=='zm'&&u.A>.02&&d<=100&&U.obj!=='incline';
+ echoes.forEach((e,i)=>{const p=(U.wt+i*per/3)%per-L/vs,yy=-L+p*vs;e.visible=echoOK&&p>0&&yy<0;e.position.y=yy;const rr=Math.max(.8,-yy*Math.tan(HALF)+1);e.scale.set(rr,rr,1);e.material.opacity=clamp(u.A*1.1,.15,.95)});
+ defl.visible=U.obj==='incline';defl.position.set(0,-d-1,0);
+ uLyM.color.setHex(u.out?0xffdd33:0x554400);uLyM.emissive.setHex(u.out?0xffcc00:0);
+ lbU.el.textContent=t.n;
+ $('kU1').textContent=u.ok?d+' cm':u.st==='zm'?'zone morte':u.st==='hors'?'> 80 cm':'pas d\'écho';$('kU1').className=u.ok?'g':'e';
+ $('kU2').textContent=u.st==='zm'||u.st==='perdu'?'–':fmt(u.tof,2)+' ms';
+ $('kU3').textContent=u.out?'1':'0';$('kU3').className=u.out?'g':'';
+ $('kU4').textContent=fmt(u.mA,1)+' mA';$('kU4').className=u.mA>21?'e':'';
+ $('stU').textContent=u.mA>21?'Défaut mesure':'I0.3 = '+(u.out?1:0);$('stU').className='pill '+(u.mA>21?'err':u.out?'on':'');
+ const[uc,ut]=usMsg(u);const mu=$('msgU');if(mu.dataset.k!==ut){mu.innerHTML=ut;mu.dataset.k=ut;mu.className='msg '+uc}
+ $('wUly').setAttribute('fill',u.out?'#ffdd33':'#554400');$('wUbk').setAttribute('stroke',u.out?'#ffd23f':'#555');$('wUin').setAttribute('fill',u.out?'#4fd28a':'#333');
+ $('wUma').textContent=fmt(u.mA,1)+' mA';$('wUwh').setAttribute('stroke',u.mA>21?'#ff6b6b':'#ddd');
+ $('wUiw').textContent='IW64 = '+u.iw+(u.mA>21?' (défaut)':'');
+ drawU(u);
+ vP.render();vU.render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- QCM ---------- */
+const QZ=[
+ ['Sur un convoyeur, il faut détecter des bouteilles en verre transparent vides. Quel capteur choisir ?',['Un photoélectrique de proximité standard','Un capteur à ultrasons','Un capteur inductif'],1,'L\'ultrason ignore la transparence : il entend l\'écho du verre comme celui d\'un carton. Un photoélectrique standard laisse passer la lumière à travers la bouteille, et l\'inductif ne voit que les métaux.'],
+ ['On veut connaître en continu le niveau d\'eau d\'une cuve ouverte de 2 m de haut, et l\'afficher sur l\'IHM.',['Un photoélectrique barrage','Un capteur capacitif à sortie TOR','Un capteur à ultrasons à sortie 4-20 mA'],2,'Il faut une MESURE (une valeur), pas juste « présent / absent » : sortie analogique 4-20 mA. L\'ultrason placé au-dessus mesure la distance jusqu\'à la surface, sans contact avec l\'eau.'],
+ ['Il faut détecter le passage de chariots dans une allée de 8 m de large, dans un atelier poussiéreux.',['Proximité','Réflex','Barrage'],2,'Seul le barrage atteint facilement 8 m et plus : la lumière ne fait qu\'un aller, et il garde une grande réserve quand les lentilles se salissent. Le réflex fait un aller-retour (portée moitié moindre), la proximité ne porte qu\'à quelques dizaines de cm.'],
+ ['On détecte des canettes en aluminium brillant avec un capteur réflex. Elles passent parfois sans être vues. Que faut-il ?',['Une sensibilité plus forte','Un réflecteur plus grand','Un réflex polarisé'],2,'Le métal brillant renvoie la lumière comme le réflecteur : le capteur croit voir son réflecteur. Le filtre polarisant ne laisse passer que la lumière « tournée » par le catadioptre. Essayez-le dans la simulation.'],
+ ['Pièces noires ET blanches, capteur d\'un seul côté, et une tôle brillante derrière le convoyeur. Quel capteur ?',['Un photoélectrique de proximité standard','Un photoélectrique de proximité à effacement d\'arrière-plan','Un photoélectrique barrage'],1,'L\'effacement d\'arrière-plan mesure l\'ANGLE de la lumière renvoyée et non sa quantité : il voit le noir comme le blanc à la même distance et ignore le fond. Le barrage est impossible avec un seul côté accessible.'],
+ ['Niveau d\'une cuve de bière avec beaucoup de mousse en surface. Quel capteur ?',['Un capteur à ultrasons au-dessus de la cuve','Un capteur de pression hydrostatique en fond de cuve','Un photoélectrique de proximité'],1,'La mousse absorbe les ultrasons (pas d\'écho) et trouble l\'optique. La pression au fond de la cuve dépend de la hauteur de liquide, mousse ou pas. Testez « Liquide + mousse » dans la simulation.'],
+ ['Cartons sur convoyeur. On ne peut RIEN installer de l\'autre côté (ni récepteur, ni réflecteur). Quel montage ?',['Barrage','Réflex','Proximité (diffus)'],2,'La proximité n\'a besoin de rien en face : c\'est le carton qui renvoie la lumière. Le barrage demande un récepteur en face, le réflex un réflecteur en face.'],
+ ['Il faut détecter le passage d\'un fil de 1 mm de diamètre. Quel capteur ?',['Un capteur à ultrasons','Un photoélectrique à faisceau laser','Un capteur capacitif'],1,'Le faisceau laser est très fin et très précis : un objet de 1 mm suffit à le couper. Le cône d\'un ultrason est beaucoup trop large pour un si petit objet.'],
+ ['Niveau de granulés plastiques de toutes les couleurs dans une trémie de 1,5 m, avec de la poussière.',['Un photoélectrique de proximité','Un capteur inductif','Un capteur à ultrasons'],2,'Couleurs variées et poussière : l\'ultrason n\'est sensible ni à l\'une ni à l\'autre et mesure jusqu\'à plusieurs mètres. La proximité optique dépend de la couleur, l\'inductif ne voit pas le plastique.'],
+ ['Un capteur à ultrasons (zone morte 10 cm) est monté à 5 cm de la cible. Il ne mesure rien. Que faire ?',['Le rapprocher encore de la cible','L\'éloigner à plus de 10 cm de la cible','Augmenter le point de commutation'],1,'Dans la zone morte, la membrane vibre encore après l\'émission et n\'entend pas l\'écho. Il faut que la cible soit au-delà de la zone morte. Essayez à 5 cm dans la simulation.'],
+ ['Un capteur à ultrasons vise une goulotte inclinée à 45°. Aucun écho ne revient. Que faire ?',['Passer en sortie NPN','Monter le capteur perpendiculaire à la surface','Augmenter la tension d\'alimentation'],1,'L\'onde rebondit comme une balle : sur une surface penchée, elle part sur le côté. Le capteur doit viser la cible bien en face (quelques degrés d\'écart au plus).'],
+ ['Il faut détecter des plaques de mousse acoustique blanche (qui absorbe le son) sur un convoyeur.',['Un capteur à ultrasons','Un photoélectrique de proximité','Un capteur inductif'],1,'La mousse acoustique « avale » l\'ultrason : pas d\'écho. Elle est blanche, donc elle renvoie très bien la lumière : la proximité optique la voit sans difficulté.'],
+ ['Ultrason réglé : 4 mA à 10 cm et 20 mA à 80 cm. L\'API lit 12 mA. À quelle distance est la cible ?',['45 cm','40 cm','60 cm'],0,'12 mA est au milieu entre 4 et 20 mA, donc au milieu de la plage 10-80 cm : 10 + 70 ÷ 2 = 45 cm. Vérifiez en réglant 45 cm dans la simulation.'],
+ ['Quel montage a la portée la plus courte, et une portée qui change selon la couleur de l\'objet (le noir est vu de moins loin que le blanc) ?',['Barrage','Proximité','Réflex'],1,'En proximité, c\'est l\'objet lui-même qui renvoie la lumière : un objet noir en renvoie très peu. Faites passer la pièce noire devant le poste Proximité. En barrage et en réflex, l\'objet coupe simplement le faisceau, sa couleur ne compte pas.'],
+ ['Cartons sur un convoyeur de 3 m de large. On peut fixer un petit réflecteur en face, mais on ne veut tirer un câble que d\'un seul côté.',['Réflex','Barrage','Proximité'],0,'Le réflex a l\'émetteur et le récepteur dans le même boîtier : un seul câble. En face, le réflecteur est passif, sans fil. Le barrage demande un câble des deux côtés, la proximité ne porte pas à 3 m.']];
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
+const found=new Set();$('score').textContent=`Trouvées : 0 / ${QZ.length}`;
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,ex=$('ex'+i);
+ if(+b.dataset.a!==QZ[i][2]){if(!found.has(i)){b.classList.add('ko');ex.className='ex ko';ex.textContent='Faux. Essayez une autre réponse.'}return}
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ko'));b.classList.add('ok');ex.className='ex';ex.innerHTML='<b style="color:#4fd28a">Juste.</b> '+QZ[i][3];found.add(i);$('score').textContent=`Trouvées : ${found.size} / ${QZ.length}`};
+}
+</script>
+</body></html>
