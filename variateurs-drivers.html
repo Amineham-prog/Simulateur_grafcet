@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Variateurs et drivers : piloter un moteur</title>
+<meta name="claude:search" content="Simulation de quatre préactionneurs de moteurs : variateur de fréquence avec signaux MLI et sinusoïdes triphasées, pont H pour moteur à courant continu avec rapport cyclique et sens, driver de moteur pas à pas avec STEP, DIR et micro-pas, servo-variateur en boucle fermée avec codeur. QCM de 7 questions : quel préactionneur pour quel moteur.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique clair, débutants, projeté sur un PC
+   IDEA: le préactionneur est un traducteur : petit ordre de l'automate → puissance pour le moteur
+   PICTURE: schéma animé de chaque préactionneur à gauche, oscilloscope des signaux à droite
+   COLOUR and TYPE: fond blanc, bleu ordres automate, rouge puissance, orange préactionneur, vert état ; Inter
+   LAYOUT: onglets, 2 colonnes sur écran de bureau (schéma | signaux + mesures), réglages dessous, QCM en bas */
+:root{color-scheme:light;--ink:#1c2126;--mut:#5a6570;--line:#d8dde2;--card:#f6f8fa;--cmd:#2a64a8;--pow:#c0392b;--pre:#d4880f;--ok:#1f8a4c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.top{background:#16191c;color:#fff;padding:12px max(2vw,14px);display:flex;align-items:baseline;gap:18px;flex-wrap:wrap;border-bottom:6px solid #f2b705}
+.top a{color:#f2b705;font-weight:700;text-decoration:none}.top h1{margin:0;font-size:clamp(22px,2.4vw,30px);font-weight:800}.top p{margin:0;color:#c9d0d6;font-size:15px}
+.wrap{max-width:1800px;margin:0 auto;padding:14px max(2vw,14px) 40px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button{color:var(--ink);font:inherit;font-weight:700;border:2px solid var(--line);background:#fff;border-radius:22px;padding:8px 16px;cursor:pointer;min-height:44px}
+.tabs button[aria-selected=true]{background:#16191c;color:#fff;border-color:#f2b705}
+.tabs button.q{border-style:dashed}
+button:focus-visible,input:focus-visible{outline:3px solid #4d94e6;outline-offset:2px}
+.cols{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pan{border:2px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:12px}
+.pan h2{margin:0;font-size:22px;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center}
+.lead{margin:0;color:var(--mut)}
+.pill{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;background:#e8ecef;color:#44505c;white-space:nowrap}
+.pill.on{background:var(--ok);color:#fff}.pill.err{background:#c0392b;color:#fff}
+.fig{position:relative;height:430px;background:#fbfcfd;border:1px solid var(--line);border-radius:10px}
+.fig canvas,.osc canvas{position:absolute;inset:0;width:100%;height:100%}
+.osc{position:relative;height:330px;background:#f8faf9;border:1px solid var(--line);border-radius:10px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.lab{font-weight:700;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button,.btn{color:var(--ink);font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer;padding:6px 12px}
+.chips button.act{background:#16191c;color:#fff;border-color:#16191c}
+.btn.go{background:var(--ok);border-color:var(--ok);color:#fff}.btn.stop{background:#c0392b;border-color:#c0392b;color:#fff}.btn.warn{background:#fff3e0;border-color:var(--pre);color:#8a5200}
+input[type=range]{width:100%;height:30px}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv b{display:block;font-size:21px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.kv b.e{color:#c0392b}.kv b.g{color:var(--ok)}
+.msg{padding:10px 14px;border-radius:10px;background:#f6f8fa;border:1px solid var(--line);border-left:5px solid var(--cmd);min-height:70px}
+.msg.g{border-left-color:var(--ok)}.msg.w{border-left-color:var(--pre)}.msg.e{border-left-color:#c0392b;background:#fdf1f0}
+.small{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+h3{font-size:24px;margin:30px 0 6px}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q p{margin:0 0 6px;font-weight:700}
+.q button{color:var(--ink);display:block;width:100%;text-align:left;margin-top:6px;font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;cursor:pointer;padding:6px 12px}
+.q button.ok{background:#e6f6ec;border-color:var(--ok);color:#145c33}.q button.ko{background:#fdeceb;border-color:#c0392b;color:#8c2016}
+.q .ex{font-size:14px;color:var(--mut);margin-top:6px}.q .ex.ko{color:#c0392b;font-weight:700}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}th{background:var(--card)}
+.scroll{overflow-x:auto}
+</style></head><body>
+<header class="top"><a href="./">← Retour aux simulations</a><h1>Variateurs et drivers : piloter un moteur</h1><p>Entre l'automate et le moteur, un « traducteur » : il reçoit de petits ordres et fournit la puissance.</p></header>
+<div class="wrap">
+<nav class="tabs" role="tablist" id="tabs">
+ <button role="tab" data-t="vf" aria-selected="true">Variateur de fréquence</button>
+ <button role="tab" data-t="ph" aria-selected="false">Pont H (moteur CC)</button>
+ <button role="tab" data-t="pp" aria-selected="false">Driver pas à pas</button>
+ <button role="tab" data-t="sv" aria-selected="false">Servo-variateur</button>
+ <button role="tab" class="q" data-t="quiz" aria-selected="false">QCM : quel driver pour quel moteur ?</button>
+</nav>
+
+<div class="cols" id="sim">
+ <section class="pan">
+  <h2><span id="tTitle"></span><span class="pill" id="state">Arrêt</span></h2>
+  <p class="lead" id="tLead"></p>
+  <div class="fig"><canvas id="cv"></canvas></div>
+  <div class="ctl" id="ctl"></div>
+ </section>
+ <section class="pan">
+  <h2><span>Les signaux</span><span class="small" id="tb"></span></h2>
+  <div class="osc"><canvas id="osc"></canvas></div>
+  <div class="kv" id="kv"></div>
+  <div class="msg" id="msg"></div>
+ </section>
+</div>
+
+<section id="quizBox" class="hide">
+ <h3>QCM : quel driver pour quel moteur ?</h3>
+ <p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <b id="score">Trouvées : 0 / 7</b></p>
+ <div class="quiz" id="quiz"></div>
+ <h3>Aide-mémoire</h3>
+ <div class="scroll"><table>
+  <tr><th>Moteur</th><th>Préactionneur</th><th>Ce que l'automate envoie</th><th>Ce qu'il fournit au moteur</th></tr>
+  <tr><td>Asynchrone, vitesse réglable</td><td>Variateur de fréquence</td><td>Marche, sens (TOR) + consigne 0-10 V ou bus</td><td>Triphasé à fréquence et tension variables (MLI)</td></tr>
+  <tr><td>Asynchrone, vitesse fixe</td><td>Contacteur + relais thermique</td><td>1 sortie TOR → bobine</td><td>Le réseau tel quel (tout ou rien)</td></tr>
+  <tr><td>Courant continu</td><td>Pont H (variateur CC)</td><td>Sens + rapport cyclique (MLI)</td><td>Tension continue moyenne réglable, polarité inversable</td></tr>
+  <tr><td>Pas à pas</td><td>Driver pas à pas</td><td>Impulsions STEP + DIR + ENABLE</td><td>Courants dans les 2 phases, un pas par impulsion</td></tr>
+  <tr><td>Servomoteur</td><td>Servo-variateur</td><td>Consigne de position ou de vitesse</td><td>Puissance régulée à partir du codeur (boucle fermée)</td></tr>
+ </table></div>
+</section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,d=0)=>(Math.round(v*10**d)/10**d).toFixed(d).replace('.',',');
+const TAU=Math.PI*2;
+const C={ink:'#1c2126',mut:'#5a6570',line:'#c9d0d6',cmd:'#2a64a8',pow:'#c0392b',pre:'#d4880f',ok:'#1f8a4c',bg:'#fbfcfd',grid:'#e3e8e5'};
+
+/* ---------- canvas ---------- */
+function prep(cv){const r=cv.getBoundingClientRect(),d=Math.min(devicePixelRatio||1,2);if(cv.width!==Math.round(r.width*d)||cv.height!==Math.round(r.height*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d)}const g=cv.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,r.width,r.height);return[g,r.width,r.height]}
+function box(g,x,y,w,h,t,sub,col=C.ink,fill='#fff'){g.fillStyle=fill;g.strokeStyle=col;g.lineWidth=2.5;rr(g,x,y,w,h,10);g.fill();g.stroke();g.fillStyle=col;g.textAlign='center';g.font='800 15px Inter,Arial';g.fillText(t,x+w/2,y+(sub?h/2-2:h/2+5));if(sub){g.font='600 12px Inter,Arial';g.fillStyle=C.mut;sub.split('\n').forEach((s,i)=>g.fillText(s,x+w/2,y+h/2+15+i*14))}}
+function rr(g,x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
+function arrow(g,x1,y1,x2,y2,col,lbl,lw=3){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=lw;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();const a=Math.atan2(y2-y1,x2-x1);g.beginPath();g.moveTo(x2,y2);g.lineTo(x2-12*Math.cos(a-.4),y2-12*Math.sin(a-.4));g.lineTo(x2-12*Math.cos(a+.4),y2-12*Math.sin(a+.4));g.fill();if(lbl){g.font='700 12px Inter,Arial';g.textAlign='center';g.fillText(lbl,(x1+x2)/2,(y1+y2)/2-8)}}
+function txt(g,s,x,y,col=C.ink,size=13,w=700,al='center'){g.fillStyle=col;g.font=`${w} ${size}px Inter,Arial`;g.textAlign=al;g.fillText(s,x,y)}
+function motor(g,cx,cy,r,ang,label,col=C.cmd){g.fillStyle='#eef4fb';g.strokeStyle=col;g.lineWidth=3;g.beginPath();g.arc(cx,cy,r,0,TAU);g.fill();g.stroke();g.strokeStyle='#f2b705';g.lineWidth=5;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+r*.8*Math.cos(ang),cy+r*.8*Math.sin(ang));g.stroke();g.fillStyle=C.ink;g.beginPath();g.arc(cx,cy,5,0,TAU);g.fill();if(label)txt(g,label,cx,cy+r+18,col,14,800)}
+// oscilloscope
+function scope(rows,T,unit){const[g,W,H]=prep($('osc'));const x0=78,pw=W-x0-12;g.strokeStyle=C.grid;g.lineWidth=1;for(let i=0;i<=10;i++){const x=x0+pw*i/10;g.beginPath();g.moveTo(x,6);g.lineTo(x,H-6);g.stroke()}
+ const rh=(H-12)/rows.length;rows.forEach((r,ri)=>{const y0=6+rh*ri,ym=y0+rh/2,amp=rh*.36;g.strokeStyle='#cfd6d2';g.beginPath();g.moveTo(x0,ym);g.lineTo(x0+pw,ym);g.stroke();
+  txt(g,r.n,8,ym+5,r.c,13,800,'left');if(r.sub)txt(g,r.sub,8,ym+20,C.mut,11,600,'left');
+  (r.tr||[r]).forEach(tr=>{g.strokeStyle=tr.c;g.lineWidth=tr.w||2;g.setLineDash(tr.dash||[]);g.beginPath();for(let px=0;px<=pw;px++){const t=-T+T*px/pw,v=tr.f(t,px);const y=ym-v*amp;if(px===0)g.moveTo(x0,y);else g.lineTo(x0+px,y)}g.stroke();g.setLineDash([])})});
+ const d=T/10;$('tb').textContent='Base de temps : '+(d>=1?fmt(d,1)+' s':d>=1e-3?fmt(d*1e3,d>=.01?0:1)+' ms':fmt(d*1e6,0)+' µs')+' par carreau'+(unit?' · '+unit:'')}
+
+/* ---------- onglets ---------- */
+let cur='vf';const T={};
+function kv(list){$('kv').innerHTML=list.map(([id,l])=>`<div><b id="${id}">–</b><span>${l}</span></div>`).join('')}
+function setK(id,v,cls=''){const e=$(id);if(e){e.textContent=v;e.className=cls}}
+let mk='';function msg(cls,html){if(mk===html)return;mk=html;const m=$('msg');m.innerHTML=html;m.className='msg '+cls}
+function chips(id,items,val,cb){const el=$(id);el.innerHTML=items.map(([v,l])=>`<button data-v="${v}" class="${String(v)===String(val)?'act':''}">${l}</button>`).join('');el.onclick=e=>{const b=e.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(b.dataset.v)}}
+function state(t,cls=''){const s=$('state');s.textContent=t;s.className='pill '+cls}
+
+/* ===== 1. VARIATEUR DE FRÉQUENCE ===== */
+const VF={run:false,dir:1,fset:25,ramp:3,f:0,th:0,rot:0,show:'u'};
+T.vf={title:'Variateur de fréquence',lead:'Il transforme le réseau 50 Hz fixe en un triphasé dont la fréquence (donc la vitesse) est réglable. Moteur asynchrone 4 pôles du convoyeur : 1 500 tr/min à 50 Hz.',
+ init(){$('ctl').innerHTML=`<div><span class="lab">Ordres de l'automate (TOR)</span><div class="chips"><button class="btn go" id="vOn">Marche (DI1)</button><button class="btn stop" id="vOff">Arrêt</button><button class="btn" id="vDir">Sens : avant ⇄ (DI2)</button></div></div>
+  <div><label class="lab" for="vF">Consigne de vitesse (AI1) : <span id="vFv"></span></label><input type="range" id="vF" min="0" max="50" step="1" value="${VF.fset}"><span class="small">0-10 V → 0-50 Hz</span></div>
+  <div><span class="lab">Rampe (temps de 0 à 50 Hz)</span><div class="chips" id="vR"></div></div>`;
+  $('vOn').onclick=()=>VF.run=true;$('vOff').onclick=()=>VF.run=false;
+  $('vDir').onclick=e=>{VF.dir*=-1;e.target.textContent='Sens : '+(VF.dir>0?'avant':'arrière')+' ⇄ (DI2)'};
+  $('vF').oninput=e=>VF.fset=+e.target.value;
+  chips('vR',[[1,'1 s'],[3,'3 s'],[8,'8 s']],VF.ramp,v=>VF.ramp=+v);
+  kv([['k1','consigne AI1'],['k2','fréquence de sortie'],['k3','tension moteur'],['k4','vitesse moteur'],['k5','courant moteur'],['k6','bus continu']])},
+ step(dt){const tgt=VF.run?VF.fset*VF.dir:0,rate=50/VF.ramp;VF.acc=Math.abs(tgt-VF.f)>.05;VF.f+=clamp(tgt-VF.f,-rate*dt,rate*dt);VF.th+=TAU*VF.f*dt;const n=VF.f*30*(Math.abs(VF.f)>.3?.96:0);VF.n=n;VF.rot+=TAU*n/60*dt*.12},
+ draw(){const[g,W,H]=prep($('cv'));const f=VF.f,af=Math.abs(f),on=af>.05;
+  const y=150,bw=(W-80)/5;
+  box(g,10,y-40,bw*.9,80,'RÉSEAU','3 ~ 400 V\n50 Hz fixe');
+  arrow(g,10+bw*.9,y,10+bw*1.05,y,C.pow);
+  g.strokeStyle=C.pre;g.lineWidth=3;g.setLineDash([6,5]);rr(g,10+bw*1.05,y-80,bw*3-10,190,14);g.stroke();g.setLineDash([]);
+  txt(g,'VARIATEUR DE FRÉQUENCE',10+bw*1.05+(bw*3-10)/2,y-90,C.pre,15,800);
+  box(g,10+bw*1.15,y-40,bw*.8,80,'Redresseur','~ → =\n(diodes)');
+  arrow(g,10+bw*1.95,y,10+bw*2.1,y,C.pow);
+  box(g,10+bw*2.1,y-40,bw*.8,80,'Bus continu','565 V =\n(condensateurs)');
+  arrow(g,10+bw*2.9,y,10+bw*3.05,y,C.pow);
+  // onduleur avec 6 IGBT
+  const ox=10+bw*3.05,ow=bw*.9;g.fillStyle='#fff';g.strokeStyle=C.ink;g.lineWidth=2.5;rr(g,ox,y-70,ow,140,10);g.fill();g.stroke();txt(g,'Onduleur',ox+ow/2,y-52,C.ink,15,800);
+  for(let i=0;i<3;i++){const ph=VF.th+i*TAU/3*(VF.dir>0?-1:1),hi=Math.sin(ph)>0;for(let k=0;k<2;k++){const sx=ox+ow*(i+.5)/3-9,sy=y-30+k*48,onx=on&&(k===0?hi:!hi);g.fillStyle=onx?C.ok:'#e3e7eb';rr(g,sx,sy,18,30,4);g.fill()}}
+  txt(g,'6 transistors (IGBT)',ox+ow/2,y+60,C.mut,11,600);
+  arrow(g,ox+ow,y,ox+ow+bw*.25,y,on?C.pow:C.line,af>0?fmt(af,1)+' Hz':'');
+  motor(g,W-62,y,48,VF.rot,'M 3~');
+  // automate
+  box(g,W*.5-170,330,340,70,'AUTOMATE','DI1 Marche · DI2 Sens · AI1 consigne '+fmt(VF.fset/5,1)+' V','#2a64a8','#eef4fb');
+  arrow(g,W*.5,330,W*.5,y+112,C.cmd,'ordres + consigne');
+  // jauge vitesse
+  txt(g,'n = 60 × f / p',W-62,y+92,C.ink,13,700);txt(g,fmt(Math.abs(VF.n),0)+' tr/min',W-62,y+112,C.ink,15,800)},
+ scopeDraw(){const f=Math.abs(VF.f),T=f>1?2/f:.04,m=f/50,on=f>.05,sg=VF.dir;const ph=t=>VF.th+TAU*VF.f*t;
+  const car=t=>{const fc=(f>1?f:25)*15,x=((t*fc)%1+1)%1;return 4*Math.abs(x-.5)-1};
+  scope([
+   {n:'Commande',sub:'onduleur',c:C.pre,tr:[{c:'#9aa6b2',w:1,f:t=>car(t)},{c:C.cmd,w:2,f:t=>on?m*Math.sin(ph(t)):0}]},
+   {n:'Sortie U',sub:'MLI',c:C.pow,tr:[{c:C.pow,w:1.5,f:t=>on?(m*Math.sin(ph(t))>car(t)?.9:-.9):0},{c:C.ink,w:2.5,dash:[6,4],f:t=>on?.9*m*Math.sin(ph(t)):0}]},
+   {n:'U, V, W',sub:'moyennes',c:C.ok,tr:[0,1,2].map(i=>({c:['#c0392b','#1f8a4c','#2a64a8'][i],w:2,f:t=>on?m*Math.sin(ph(t)-sg*i*TAU/3):0}))}
+  ],T,'porteuse ralentie pour être visible (réelle : 4 à 16 kHz)')},
+ info(){const f=Math.abs(VF.f),U=400*Math.min(f,50)/50,I=f<.05?0:1.9*(.55+.45*f/50)+(VF.acc?1:0);
+  setK('k1',fmt(VF.fset/5,1)+' V');setK('k2',fmt(f,1)+' Hz');setK('k3',fmt(U,0)+' V');setK('k4',fmt(Math.abs(VF.n),0)+' tr/min');setK('k5',fmt(I,1)+' A',VF.acc&&f>.05?'e':'');setK('k6','565 V');
+  state(f<.05?'Arrêt':(VF.acc?'Rampe ':'')+fmt(f,1)+' Hz '+(VF.dir>0?'avant':'arrière'),f<.05?'':'on');
+  if(!VF.run&&f<.05)msg('','<b>Moteur à l\'arrêt.</b> Cliquez sur Marche : le variateur monte la fréquence doucement (la rampe) au lieu d\'envoyer d\'un coup le 50 Hz du réseau.');
+  else if(VF.acc)msg('w',`<b>Rampe en cours :</b> la fréquence monte de ${fmt(50/VF.ramp,0)} Hz par seconde. Le courant reste modéré (≈ 1,5 In), alors qu'un démarrage direct par contacteur tire 5 à 8 fois In d'un coup.`);
+  else msg('g',`<b>Lecture des signaux :</b> l'onduleur compare la consigne sinusoïdale (bleu) à un triangle rapide (gris). Le moteur reçoit des créneaux de 565 V plus ou moins larges (rouge) : c'est la MLI. Le moteur « lisse » ces créneaux et voit une sinusoïde de ${fmt(Math.abs(VF.f),1)} Hz (pointillés). Plus la fréquence baisse, plus la tension baisse aussi (U/f constant).`)}};
+
+/* ===== 2. PONT H ===== */
+const PH={mode:'av',alpha:.6,n:0,t:0,shoot:false,shootT:0};
+T.ph={title:'Pont H pour moteur à courant continu',lead:'Quatre transistors en forme de H. En choisissant lesquels conduisent, on choisit le sens ; en les ouvrant et fermant très vite (MLI), on règle la tension moyenne, donc la vitesse. Moteur 24 V = 3 000 tr/min.',
+ init(){$('ctl').innerHTML=`<div><span class="lab">Mode (ordres de l'automate)</span><div class="chips" id="hM"></div></div>
+  <div><label class="lab" for="hA">Rapport cyclique α : <span id="hAv"></span></label><input type="range" id="hA" min="0" max="100" step="5" value="${PH.alpha*100}"><span class="small">part du temps où le transistor du haut conduit</span></div>
+  <div><span class="lab">Erreur à ne jamais faire</span><button class="btn warn" id="hS">Fermer T1 et T2 ensemble</button></div>`;
+  chips('hM',[['av','Avant'],['ar','Arrière'],['fr','Freinage'],['st','Arrêt (roue libre)']],PH.mode,v=>PH.mode=v);
+  $('hA').oninput=e=>PH.alpha=e.target.value/100;$('hS').onclick=()=>{PH.shoot=true;PH.shootT=2.5};
+  kv([['k1','rapport cyclique α'],['k2','tension moyenne'],['k3','vitesse'],['k4','sens'],['k5','transistors fermés'],['k6','fréquence MLI']])},
+ sw(){const pwmOn=((PH.t*1.5)%1)<PH.alpha;switch(PH.mode){case'av':return{T1:pwmOn,T2:false,T3:false,T4:true};case'ar':return{T1:false,T2:true,T3:pwmOn,T4:false};case'fr':return{T1:false,T2:true,T3:false,T4:true};default:return{T1:false,T2:false,T3:false,T4:false}}},
+ umoy(){return PH.mode==='av'?24*PH.alpha:PH.mode==='ar'?-24*PH.alpha:0},
+ step(dt){PH.t+=dt;if(PH.shootT>0){PH.shootT-=dt;if(PH.shootT<=0)PH.shoot=false}
+  const tgt=this.umoy()/24*3000,k=PH.mode==='fr'?6:PH.mode==='st'?.4:2.5;PH.n+=(tgt-PH.n)*Math.min(1,k*dt);PH.ang=(PH.ang||0)+TAU*PH.n/60*dt*.1},
+ draw(){const[g,W,H]=prep($('cv'));const s=this.sw(),L=W*.25,R=W*.75,top=50,bot=H-60,mid=(top+bot)/2;
+  // rails
+  g.lineWidth=4;g.strokeStyle=C.pow;g.beginPath();g.moveTo(40,top);g.lineTo(W-40,top);g.stroke();txt(g,'+24 V',40,top-12,C.pow,15,800,'left');
+  g.strokeStyle=C.cmd;g.beginPath();g.moveTo(40,bot);g.lineTo(W-40,bot);g.stroke();txt(g,'0 V',40,bot+24,C.cmd,15,800,'left');
+  const swd=(x,y1,y2,on,name)=>{g.strokeStyle=on?C.ok:'#9aa6b2';g.lineWidth=4;g.beginPath();g.moveTo(x,y1);g.lineTo(x,y1+22);g.moveTo(x,y2);g.lineTo(x,y2-22);g.stroke();
+   g.beginPath();g.moveTo(x,y2-22);g.lineTo(on?x:x+22,y1+22+(on?0:6));g.stroke();g.fillStyle=on?C.ok:'#fff';g.strokeStyle=on?C.ok:'#9aa6b2';g.lineWidth=2;rr(g,x+16,(y1+y2)/2-16,54,32,8);g.fill();g.stroke();txt(g,name,x+43,(y1+y2)/2+5,on?'#fff':C.ink,14,800)};
+  const sh=PH.shoot;
+  swd(L,top,mid-12,s.T1||sh,'T1');swd(L,mid+12,bot,s.T2||sh,'T2');swd(R,top,mid-12,s.T3,'T3');swd(R,mid+12,bot,s.T4,'T4');
+  g.strokeStyle=C.ink;g.lineWidth=4;g.beginPath();g.moveTo(L,mid-12);g.lineTo(L,mid+12);g.moveTo(R,mid-12);g.lineTo(R,mid+12);g.moveTo(L,mid);g.lineTo(W/2-46,mid);g.moveTo(R,mid);g.lineTo(W/2+46,mid);g.stroke();
+  motor(g,W/2,mid,44,PH.ang||0,'');txt(g,'M =',W/2,mid+64,C.cmd,14,800);
+  // chemin du courant
+  let path=null;if(sh)path=[[L,top],[L,bot]];else if(PH.mode==='av'&&s.T1)path=[[L,top],[L,mid],[R,mid],[R,bot]];else if(PH.mode==='ar'&&s.T3)path=[[R,top],[R,mid],[L,mid],[L,bot]];
+  else if((PH.mode==='av'||PH.mode==='ar'||PH.mode==='fr')&&Math.abs(PH.n)>30)path=PH.n>0?[[R,mid],[R,bot],[L,bot],[L,mid]]:[[L,mid],[L,bot],[R,bot],[R,mid]];
+  if(path){g.strokeStyle=sh?'#ff2a1a':'rgba(242,183,5,.9)';g.lineWidth=sh?9:7;g.setLineDash([12,10]);g.lineDashOffset=-PH.t*60;g.beginPath();path.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();g.setLineDash([])}
+  if(sh){g.fillStyle='rgba(192,57,43,.12)';g.fillRect(0,0,W,H);txt(g,'COURT-CIRCUIT : +24 V relié au 0 V par T1 et T2 !',W/2,H-18,C.pow,17,800)}
+  else txt(g,'Courant (pointillés jaunes) : '+(PH.mode==='av'?'T1 → moteur → T4':PH.mode==='ar'?'T3 → moteur → T2':PH.mode==='fr'?'le moteur, en tournant, débite dans T2 et T4 : il freine':'tout ouvert : le moteur ralentit seul'),W/2,H-18,C.mut,14,700)},
+ scopeDraw(){const a=PH.alpha,u=this.umoy(),per=1/20000,T=4*per;const pw=t=>((t/per)%1+1)%1<a;
+  scope([
+   {n:'Commande',sub:'T1 / T3',c:C.pre,f:t=>PH.mode==='av'||PH.mode==='ar'?(pw(t)?.8:-.8):-.8},
+   {n:'Tension',sub:'moteur',c:C.pow,tr:[{c:C.pow,w:2,f:t=>(PH.mode==='av'||PH.mode==='ar')?(pw(t)?(u>0?.85:-.85):0):0},{c:C.ink,w:2.5,dash:[6,4],f:()=>u/24*.85}]},
+   {n:'Vitesse',sub:'tr/min',c:C.cmd,f:()=>PH.n/3000*.85}
+  ],T,'MLI à 20 kHz : le moteur ne « voit » que la moyenne')},
+ info(){const u=this.umoy(),s=this.sw();setK('k1',fmt(PH.alpha*100,0)+' %');setK('k2',fmt(u,1)+' V');setK('k3',fmt(Math.abs(PH.n),0)+' tr/min');setK('k4',Math.abs(PH.n)<20?'–':PH.n>0?'avant':'arrière');
+  setK('k5',PH.shoot?'T1 + T2 !':(PH.mode==='av'?'T1 (MLI) + T4':PH.mode==='ar'?'T3 (MLI) + T2':PH.mode==='fr'?'T2 + T4':'aucun'),PH.shoot?'e':'');setK('k6','20 kHz');
+  state(PH.shoot?'Court-circuit':PH.mode==='st'?'Roue libre':PH.mode==='fr'?'Freinage':(PH.mode==='av'?'Avant ':'Arrière ')+fmt(Math.abs(u),1)+' V',PH.shoot?'err':Math.abs(PH.n)>20?'on':'');
+  if(PH.shoot)msg('e','<b>Court-circuit !</b> T1 et T2 sont du même côté du H : fermés ensemble, ils relient directement le +24 V au 0 V. Le courant n\'est limité par rien et les transistors brûlent. Un vrai driver l\'interdit : il ajoute un « temps mort » entre l\'ouverture de l\'un et la fermeture de l\'autre.');
+  else if(PH.mode==='fr')msg('w','<b>Freinage :</b> T2 et T4 relient les deux bornes du moteur au 0 V. Entraîné par son inertie, le moteur devient génératrice et débite dans ce court-circuit : il s\'arrête vite. En roue libre, il ralentit beaucoup plus lentement.');
+  else if(PH.mode==='st')msg('','<b>Roue libre :</b> tous les transistors sont ouverts, le moteur n\'est plus alimenté et s\'arrête sur sa lancée.');
+  else msg('g',`<b>MLI :</b> le transistor du haut est fermé ${fmt(PH.alpha*100,0)} % du temps. Tension moyenne = α × 24 V = ${fmt(Math.abs(u),1)} V, et la vitesse suit cette tension. Pour changer de sens, on utilise l'autre diagonale du H : le courant traverse le moteur dans l'autre sens.`)}};
+
+/* ===== 3. DRIVER PAS À PAS ===== */
+const PP={fs:4,dir:1,mu:1,en:true,heavy:false,steps:0,acc:0,lost:0,real:0,t:0};
+T.pp={title:'Driver de moteur pas à pas',lead:'L\'automate envoie une impulsion STEP par pas et un niveau DIR pour le sens. Le driver alimente les deux bobines A et B dans le bon ordre. Moteur 200 pas par tour (1,8°).',
+ init(){$('ctl').innerHTML=`<div><label class="lab" for="pF">Fréquence des impulsions STEP : <span id="pFv"></span></label><input type="range" id="pF" min="0" max="100" step="1" value="${Math.round(Math.cbrt(PP.fs/3000)*100)}"><div class="chips" id="pDir"></div></div>
+  <div><span class="lab">Micro-pas (interrupteurs du driver)</span><div class="chips" id="pMu"></div></div>
+  <div><span class="lab">Autres réglages</span><div class="chips"><button class="btn" id="pEn">ENABLE : oui</button><button class="btn" id="pH">Charge trop lourde : non</button><button class="btn" id="pZ">Remise à zéro</button></div></div>`;
+  $('pF').oninput=e=>{const x=e.target.value/100;PP.fs=x<=0?0:Math.max(1,Math.round(3000*x**3))};
+  chips('pDir',[[1,'DIR = 1 (horaire)'],[-1,'DIR = 0 (anti-horaire)']],PP.dir,v=>PP.dir=+v);
+  chips('pMu',[[1,'Pas entier'],[2,'1/2 pas'],[8,'1/8'],[16,'1/16']],PP.mu,v=>{PP.mu=+v});
+  $('pEn').onclick=e=>{PP.en=!PP.en;e.target.textContent='ENABLE : '+(PP.en?'oui':'non')};
+  $('pH').onclick=e=>{PP.heavy=!PP.heavy;e.target.textContent='Charge trop lourde : '+(PP.heavy?'oui':'non')};
+  $('pZ').onclick=()=>{PP.steps=0;PP.lost=0;PP.real=0;PP.cmd=0};
+  kv([['k1','impulsions STEP envoyées'],['k2','position commandée'],['k3','position réelle'],['k4','vitesse'],['k5','angle par impulsion'],['k6','pas perdus']])},
+ step(dt){PP.t+=dt;if(!PP.en||PP.fs<=0)return;PP.acc+=PP.fs*dt;while(PP.acc>=1){PP.acc-=1;PP.steps+=1;PP.cmd=(PP.cmd||0)+PP.dir;const deg=1.8/PP.mu;
+  const slip=PP.heavy&&PP.fs/PP.mu>40;if(slip&&Math.random()<.5){PP.lost++}else PP.real+=PP.dir*deg}},
+ elec(){return(PP.cmd||0)*TAU/4/PP.mu},
+ draw(){const[g,W,H]=prep($('cv'));const y=120;
+  box(g,14,y-50,120,100,'AUTOMATE','sortie rapide\n(train d\'impulsions)','#2a64a8','#eef4fb');
+  const pulse=PP.en&&PP.fs>0&&PP.fs<12&&PP.acc<.25;
+  arrow(g,134,y-24,240,y-24,pulse?C.ok:C.cmd,'STEP');arrow(g,134,y,240,y,C.cmd,'DIR = '+(PP.dir>0?1:0));arrow(g,134,y+24,240,y+24,PP.en?C.cmd:'#9aa6b2','ENABLE');
+  box(g,240,y-60,150,120,'DRIVER','24-48 V =\nµ-pas : 1/'+PP.mu+'\ncourant réglé',C.pre,'#fff6e6');
+  const e=this.elec(),IA=PP.en?Math.cos(e):0,IB=PP.en?Math.sin(e):0;
+  arrow(g,390,y-20,470,y-20,Math.abs(IA)>.05?C.pow:'#9aa6b2','phase A');arrow(g,390,y+20,470,y+20,Math.abs(IB)>.05?C.pow:'#9aa6b2','phase B');
+  // moteur vue de face : 4 pôles
+  const cx=Math.min(W-150,600),cy=y+120,R=95;g.fillStyle='#f1f4f7';g.strokeStyle=C.ink;g.lineWidth=3;g.beginPath();g.arc(cx,cy,R+20,0,TAU);g.fill();g.stroke();
+  [['A',0,IA],['B',1,IB],["A'",2,-IA],["B'",3,-IB]].forEach(([n,k,i])=>{const a=-Math.PI/2+k*Math.PI/2,px=cx+Math.cos(a)*(R-6),py=cy+Math.sin(a)*(R-6);const on=i>.05;
+   g.save();g.translate(px,py);g.rotate(a+Math.PI/2);g.fillStyle=on?`rgba(192,57,43,${.3+.7*i})`:'#d5dbe0';rr(g,-20,-14,40,28,6);g.fill();g.restore();txt(g,n,cx+Math.cos(a)*(R+38),cy+Math.sin(a)*(R+38)+5,on?C.pow:C.mut,15,800)});
+  const ang=-Math.PI/2+PP.real/1.8*Math.PI/2;g.fillStyle='#fff';g.strokeStyle=C.cmd;g.lineWidth=3;g.beginPath();g.arc(cx,cy,R-40,0,TAU);g.fill();g.stroke();
+  g.strokeStyle='#f2b705';g.lineWidth=7;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ang)*(R-46),cy+Math.sin(ang)*(R-46));g.stroke();
+  const ac=-Math.PI/2+e;g.strokeStyle=C.cmd;g.setLineDash([5,4]);g.lineWidth=2;g.beginPath();g.moveTo(cx,cy);g.lineTo(cx+Math.cos(ac)*(R-30),cy+Math.sin(ac)*(R-30));g.stroke();g.setLineDash([]);
+  txt(g,'Schéma simplifié : 1 pas = 1/4 de tour sur le dessin (1,8° en vrai)',20,H-88,C.mut,12,700,'left');txt(g,'aiguille jaune : aimant du rotor, attiré par la bobine alimentée',20,H-70,'#b8860b',12,700,'left');txt(g,'pointillés bleus : position commandée',20,H-52,C.cmd,12,700,'left');
+  txt(g,'Boucle OUVERTE : aucun capteur ne vérifie la position',20,H-26,C.pow,14,800,'left')},
+ scopeDraw(){const f=PP.fs,T=f>0?clamp(8/f,.004,4):2,mu=PP.mu,on=PP.en&&f>0,c0=PP.cmd||0,frac=PP.acc;
+  const idx=t=>Math.floor(frac+t*f);// nombre de pas avant maintenant (négatif)
+  const st=t=>{if(!on)return -.8;const x=((frac+t*f)%1+1)%1;return x<.3?.8:-.8};
+  const ia=t=>on?Math.cos((c0+PP.dir*idx(t))*TAU/4/mu):0,ib=t=>on?Math.sin((c0+PP.dir*idx(t))*TAU/4/mu):0;
+  scope([{n:'STEP',c:C.ok,f:st},{n:'DIR',c:C.cmd,f:()=>PP.dir>0?.8:-.8},{n:'Courant A',c:C.pow,f:t=>ia(t)*.85},{n:'Courant B',c:'#8e44ad',f:t=>ib(t)*.85}],T,mu>1?'en micro-pas, les courants deviennent des marches de sinusoïde':'en pas entier, une seule bobine à la fois')},
+ info(){const deg=1.8/PP.mu,v=PP.en?PP.fs/(200*PP.mu)*60:0;const slip=PP.heavy&&PP.fs/PP.mu>40&&PP.en;
+  $('pFv')&&($('pFv').textContent=PP.fs+' Hz');
+  setK('k1',String(PP.steps));setK('k2',fmt((PP.cmd||0)*deg,1)+'°');setK('k3',fmt(PP.real,1)+'°',PP.lost?'e':'');setK('k4',fmt(v,v<10?1:0)+' tr/min');setK('k5',fmt(deg,deg<1?3:1)+'°');setK('k6',String(PP.lost),PP.lost?'e':'g');
+  state(!PP.en?'Désactivé':PP.fs?fmt(v,v<10?1:0)+' tr/min':'Maintien',slip?'err':PP.fs&&PP.en?'on':'');
+  if(!PP.en)msg('w','<b>ENABLE = 0 :</b> le driver coupe le courant dans les bobines. Le moteur ne tient plus sa position : on peut le tourner à la main.');
+  else if(PP.lost)msg('e',`<b>${PP.lost} pas perdus !</b> La charge est trop lourde pour cette vitesse : le rotor « décroche ». L'automate croit être à ${fmt((PP.cmd||0)*1.8/PP.mu,1)}°, l'arbre est en réalité à ${fmt(PP.real,1)}°. Personne ne s'en aperçoit : il n'y a pas de codeur. Il faut ralentir ou choisir un servomoteur.`);
+  else if(PP.fs===0)msg('','<b>Pas d\'impulsion :</b> le moteur reste immobile, mais le driver garde du courant dans une bobine : le moteur tient sa position (couple de maintien).');
+  else msg('g',`<b>1 impulsion STEP = 1 pas de ${fmt(1.8/PP.mu,PP.mu>1?3:1)}°.</b> Le driver fait avancer le courant d'une bobine à l'autre (A, B, A', B'), et le rotor suit l'aimantation. La vitesse dépend de la fréquence des impulsions, le sens du niveau DIR. Le micro-pas divise chaque pas en plus petits pour un mouvement plus doux.`)}};
+
+/* ===== 4. SERVO-VARIATEUR ===== */
+const SV={sp:90,pos:0,vel:0,kp:4,enc:true,meas:0,alarm:false,hist:[],t:0};
+T.sv={title:'Servo-variateur',lead:'L\'automate donne une consigne de position. Le servo-variateur lit en permanence le codeur du moteur, calcule l\'écart et corrige : c\'est une boucle FERMÉE.',
+ init(){$('ctl').innerHTML=`<div><span class="lab">Consigne de position (automate)</span><div class="chips" id="sP"></div></div>
+  <div><label class="lab" for="sK">Gain du régulateur : <span id="sKv"></span></label><input type="range" id="sK" min="1" max="12" step="1" value="${SV.kp}"><span class="small">faible = lent · fort = rapide mais oscille</span></div>
+  <div><span class="lab">Essais</span><div class="chips"><button class="btn" id="sC">Choc sur la charge</button><button class="btn" id="sE">Codeur branché : oui</button><button class="btn" id="sR">Acquitter le défaut</button></div></div>`;
+  chips('sP',[[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']],SV.sp,v=>SV.sp=+v);
+  $('sK').oninput=e=>SV.kp=+e.target.value;$('sC').onclick=()=>SV.vel+=400;
+  $('sE').onclick=e=>{SV.enc=!SV.enc;e.target.textContent='Codeur branché : '+(SV.enc?'oui':'non')};
+  $('sR').onclick=()=>{if(SV.enc){SV.alarm=false;SV.pos=SV.meas}};
+  kv([['k1','consigne'],['k2','position mesurée (codeur)'],['k3','écart'],['k4','vitesse'],['k5','état du variateur'],['k6','gain']])},
+ step(dt){SV.t+=dt;if(SV.alarm){SV.vel*=Math.max(0,1-8*dt);SV.pos+=SV.vel*dt;}else{const err=SV.sp-(SV.enc?SV.pos:SV.meas);const K=SV.kp*SV.kp*1.6,D=9;SV.vel+=(K*err-D*SV.vel)*dt;SV.vel=clamp(SV.vel,-900,900);SV.pos+=SV.vel*dt;
+  if(!SV.enc&&Math.abs(SV.pos-SV.meas)>60)SV.alarm=true}
+  if(SV.enc)SV.meas=SV.pos;SV.hist.push([SV.t,SV.sp,SV.meas]);while(SV.hist.length&&SV.hist[0][0]<SV.t-4.2)SV.hist.shift()},
+ draw(){const[g,W,H]=prep($('cv'));const y=90;
+  box(g,10,y-36,110,72,'AUTOMATE','consigne','#2a64a8','#eef4fb');arrow(g,120,y,170,y,C.cmd,fmt(SV.sp,0)+'°');
+  g.strokeStyle=C.ink;g.lineWidth=2.5;g.fillStyle='#fff';g.beginPath();g.arc(190,y,20,0,TAU);g.fill();g.stroke();txt(g,'Σ',190,y+6,C.ink,18,800);txt(g,'+',172,y-22,C.ok,14,800);txt(g,'−',205,y+38,C.pow,16,800);
+  g.strokeStyle=C.pre;g.lineWidth=3;g.setLineDash([6,5]);rr(g,160,y-70,W-330,215,14);g.stroke();g.setLineDash([]);txt(g,'SERVO-VARIATEUR',160+(W-330)/2,y-78,C.pre,15,800);
+  arrow(g,210,y,250,y,C.ink,'écart');box(g,250,y-34,110,68,'Régulateur','gain '+SV.kp,C.pre,'#fff6e6');arrow(g,360,y,378,y,C.ink);box(g,378,y-34,Math.max(100,W-190-378),68,'Puissance','(amplificateur)',C.pow,'#fdeeee');
+  const mx=W-110,my=y+170;arrow(g,W-210+20,y,mx,y,C.pow);arrow(g,mx,y,mx,my-92,C.pow);
+  // moteur + cadran
+  g.fillStyle='#f1f4f7';g.strokeStyle=C.ink;g.lineWidth=3;g.beginPath();g.arc(mx,my,62,0,TAU);g.fill();g.stroke();
+  for(let a=0;a<360;a+=90){const r=(a-90)*Math.PI/180;txt(g,a+'°',mx+Math.cos(r)*82,my+Math.sin(r)*82+5,C.mut,12,700)}
+  const rs=(SV.sp-90)*Math.PI/180;g.strokeStyle=C.cmd;g.setLineDash([5,4]);g.lineWidth=2.5;g.beginPath();g.moveTo(mx,my);g.lineTo(mx+Math.cos(rs)*58,my+Math.sin(rs)*58);g.stroke();g.setLineDash([]);
+  const rp=(SV.pos-90)*Math.PI/180;g.strokeStyle='#f2b705';g.lineWidth=7;g.beginPath();g.moveTo(mx,my);g.lineTo(mx+Math.cos(rp)*52,my+Math.sin(rp)*52);g.stroke();
+  txt(g,'SERVOMOTEUR',mx,my+100,C.cmd,13,800);
+  // codeur retour
+  const ex=mx-120;box(g,ex-60,my-26,120,52,'Codeur',SV.enc?'renvoie la position':'DÉBRANCHÉ',SV.enc?C.ok:C.pow,SV.enc?'#eaf7ef':'#fdeeee');
+  g.strokeStyle=SV.enc?C.ok:'#c9d0d6';g.lineWidth=3;g.setLineDash(SV.enc?[]:[6,6]);g.beginPath();g.moveTo(mx-62,my);g.lineTo(ex+60,my);g.stroke();g.beginPath();g.moveTo(ex-60,my);g.lineTo(190,my);g.lineTo(190,y+20);g.stroke();g.setLineDash([]);
+  if(SV.enc)arrow(g,190,y+60,190,y+22,C.ok,'');
+  txt(g,'mesure : '+fmt(SV.meas,0)+'°',ex-150,my-36,SV.enc?C.ok:C.pow,13,800);
+  txt(g,'Boucle FERMÉE : la mesure revient au comparateur Σ',20,H-24,C.ok,14,800,'left')},
+ scopeDraw(){const h=SV.hist,t0=SV.t,T=4;const at=(t,k)=>{if(!h.length)return 0;const tt=t0+t;let i=h.findIndex(p=>p[0]>=tt);if(i<0)i=h.length-1;return h[i][k]};
+  const sc=v=>(v-135)/150;
+  scope([{n:'Position',sub:'consigne / mesure',c:C.ink,tr:[{c:C.cmd,w:2.5,dash:[6,4],f:t=>sc(at(t,1))},{c:'#d49a00',w:3,f:t=>sc(at(t,2))}]},
+   {n:'Écart',sub:'consigne − mesure',c:C.pow,f:t=>clamp((at(t,1)-at(t,2))/120,-1,1)}],T,'pointillés bleus : consigne · jaune : mesure du codeur')},
+ info(){const e=SV.sp-SV.meas;$('sKv')&&($('sKv').textContent=SV.kp);
+  setK('k1',fmt(SV.sp,0)+'°');setK('k2',fmt(SV.meas,0)+'°');setK('k3',fmt(e,1)+'°',Math.abs(e)>2?'e':'g');setK('k4',fmt(Math.abs(SV.vel)/6,0)+' tr/min');setK('k5',SV.alarm?'DÉFAUT':'en régulation',SV.alarm?'e':'g');setK('k6',String(SV.kp));
+  state(SV.alarm?'Défaut de poursuite':Math.abs(e)<1&&Math.abs(SV.vel)<3?'En position':'Déplacement',SV.alarm?'err':Math.abs(e)<1?'on':'');
+  if(SV.alarm)msg('e','<b>Défaut de poursuite :</b> sans codeur, le variateur ne voit plus le moteur bouger. Il pousse de plus en plus fort, l\'écart réel devient énorme et il se met en défaut pour protéger la machine. Rebranchez le codeur puis acquittez le défaut.');
+  else if(!SV.enc)msg('w','<b>Codeur débranché :</b> la mesure est figée. Changez la consigne et regardez : le moteur part sans que le variateur le sache…');
+  else if(SV.kp>=9&&Math.abs(e)>1)msg('w','<b>Gain fort :</b> le régulateur réagit très vite, le moteur dépasse la consigne puis revient : il oscille. Il faut trouver le bon réglage entre rapidité et stabilité.');
+  else if(Math.abs(e)<1&&Math.abs(SV.vel)<3)msg('g','<b>En position :</b> mesure = consigne. Essayez le « choc sur la charge » : le moteur est poussé, l\'écart apparaît, et le variateur le ramène tout seul. Un pas à pas, lui, aurait perdu des pas sans le savoir.');
+  else msg('','<b>Déplacement :</b> le régulateur calcule l\'écart entre consigne et mesure et envoie d\'autant plus de puissance que l\'écart est grand. Quand l\'écart devient nul, le moteur s\'arrête pile sur la consigne.')}};
+
+/* ---------- boucle ---------- */
+function show(t){cur=t;document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+ const q=t==='quiz';$('sim').classList.toggle('hide',q);$('quizBox').classList.toggle('hide',!q);if(q)return;
+ $('tTitle').textContent=T[t].title;$('tLead').textContent=T[t].lead;mk='';T[t].init()}
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)};
+let last=performance.now();
+function frame(now){const dt=clamp((now-last)/1000,0,.05);last=now;for(const k of['vf','ph','pp','sv'])T[k].step(dt);
+ if(cur!=='quiz'){const o=T[cur];o.draw();o.scopeDraw();o.info();
+  if(cur==='vf')$('vFv').textContent=VF.fset+' Hz ('+fmt(VF.fset/5,1)+' V)';if(cur==='ph')$('hAv').textContent=fmt(PH.alpha*100,0)+' %'}
+ requestAnimationFrame(frame)}
+show('vf');requestAnimationFrame(frame);
+
+/* ---------- QCM ---------- */
+const QZ=[
+ ['Le convoyeur du poste de tri (moteur asynchrone triphasé) doit pouvoir changer de vitesse. Quel préactionneur ?',['Un pont H','Un variateur de fréquence','Un driver pas à pas'],1,'Pour un moteur asynchrone, la vitesse dépend de la fréquence : le variateur la règle de 0 à 50 Hz, avec des rampes.'],
+ ['Une porte coulissante est entraînée par un moteur à courant continu 24 V. Elle doit s\'ouvrir et se fermer, à vitesse réglable.',['Un pont H','Un contacteur seul','Un servo-variateur'],0,'Le pont H inverse le sens (l\'autre diagonale du H) et règle la vitesse par le rapport cyclique de la MLI.'],
+ ['Un plateau tourne de 1,8° à chaque impulsion de l\'automate, sans aucun codeur. Quel préactionneur ?',['Un variateur de fréquence','Un driver pas à pas','Un pont H'],1,'1 impulsion STEP = 1 pas : c\'est le rôle du driver pas à pas. L\'automate compte les impulsions pour connaître la position.'],
+ ['Le bras d\'un robot doit être rapide et très précis, même quand la charge change. Son moteur a un codeur.',['Un driver pas à pas','Un variateur de fréquence','Un servo-variateur'],2,'Le servo-variateur lit le codeur et corrige l\'écart en permanence (boucle fermée) : rapide, précis, il ne perd pas sa position.'],
+ ['Une pompe (moteur asynchrone 400 V) tourne toujours à la même vitesse, en démarrage direct. Quel préactionneur suffit ?',['Un contacteur + relais thermique','Un servo-variateur','Un driver pas à pas'],0,'Vitesse fixe : pas besoin de variateur. Le contacteur met en marche et arrête, le relais thermique protège le moteur.'],
+ ['Un petit robot mobile roule sur batterie 24 V avec deux moteurs à courant continu (avance, recul, vitesse réglable).',['Un variateur de fréquence','Un pont H par moteur','Un contacteur par moteur'],1,'Batterie = courant continu. Chaque moteur CC a son pont H pour le sens et la vitesse. Un variateur de fréquence alimente des moteurs asynchrones.'],
+ ['Les petits axes d\'une imprimante 3D : charge légère et connue, budget serré, pas de codeur.',['Un driver pas à pas','Un servo-variateur','Un contacteur'],0,'Charge connue et budget serré : le moteur pas à pas avec son driver suffit. Le servo serait plus précis sous charge variable, mais beaucoup plus cher.']];
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
+const found=new Set();$('score').textContent=`Trouvées : 0 / ${QZ.length}`;
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,ex=$('ex'+i);
+ if(+b.dataset.a!==QZ[i][2]){if(!found.has(i)){b.classList.add('ko');ex.className='ex ko';ex.textContent='Faux. Essayez une autre réponse.'}return}
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ko'));b.classList.add('ok');ex.className='ex';ex.innerHTML='<b style="color:#1f8a4c">Juste.</b> '+QZ[i][3];found.add(i);$('score').textContent=`Trouvées : ${found.size} / ${QZ.length}`};
+}
+</script>
+</body></html>
