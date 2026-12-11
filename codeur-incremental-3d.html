@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Le codeur incrémental : compter les tours</title>
+<meta name="claude:search" content="Simulation 3D d'un codeur incrémental monté sur un moteur qui entraîne un convoyeur : disque à fentes, voies A et B en quadrature (sens de rotation), top zéro Z, vitesse réglable, résolution réglable, comptage ×1 ×2 ×4, entrée de comptage rapide de l'automate, impulsions perdues sur entrée normale, prise d'origine, chronogramme, calcul des tours, de la vitesse et de la distance. QCM de 14 questions.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
+   IDEA: voir une fente devenir une impulsion, puis un compte, des tours, une vitesse, une distance
+   PICTURE: moteur + codeur à capot transparent + rouleau de convoyeur ; chronogramme A/B/Z
+   COLOUR and TYPE: fond noir, jaune A, bleu B, rose Z ; Inter
+   LAYOUT: 2 colonnes sur écran de bureau : 3D + réglages à gauche, mesures automate à droite, QCM en bas */
+:root{color-scheme:dark;--ink:#eef1f5;--mut:#9aa6b2;--card:#14181d;--line:#2c333b;--ph:#ff5a5f;--us:#9b8cff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1800px;margin:0 auto;padding:20px max(2vw,14px) 40px}
+.tag{display:inline-block;background:#0e2a22;color:#5fd3ad;font-weight:700;font-size:13px;padding:5px 14px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:10px 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px;max-width:1150px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pan{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan.p{border-top:6px solid var(--ph)}.pan.u{border-top:6px solid var(--us)}
+.pan h2{font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;background:#1e242b;color:#9aa6b2;white-space:nowrap}
+.pill.on{background:#1f7a45;color:#fff}.pill.err{background:#8a1f1f;color:#fff}
+.cv{height:520px;position:relative;cursor:grab;background:radial-gradient(circle at 50% 40%,#2a3038,#0b0d10);border-radius:10px;overflow:hidden;touch-action:none}
+.cv:active{cursor:grabbing}.cv canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-130%);background:rgba(10,12,15,.85);border:1px solid #3a434d;border-radius:4px;padding:0 4px;font-size:10px;line-height:1.4;font-weight:700;white-space:nowrap;pointer-events:none;color:#eef1f5}
+.lbl.r{border-color:var(--ph);color:#ffb3b5}.lbl.v{border-color:var(--us);color:#d4ccff}.lbl.y{border-color:#e6c229;color:#ffe680}.lbl.g{border-color:#2ecc71;color:#a8f0c6}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut);pointer-events:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:6px 12px;background:#1b2026;color:var(--ink)}
+button:focus-visible{outline:3px solid #4d94e6;outline-offset:2px}
+button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
+.pan.p button.act{background:#a8343a;border-color:var(--ph);color:#fff}.pan.u button.act{background:#5a4bc0;border-color:var(--us);color:#fff}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+label,.lab{font-weight:700;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:4px 10px;font-size:15px}
+input[type=range]{width:100%;height:30px}
+.small{font-size:13px;color:var(--mut)}
+.hide{display:none!important}
+.out{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
+.osc{background:#0f1a14;border-radius:10px;height:230px;position:relative}.osc canvas{position:absolute;inset:0;width:100%;height:100%}
+.wir{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.wir svg{width:100%;height:auto;display:block}
+.wir svg text{fill:#eef1f5;font-family:Inter,Arial,sans-serif}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv b{display:block;font-size:21px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.kv.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kv b.e{color:#ff6b6b}.kv b.g{color:#4fd28a}
+.msg{padding:10px 14px;border-radius:10px;background:#0d1014;border:1px solid var(--line);border-left:5px solid #4d94e6;min-height:78px}
+.msg.g{border-left-color:#2ecc71}.msg.w{border-left-color:#e67e22}.msg.e{border-left-color:#ff6b6b}
+h3{font-size:24px;margin:30px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.scroll{overflow-x:auto}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q p{margin:0 0 6px;font-weight:700}
+.q button{display:block;width:100%;text-align:left;margin-top:6px;background:#1b2026;color:var(--ink);border-color:var(--line);font-weight:600}
+.q button.ok{background:#0f3321;border-color:#2ecc71;color:#bff0d3}.q button.ko{background:#3a1414;border-color:#ff6b6b;color:#ffc9c9}
+.q .ex{font-size:14px;color:var(--mut);margin-top:6px}.q .ex.ko{color:#ff8a8a;font-weight:700}
+#score{font-weight:800}
+.home{display:inline-block;color:#8cc2ff;font-weight:700;text-decoration:none;margin-bottom:10px;padding:6px 0}.home:hover{text-decoration:underline}
+.pan.c{border-top:6px solid #ffd23f}.pan.r{border-top:6px solid #5fb8ff}
+.lbl.b{border-color:#5fb8ff;color:#bfe2ff}.lbl.p{border-color:#ff7ad9;color:#ffc8ef}
+.kv{grid-template-columns:repeat(4,minmax(0,1fr))}
+.osc{height:250px}
+.calc{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+.calc b{color:#ffe680}
+.out{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tour{position:absolute;top:10px;right:10px;z-index:2;background:rgba(10,12,15,.88);border:2px solid #3a434d;border-radius:12px;padding:8px 12px;width:250px;pointer-events:none}
+.tn{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tn span{font-weight:700;color:#9aa6b2}.tn b{font-size:44px;line-height:1;font-weight:800;color:#ffe680}
+.tp span{font-size:13px;color:#9aa6b2}.tp i{display:block;height:10px;border-radius:5px;background:#1e242b;margin-top:4px;overflow:hidden}.tp u{display:block;height:100%;width:0;background:#ffd23f}
+.tf{font-weight:800;color:#4fd28a;font-size:15px;opacity:0;margin-top:4px}
+.tour.flash{animation:fl 1.6s}.tour.flash .tf{animation:ft 1.6s}
+@keyframes fl{0%,40%{border-color:#2ecc71;background:rgba(15,51,33,.95)}100%{border-color:#3a434d}}
+@keyframes ft{0%,60%{opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.tour.flash,.tour.flash .tf{animation:none}}
+button.big{background:#a8343a;border-color:#ff5a5f;color:#fff;min-width:130px}button.big.on{background:#1f7a45;border-color:#2ecc71}
+</style></head><body>
+<div class="wrap">
+<a class="home" href="./">← Retour aux simulations</a><br>
+<span class="tag">CAPTEURS DE POSITION · SIMULATION 3D</span>
+<h1>Le codeur incrémental : compter les tours</h1>
+<p class="sub">Un moteur entraîne le rouleau d'un convoyeur. À l'arrière du moteur, un codeur incrémental : un disque à fentes tourne entre des diodes et des récepteurs. À chaque fente, la lumière passe et le codeur envoie une impulsion à l'automate. Réglez la vitesse, changez la résolution du disque et regardez l'automate compter les impulsions, les tours, la vitesse et la distance parcourue. Faites tourner la vue à la souris, molette pour zoomer.</p>
+
+<div class="cols">
+<section class="pan c">
+ <h2><span>Moteur, codeur et convoyeur</span> <span class="pill" id="stC">Arrêt</span></h2>
+ <div class="cv" id="cv"><div class="tour" id="tour"><div class="tn"><span>Tours comptés</span><b id="tN">0</b></div><div class="tp"><span id="tI">0 / 24 impulsions dans ce tour</span><i><u id="tBar"></u></i></div><div class="tf" id="tF">+1 tour !</div></div><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="pause" class="big">Pause</button>
+  <button id="step" class="hide">Avancer d'une fente</button>
+  <button id="lbl" class="act">Étiquettes</button>
+  <button data-cam="all" class="act">Vue d'ensemble</button>
+  <button data-cam="disc">Zoom sur le disque</button>
+  <button id="housing" class="act">Capot transparent</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <label for="spd">Vitesse demandée au moteur : <span id="spdv">6 tr/min</span></label>
+   <input type="range" id="spd" min="0" max="1000" step="1" value="252">
+   <div class="chips" id="pres"><button data-s="2">2</button><button data-s="6">6</button><button data-s="20">20</button><button data-s="60">60</button><button data-s="300">300</button><button data-s="1500">1500</button><button data-s="3000">3000 tr/min</button></div>
+   <span class="small">À 6 tr/min, un tour dure 10 secondes : on voit chaque impulsion et chaque tour.</span>
+   <span class="lab" style="margin-top:8px">Sens de rotation</span>
+   <div class="chips" id="dir"><button data-v="1" class="act">Avant (+)</button><button data-v="-1">Arrière (−)</button><button data-v="0">Arrêt</button></div>
+   <span class="lab" style="margin-top:8px">Ralenti de l'animation <span class="small">(les calculs restent justes)</span></span>
+   <div class="chips" id="slow"><button data-v="1" class="act">Temps réel</button><button data-v="10">÷ 10</button><button data-v="100">÷ 100</button><button data-v="1000">÷ 1000</button></div>
+  </div>
+  <div>
+   <span class="lab">Résolution du codeur (points par tour)</span>
+   <div class="chips" id="res"><button data-v="12">12</button><button data-v="24" class="act">24</button><button data-v="60">60</button><button data-v="100">100</button><button data-v="360">360</button><button data-v="1024">1024</button></div>
+   <span class="lab" style="margin-top:8px">Comptage dans l'automate</span>
+   <div class="chips" id="mul"><button data-v="1" class="act">× 1 (fronts montants de A)</button><button data-v="2">× 2 (fronts de A)</button><button data-v="4">× 4 (fronts de A et B)</button></div>
+   <span class="lab" style="margin-top:8px">Entrées de l'automate utilisées</span>
+   <div class="chips" id="inp"><button data-v="hsc" class="act">Compteur rapide (100 kHz)</button><button data-v="std">Entrées normales (≈ 50 Hz)</button></div>
+   <span class="lab" style="margin-top:8px">Câblage</span>
+   <div class="chips"><button id="bw" class="act">Voie B câblée</button></div>
+  </div>
+ </div>
+ <div class="tools">
+  <button id="raz">Remise à zéro du compteur</button>
+  <button id="ori">Prise d'origine sur le top zéro (Z)</button>
+ </div>
+</section>
+
+<section class="pan r">
+ <h2><span>Ce que voit l'automate</span> <span class="pill" id="stIn">I0.0 = 0 · I0.1 = 0 · I0.2 = 0</span></h2>
+ <div class="kv">
+  <div><b id="k1">0</b><span>impulsions comptées</span></div>
+  <div><b id="k2">0,00</b><span>tours (compteur ÷ points)</span></div>
+  <div><b id="k3">0°</b><span>angle du disque</span></div>
+  <div><b id="k4">0</b><span>vitesse mesurée (tr/min)</span></div>
+  <div><b id="k5">0 Hz</b><span>fréquence de la voie A</span></div>
+  <div><b id="k6">–</b><span>sens détecté</span></div>
+  <div><b id="k7">0 mm</b><span>avance du tapis (mesurée)</span></div>
+  <div><b id="k8">0</b><span>impulsions perdues</span></div>
+ </div>
+ <div class="osc"><canvas id="osc"></canvas></div>
+ <div class="small" id="tb">Base de temps : –</div>
+ <div class="out">
+  <div class="wir"><svg viewBox="0 0 440 210" id="wir"></svg></div>
+  <div class="calc" id="calc"></div>
+ </div>
+ <div class="msg" id="msg"></div>
+</section>
+</div>
+
+<h3>À retenir</h3>
+<div class="scroll"><table>
+<tr><th>Voie</th><th>Ce qu'elle donne</th><th>À quoi elle sert</th></tr>
+<tr><td><b style="color:#ffd23f">A</b></td><td>N impulsions par tour (N = résolution, en points par tour)</td><td>Compter : tours, angle, distance. Mesurer la vitesse (impulsions par seconde).</td></tr>
+<tr><td><b style="color:#5fb8ff">B</b></td><td>Les mêmes impulsions, décalées d'un quart de période (90°)</td><td>Trouver le SENS : si A monte avant B, on avance ; si B monte avant A, on recule. Permet aussi le comptage × 4.</td></tr>
+<tr><td><b style="color:#ff7ad9">Z</b></td><td>1 seule impulsion par tour (le « top zéro »)</td><td>Prise d'origine : remettre le compteur à zéro toujours au même endroit.</td></tr>
+</table></div>
+<div class="scroll" style="margin-top:12px"><table>
+<tr><th>Formule</th><th>Exemple (codeur 1000 points, 1500 tr/min, rouleau Ø 100 mm)</th></tr>
+<tr><td>Fréquence de A = N × vitesse (tr/min) ÷ 60</td><td>1000 × 1500 ÷ 60 = 25 000 Hz → il faut une entrée de comptage rapide.</td></tr>
+<tr><td>Tours = impulsions comptées ÷ (N × multiplicateur)</td><td>40 000 impulsions en × 4 → 40 000 ÷ 4000 = 10 tours</td></tr>
+<tr><td>Distance = tours × π × D</td><td>10 tours × 3,14 × 100 mm = 3 142 mm</td></tr>
+<tr><td>Vitesse (tr/min) = impulsions en 0,1 s ÷ (N × mult.) × 600</td><td>250 impulsions en 0,1 s, × 1 → 250 ÷ 1000 × 600 = 150 tr/min</td></tr>
+</table></div>
+<p class="small">Codeur incrémental ou absolu ? L'incrémental ne fait que compter : après une coupure de courant, l'automate a perdu la position et doit refaire une prise d'origine. Le codeur absolu donne directement un code unique pour chaque position (plusieurs pistes), même à la mise sous tension.</p>
+
+<h3>QCM : le codeur incrémental (8 questions)</h3>
+<p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <span id="score">Trouvées : 0 / 8</span></p>
+<div class="quiz" id="quiz"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmt=(v,d=1)=>{const p=Math.pow(10,d);return(Math.round(v*p)/p).toFixed(d).replace('.',',')};
+const big=v=>Math.round(v).toLocaleString('fr-FR');
+const hz=f=>f>=1000?fmt(f/1000,f>=10000?1:2)+' kHz':fmt(f,f<10?1:0)+' Hz';
+const TAU=Math.PI*2;
+
+/* ---------- outils three ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o));
+const Tr=(c,op,o={})=>M(c,Object.assign({transparent:true,opacity:op,depthWrite:false},o));
+const Gl=(c,op)=>new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending});
+const cyl=(r1,r2,h,m,seg=36,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,open),m);
+const cylX=(r,h,m,seg=36,open=false)=>{const c=cyl(r,r,h,m,seg,open);c.rotation.z=Math.PI/2;return c};
+const boxM=(x,y,z,m)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m);
+function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
+
+/* ---------- vue ---------- */
+const box=$('cv');
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,3000);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(R.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.85));
+const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(-40,90,70);scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(60,-20,-50);scene.add(d2);
+const CAMS={all:{t:[-6,-2,-16],dist:205,rotY:-.85,rotX:.4},disc:{t:[-36,4,0],dist:62,rotY:-.45,rotX:.38}};
+const V={labels:[],showLbl:true,drag:null};
+V.go=k=>{const h=CAMS[k];V.goal={t:new THREE.Vector3(...h.t),dist:h.dist,rotY:h.rotY,rotX:h.rotX}};
+{const h=CAMS.all;V.t=new THREE.Vector3(...h.t);V.dist=h.dist;V.rotY=h.rotY;V.rotX=h.rotX}
+box.addEventListener('pointerdown',e=>{V.goal=null;V.drag=[e.clientX,e.clientY,V.rotY,V.rotX];box.setPointerCapture(e.pointerId)});
+box.addEventListener('pointermove',e=>{if(!V.drag)return;V.rotY=V.drag[2]-(e.clientX-V.drag[0])*.01;V.rotX=clamp(V.drag[3]+(e.clientY-V.drag[1])*.006,-.7,1.3)});
+box.addEventListener('pointerup',()=>V.drag=null);
+box.addEventListener('wheel',e=>{e.preventDefault();V.goal=null;V.dist=clamp(V.dist*(1+e.deltaY*.001),30,500)},{passive:false});
+function label(text,pos,show,cls=''){const el=document.createElement('div');el.className='lbl '+cls;el.textContent=text;box.appendChild(el);const L={el,pos,show};V.labels.push(L);return L}
+const pv=new THREE.Vector3();
+function render(){const w=box.clientWidth,h=box.clientHeight;if(V.w!==w||V.h!==h){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();V.w=w;V.h=h}
+ if(V.goal){const g=V.goal,k=.12;V.t.lerp(g.t,k);V.dist+=(g.dist-V.dist)*k;V.rotY+=(g.rotY-V.rotY)*k;V.rotX+=(g.rotX-V.rotX)*k;if(Math.abs(g.dist-V.dist)<.3&&Math.abs(g.rotY-V.rotY)<.002)V.goal=null}
+ cam.position.set(V.t.x+V.dist*Math.sin(V.rotY)*Math.cos(V.rotX),V.t.y+V.dist*Math.sin(V.rotX),V.t.z+V.dist*Math.cos(V.rotY)*Math.cos(V.rotX));cam.lookAt(V.t);R.render(scene,cam);
+ for(const L of V.labels){const ok=V.showLbl&&(!L.show||L.show());if(ok){pv.copy(typeof L.pos==='function'?L.pos():L.pos).project(cam);if(pv.z>1)L.el.style.display='none';else{L.el.style.display='block';L.el.style.left=((pv.x+1)/2*w)+'px';L.el.style.top=((1-pv.y)/2*h)+'px'}}else L.el.style.display='none'}}
+
+/* ---------- scène (unités : cm) ---------- */
+// axe moteur selon x, à y = 0. Codeur à x = -36, moteur de -27 à 5, rouleau Ø 10 cm de 14 à 54. Tapis vers -z.
+const XD=-36,RT=11.2,RZ=6.6;               // disque, rayon piste A/B, rayon piste Z
+const steel=M(0x9aa4af,{metalness:.7,roughness:.35});
+scene.add(at(boxM(200,1,150,M(0x1c2025,{roughness:1})),0,-17.5,-30));
+// arbre
+scene.add(at(cylX(1.1,100,steel),8,0,0));
+// moteur
+{const blue=M(0x2f6fb0,{roughness:.45,metalness:.25});
+ scene.add(at(cylX(8.5,30,blue,40),-12,0,0));
+ for(let i=0;i<9;i++)scene.add(at(cylX(9.1,.8,blue,40),-24+i*3,0,0));
+ scene.add(at(cylX(9,2,M(0x24578c)),4,0,0));scene.add(at(cylX(9,2,M(0x24578c)),-28,0,0));
+ scene.add(at(boxM(8,5,8,blue),-12,10,0));
+ scene.add(at(boxM(26,2,14,M(0x24578c)),-12,-8.5,0));
+ for(const x of[-22,-2])scene.add(at(boxM(3,7,14,M(0x24578c)),x,-13,0));
+}
+// accouplement + paliers
+scene.add(at(cylX(2.4,5,M(0xd08a2a,{metalness:.5})),9,0,0));
+for(const x of[12,56])scene.add(at(boxM(3,17,5,M(0x6d7680,{metalness:.5})),x,-8.5,0));
+// rouleau moteur et convoyeur
+const roller=new THREE.Group();scene.add(at(roller,34,0,0));
+roller.add(cylX(5,40,M(0x7d8792,{metalness:.6,roughness:.35}),40));
+for(let i=0;i<6;i++){const s=at(boxM(40.2,.6,1.2,M(0x3a3f46)),0,0,0);const a=i/6*TAU;s.position.set(0,5*Math.cos(a),5*Math.sin(a));s.rotation.x=-a;roller.add(s)}
+const idler=at(cylX(5,40,M(0x7d8792,{metalness:.6}),40),34,0,-90);scene.add(idler);
+scene.add(at(boxM(40,.6,90,M(0x2a2d31,{roughness:.9})),34,5.1,-45));
+scene.add(at(boxM(40,.6,90,M(0x2a2d31,{roughness:.9})),34,-5.1,-45));
+for(const x of[13.5,54.5])scene.add(at(boxM(1.2,4,96,M(0x7d8792,{metalness:.5})),x,3,-45));
+for(const z of[-30,-75])for(const x of[14,54])scene.add(at(boxM(2.5,17,2.5,M(0x7d8792,{metalness:.5})),x,-8.5,z));
+const belt=[];for(let i=0;i<12;i++){const m=at(boxM(40.1,.25,.8,M(0x464c54)),34,5.5,0);belt.push(m);scene.add(m)}
+const carton=at(boxM(14,10,12,M(0xc59a5c,{roughness:.9})),34,10.5,-20);scene.add(carton);
+// repères (graduation) le long du tapis
+for(let i=0;i<=9;i++){const t=at(boxM(3,.3,.4,M(0xeef1f5)),55.8,5.6,-i*10);scene.add(t)}
+
+// ----- codeur -----
+const enc=new THREE.Group();scene.add(enc);
+const capMat=Tr(0x8a96a2,.18,{side:THREE.DoubleSide});
+const cap=at(cylX(14.5,12,capMat,48),XD,0,0);enc.add(cap);
+const capEnd=at(cylX(14.6,.6,Tr(0x8a96a2,.25,{side:THREE.DoubleSide}),48),XD-6,0,0);enc.add(capEnd);
+enc.add(at(cylX(14.8,1.4,M(0x3a3f46),48),XD+6,0,0));
+enc.add(at(boxM(4,4,5,M(0x3a3f46)),XD,-15,-4));
+{const c=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(XD,-17,-4),new THREE.Vector3(XD,-19,-12),new THREE.Vector3(XD+20,-17.2,-30)]),20,.6,6,false),M(0x55606b));enc.add(c)}
+// disque à fentes (texture canvas)
+const discG=new THREE.Group();discG.position.x=XD;scene.add(discG);
+const dc=document.createElement('canvas');dc.width=dc.height=1024;const dtex=new THREE.CanvasTexture(dc);
+const disc=new THREE.Mesh(new THREE.CircleGeometry(12.6,128),new THREE.MeshStandardMaterial({map:dtex,transparent:true,alphaTest:.5,side:THREE.DoubleSide,metalness:.55,roughness:.35}));
+disc.rotation.y=Math.PI/2;discG.add(disc);
+discG.add(at(cylX(2.2,2.4,M(0x6d7680,{metalness:.6})),0,0,0));
+let ND=24;
+function drawDisc(N){
+ ND=Math.min(N,120);const g=dc.getContext('2d'),c=512,r=508;g.clearRect(0,0,1024,1024);
+ g.fillStyle='#b7c0c8';g.beginPath();g.arc(c,c,r,0,TAU);g.fill();
+ g.strokeStyle='#7d8792';g.lineWidth=4;g.beginPath();g.arc(c,c,r-2,0,TAU);g.stroke();
+ g.globalCompositeOperation='destination-out';
+ const r1=r*(RT-1.1)/12.6,r2=r*(RT+1.1)/12.6;
+ for(let i=0;i<ND;i++){const a0=-Math.PI/2+TAU*i/ND,a1=a0+TAU*.5/ND;g.beginPath();g.arc(c,c,r2,a0,a1);g.arc(c,c,r1,a1,a0,true);g.closePath();g.fill()}
+ const z1=r*(RZ-.9)/12.6,z2=r*(RZ+.9)/12.6,zw=Math.max(TAU*.5/N,TAU/90);
+ g.beginPath();g.arc(c,c,z2,-Math.PI/2,-Math.PI/2+zw);g.arc(c,c,z1,-Math.PI/2+zw,-Math.PI/2,true);g.closePath();g.fill();
+ g.globalCompositeOperation='source-over';
+ g.strokeStyle='#ff3b3b';g.lineWidth=10;g.beginPath();g.moveTo(c,c-r*.2);g.lineTo(c,c-z1+6);g.stroke();
+ g.fillStyle='#ff7ad9';g.font='bold 34px Arial';g.textAlign='center';g.fillText('Z',c+Math.cos(-Math.PI/2+zw/2)*(z1-34),c+Math.sin(-Math.PI/2+zw/2)*(z1-34)+12);
+ dtex.needsUpdate=true}
+// optique : 3 émetteurs (x < disque) et 3 récepteurs (x > disque)
+const OPT=[];
+function optic(col,name){
+ const o={g:new THREE.Group(),col};
+ const em=at(boxM(2,2.4,2.4,M(0x2a2f36)),-4,0,0);o.g.add(em);
+ o.led=at(cylX(.7,1,M(col,{emissive:col,emissiveIntensity:.9})),-2.7,0,0);o.g.add(o.led);
+ const rx=at(boxM(2,2.4,2.4,M(0x2a2f36)),4,0,0);o.g.add(rx);
+ o.rxm=M(0x1a1a40,{metalness:.4,emissive:col,emissiveIntensity:0});o.g.add(at(boxM(.5,1.6,1.6,o.rxm),2.8,0,0));
+ o.b1=at(cylX(.45,2.6,Gl(col,.75),10,true),-1.3,0,0);o.g.add(o.b1);
+ o.b2=at(cylX(.45,2.6,Gl(col,.75),10,true),1.4,0,0);o.g.add(o.b2);
+ o.g.position.x=XD;discG.parent.add(o.g);OPT.push(o);return o}
+const oA=optic(0xffd23f),oB=optic(0x5fb8ff),oZ=optic(0xff7ad9);
+// supports en U
+for(const o of[oA,oB])o.g.add(at(boxM(9.4,.8,2.4,M(0x2a2f36)),0,1.6,0));
+function placeOpt(o,r,phi){o.g.position.set(XD,r*Math.cos(phi),r*Math.sin(phi));o.g.rotation.x=phi}
+function placeB(){const m=Math.max(0,Math.round(ND*14/360-.25));placeOpt(oB,RT,TAU*(m+.25)/ND)}
+placeOpt(oA,RT,0);placeOpt(oZ,RZ,0);
+// étiquettes
+label("Codeur incrémental",new THREE.Vector3(XD-6,21,0),()=>V.dist>140);
+label('Disque à fentes',new THREE.Vector3(XD,-9,7));
+label('Voie A',()=>oA.g.localToWorld(new THREE.Vector3(4,2,0)),null,'y');
+label('Voie B',()=>oB.g.localToWorld(new THREE.Vector3(4,2,0)),null,'b');
+label('Top zéro Z',()=>oZ.g.localToWorld(new THREE.Vector3(4,-1.5,0)),null,'p');
+label('Diodes (émetteurs)',new THREE.Vector3(XD-6,15,9),()=>V.dist<140);
+label('Récepteurs',new THREE.Vector3(XD+6,15,-9),()=>V.dist<140);
+label('Moteur asynchrone',new THREE.Vector3(-12,13,0),()=>V.dist>140);
+label('Rouleau Ø 100 mm',new THREE.Vector3(34,-2,6));
+label('Câble vers l\'automate',new THREE.Vector3(XD+16,-18,-26),()=>V.dist>140);
+const lbBox=label('Carton',()=>carton.position.clone().add(new THREE.Vector3(0,6,0)));
+
+/* ---------- état ---------- */
+const S={set:6,dir:1,w:0,th:0,slow:1,N:24,k:1,inp:'hsc',bw:true,count:0,cnt:0,lost:0,th0:0,gateT:0,gateC:0,vMes:0,origin:false,originDone:false,t:0,acc:50,lastDir:0};
+const kEff=()=>S.bw?S.k:Math.min(S.k,2);
+function resetCount(){S.cnt=0;S.count=0;S.lost=0;S.th0=S.th;S.gateC=0;S.vMes=0;S.originDone=false}
+const sig=th=>{const p=th*S.N;return{A:((p%1)+1)%1<.5,B:(((p-.25)%1)+1)%1<.5,Z:((th%1)+1)%1<.5/S.N}};
+drawDisc(S.N);placeB();
+
+/* ---------- commandes ---------- */
+function grp(id,cb){const b0=$(id);b0.onclick=e=>{const b=e.target.closest('button');if(!b)return;b0.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(b.dataset.v)}}
+// curseur non linéaire : précis aux petites vitesses
+const s2v=x=>x<=0?0:Math.max(1,Math.round(3000*Math.pow(x/1000,3)));const v2s=v=>Math.round(1000*Math.cbrt(v/3000));
+const setSpd=(v,fromSl)=>{S.set=+v;if(!fromSl)$('spd').value=v2s(v);$('spdv').textContent=big(v)+' tr/min'+(v>0&&v<=60?' (1 tour = '+fmt(60/v,v>=10?1:0)+' s)':'')};
+$('spd').oninput=e=>setSpd(s2v(+e.target.value),true);setSpd(6);
+$('pres').onclick=e=>{const b=e.target.closest('button');if(b)setSpd(b.dataset.s);if(S.dir===0)selDir(1)};
+function selDir(v){S.dir=+v;$('dir').querySelectorAll('button').forEach(x=>x.classList.toggle('act',x.dataset.v===String(v)))}
+grp('dir',v=>S.dir=+v);
+grp('slow',v=>S.slow=+v);
+grp('res',v=>{S.N=+v;drawDisc(S.N);placeB();resetCount()});
+grp('mul',v=>{S.k=+v;resetCount()});
+grp('inp',v=>{S.inp=v;resetCount()});
+$('bw').onclick=e=>{S.bw=!S.bw;e.target.classList.toggle('act',S.bw);e.target.textContent=S.bw?'Voie B câblée':'Voie B débranchée';resetCount()};
+$('raz').onclick=resetCount;
+$('pause').onclick=e=>{S.pause=!S.pause;e.target.textContent=S.pause?'Reprendre':'Pause';e.target.classList.toggle('on',S.pause);$('step').classList.toggle('hide',!S.pause)};
+$('step').onclick=()=>{S.step=(S.dir<0||(S.dir===0&&S.lastDir<0)?-1:1)/S.N};
+$('ori').onclick=()=>{S.origin=true;S.originDone=false};
+$('lbl').onclick=e=>{V.showLbl=!V.showLbl;e.target.classList.toggle('act',V.showLbl)};
+$('housing').onclick=e=>{const on=!e.target.classList.contains('act');e.target.classList.toggle('act',on);cap.visible=capEnd.visible=on};
+document.querySelectorAll('[data-cam]').forEach(b=>b.onclick=()=>{document.querySelectorAll('[data-cam]').forEach(x=>x.classList.toggle('act',x===b));V.go(b.dataset.cam);const on=b.dataset.cam==='all';cap.visible=capEnd.visible=on;$('housing').classList.toggle('act',on)});
+
+/* ---------- câblage ---------- */
+$('wir').innerHTML=`
+<rect x="8" y="22" width="120" height="170" rx="10" fill="#1b2026" stroke="#9aa6b2" stroke-width="2"/>
+<text x="68" y="44" text-anchor="middle" font-size="14" font-weight="700">Codeur</text>
+<text x="68" y="60" text-anchor="middle" font-size="11" fill="#9aa6b2" style="fill:#9aa6b2">24 V, sortie push-pull</text>
+<rect x="300" y="12" width="132" height="190" rx="8" fill="#1b2026" stroke="#9aa6b2" stroke-width="2"/>
+<text x="366" y="32" text-anchor="middle" font-size="13" font-weight="700" id="wT">Compteur rapide</text>
+${[['+24 V','#c8742c',76,'+24 V'],['0 V','#4d94e6',100,'0 V'],['A','#ffd23f',124,'I0.0'],['B','#5fb8ff',148,'I0.1'],['Z','#ff7ad9',172,'I0.2']].map(([n,c,y,io],i)=>`
+<text x="20" y="${y+4}" font-size="12" font-weight="700">${n}</text><circle cx="120" cy="${y}" r="4" fill="${c}"/>
+<line id="w${i}" x1="124" y1="${y}" x2="306" y2="${y}" stroke="${c}" stroke-width="3"/>
+<circle cx="310" cy="${y}" r="4" fill="${c}"/><text x="322" y="${y+4}" font-size="12" font-weight="700">${io}</text>
+${i>1?`<circle id="L${i}" cx="410" cy="${y}" r="7" fill="#333" stroke="#666"/>`:''}`).join('')}
+<g id="wcut" style="display:none"><rect x="196" y="138" width="40" height="20" fill="#1b2026"/><text x="216" y="153" text-anchor="middle" font-size="16" font-weight="800" style="fill:#ff6b6b">✕</text></g>`;
+
+/* ---------- chronogramme ---------- */
+const oc=$('osc'),og=oc.getContext('2d');
+function drawOsc(){
+ const W=oc.clientWidth,H=oc.clientHeight,dpr=Math.min(devicePixelRatio,2);if(oc.width!==W*dpr){oc.width=W*dpr;oc.height=H*dpr}
+ og.setTransform(dpr,0,0,dpr,0,0);og.clearRect(0,0,W,H);
+ const x0=34,pw=W-x0-8,fA=Math.abs(S.w)*S.N;
+ let T=fA<.05?2:clamp(8/fA,2e-5,2);
+ // base de temps « ronde »
+ const div=T/10,steps=[1,2,5];let e=Math.pow(10,Math.floor(Math.log10(div))),bd=e;for(const s of steps)if(s*e<=div*1.0001)bd=s*e;T=bd*10;
+ og.strokeStyle='#1f3a2a';og.lineWidth=1;for(let i=0;i<=10;i++){const x=x0+pw*i/10;og.beginPath();og.moveTo(x,6);og.lineTo(x,H-6);og.stroke()}
+ const rows=[['A','#ffd23f','A'],['B','#5fb8ff','B'],['Z','#ff7ad9','Z']],rh=(H-12)/3;
+ rows.forEach(([n,c,key],ri)=>{
+  const yb=6+rh*(ri+1)-12,yh=6+rh*ri+14;
+  og.fillStyle=c;og.font='bold 13px Inter,Arial';og.fillText(n,8,(yb+yh)/2+5);
+  if(key==='B'&&!S.bw){og.fillStyle='#ff6b6b';og.font='bold 12px Inter,Arial';og.fillText('voie B débranchée : rien n\'arrive à l\'automate',x0+10,(yb+yh)/2+4);return}
+  og.strokeStyle=c;og.lineWidth=2;og.beginPath();
+  for(let px=0;px<=pw;px++){const t=-T+T*px/pw,th=S.th+S.w*t;let v;
+   if(key==='Z'){const t2=t+T/pw,thb=S.th+S.w*t2;v=sig(th).Z||Math.floor(Math.min(th,thb))!==Math.floor(Math.max(th,thb))}
+   else v=sig(th)[key];
+   const y=v?yh:yb;if(px===0)og.moveTo(x0,y);else og.lineTo(x0+px,y)}
+  og.stroke()});
+ const u=bd>=1?fmt(bd,0)+' s':bd>=1e-3?fmt(bd*1e3,bd>=.01?0:1)+' ms':fmt(bd*1e6,0)+' µs';
+ $('tb').textContent='Base de temps : '+u+' par carreau (temps réel de la machine, sans le ralenti). À droite : maintenant.'}
+
+/* ---------- messages ---------- */
+function message(fA,fe,fmax){
+ if(!S.bw&&S.lastDir<0)return['e','<b>Voie B débranchée et moteur en marche arrière :</b> l\'automate ne reçoit que la voie A. Il voit des impulsions mais ne sait pas dans quel sens on tourne : le compteur continue d\'AUGMENTER alors que le tapis recule. La position est fausse. Rebranchez la voie B.'];
+ if(fe>fmax)return['e',`<b>Impulsions perdues !</b> Le codeur envoie ${hz(fe)} de fronts à compter, mais les entrées normales de l'automate ne suivent pas au-delà d'environ 50 Hz (filtre d'entrée + temps de cycle). Le compteur prend du retard : la distance et la vitesse mesurées sont fausses. Il faut une entrée de comptage rapide.`];
+ if(S.origin&&!S.originDone)return['w','<b>Prise d\'origine en cours :</b> l\'automate attend le prochain top zéro (voie Z, 1 impulsion par tour). Faites tourner le moteur : à son passage, le compteur sera remis à zéro, toujours au même angle du disque.'];
+ if(S.originDone&&S.t-S.oriT<4)return['g','<b>Origine prise.</b> Au passage de la fente Z, le compteur a été remis à 0. Après une coupure de courant, un codeur incrémental a « oublié » où il en était : il faut refaire cette prise d\'origine.'];
+
+ if(S.pause)return['w','<b>Simulation en pause.</b> Tout est figé : le disque, le compteur et le chronogramme. Prenez le temps de regarder quelle fente est devant les récepteurs A et B. Le bouton « Avancer d\'une fente » fait tourner le disque d\'une fente à la fois : regardez le compteur gagner 1 (en × 1). Cliquez sur « Reprendre » pour repartir.'];
+ if(Math.abs(S.w)<.001)return['','<b>Moteur à l\'arrêt.</b> Aucune fente ne défile : pas d\'impulsion. Choisissez une vitesse (6 tr/min pour bien voir les fentes passer devant les récepteurs).'];
+ if(!S.bw)return['w','<b>Voie B débranchée :</b> en marche avant le comptage est juste, mais l\'automate ne connaît pas le sens. Essayez la marche arrière pour voir le piège. Le comptage × 4 est aussi impossible sans la voie B.'];
+ if(S.slow===1&&fA>25)return['',`<b>Ça tourne trop vite pour l'œil :</b> la voie A change ${hz(fA)} fois par seconde (${S.N} fentes × ${fmt(Math.abs(S.w),2)} tr/s). L'automate, lui, compte tout grâce à son entrée rapide. Utilisez le ralenti pour voir les fentes passer.`];
+ const sens=S.w>0?'A passe à 1 <b>avant</b> B : sens avant, le compteur augmente.':'B passe à 1 <b>avant</b> A : sens arrière, le compteur diminue.';
+ return['g',`<b>Lecture du chronogramme :</b> chaque fente qui passe donne une impulsion sur A et sur B. ${sens} Z ne donne qu'une impulsion par tour.`]}
+
+/* ---------- boucle ---------- */
+let last=performance.now(),mk='';
+function frame(now){
+ const dtR=clamp((now-last)/1000,0,.05);last=now;const dt=S.pause?0:dtR/S.slow;S.t+=dtR;
+ const target=S.dir*S.set/60;S.w+=clamp(target-S.w,-S.acc*dt,S.acc*dt);
+ if(Math.abs(S.w)>1e-4)S.lastDir=Math.sign(S.w);
+ const thOld=S.th;S.th+=S.w*dt;if(S.step){S.th+=S.step;S.step=0}
+ // comptage
+ const k=kEff(),fA=Math.abs(S.w)*S.N,fe=fA*k,fmax=S.inp==='hsc'?100000:50;
+ let d=Math.floor(S.th*S.N*k)-Math.floor(thOld*S.N*k);
+ if(!S.bw)d=Math.abs(d);
+ let dc=d;if(fe>fmax){dc=d*fmax/fe;S.lost+=Math.abs(d-dc)}
+ S.cnt+=dc;S.count=Math.trunc(S.cnt);
+ // top zéro
+ if(S.origin&&Math.floor(S.th)!==Math.floor(thOld)){S.cnt=0;S.count=0;S.lost=0;S.th0=Math.round(S.th);S.origin=false;S.originDone=true;S.oriT=S.t;S.gateC=0}
+ // mesure de vitesse sur porte de 0,1 s
+ if(!S.pause)S.gateT+=dt;if(S.gateT>=.1){S.vMes=(S.cnt-S.gateC)/(S.N*k)/S.gateT*60;S.gateC=S.cnt;S.gateT=0}
+ // 3D
+ discG.rotation.x=TAU*S.th;roller.rotation.x=TAU*S.th;idler.rotation.x=TAU*S.th;
+ const distCm=S.th*Math.PI*10;
+ belt.forEach((m,i)=>{m.position.z=-(((i*7.5+distCm)%90)+90)%90});
+ carton.position.z=-8-(((distCm%74)+74)%74);
+ const s=sig(S.th),fast=!S.pause&&fA>30;
+ for(const [o,on,f] of[[oA,s.A,fast],[oB,s.B,fast],[oZ,s.Z,!S.pause&&Math.abs(S.w)>30]]){
+  const vis=f?.5:on?1:0;o.b2.visible=vis>0;o.b2.material.opacity=.75*(f?.5:1);o.rxm.emissiveIntensity=f?.5:on?1:0}
+ // affichages
+ const tn=Math.trunc(S.count/(S.N*k)),inT=S.count-tn*S.N*k;
+ if(tn!==S.tn){if(S.tn!==undefined&&Math.abs(S.count)>0){const f=$('tF');f.textContent=(tn>S.tn?'+1 tour !':'−1 tour')+' ('+big(S.N*k)+' impulsions)';const tb=$('tour');tb.classList.remove('flash');void tb.offsetWidth;tb.classList.add('flash')}S.tn=tn}
+ $('tN').textContent=tn;$('tI').textContent=big(Math.abs(inT))+' / '+big(S.N*k)+' impulsions dans ce tour';$('tBar').style.width=(Math.abs(inT)/(S.N*k)*100)+'%';
+ const tours=S.count/(S.N*k),pos=S.cnt/(S.N*k)*Math.PI*100;
+ $('k1').textContent=big(S.count);
+ $('k2').textContent=fmt(tours,2);
+ $('k3').textContent=fmt(((tours%1)+1)%1*360,0)+'°';
+ $('k4').textContent=big(S.vMes);$('k4').className=S.lost>0&&fe>fmax?'e':'';
+ $('k5').textContent=hz(fA);
+ $('k6').textContent=Math.abs(S.w)<1e-3?'–':!S.bw?'inconnu':S.w>0?'avant (+)':'arrière (−)';$('k6').className=!S.bw&&Math.abs(S.w)>1e-3?'e':'';
+ $('k7').textContent=big(pos)+' mm';
+ $('k8').textContent=big(S.lost);$('k8').className=S.lost>=1?'e':'g';
+ const st=S.pause?'Pause':Math.abs(S.w)<1e-3?'Arrêt':big(Math.abs(S.w)*60)+' tr/min '+(S.w>0?'avant':'arrière');$('stC').textContent=st;$('stC').className='pill '+(Math.abs(S.w)>1e-3?'on':'');
+ $('stIn').textContent=fast?`I0.0 et I0.1 clignotent à ${hz(fA)}`:`I0.0 = ${+s.A} · I0.1 = ${S.bw?+s.B:0} · I0.2 = ${+s.Z}`;
+ $('stIn').className='pill '+(fe>fmax||(!S.bw&&S.lastDir<0)?'err':'');
+ [[2,s.A,'#ffd23f',fast],[3,S.bw&&s.B,'#5fb8ff',fast&&S.bw],[4,s.Z,'#ff7ad9',!S.pause&&Math.abs(S.w)>30]].forEach(([i,on,c,f])=>{const L=$('L'+i);L.setAttribute('fill',f?c:on?c:'#333');L.setAttribute('opacity',f?.55:1)});
+ $('w3').setAttribute('stroke-dasharray',S.bw?'':'6 5');$('wcut').style.display=S.bw?'none':'';
+ $('wT').textContent=S.inp==='hsc'?'Compteur rapide':'Entrées normales';
+ const kn=S.N*k;
+ $('calc').innerHTML=`<b>Les calculs de l'automate</b><br>Points comptés par tour : ${S.N} × ${k} = <b>${big(kn)}</b><br>Tours = ${big(S.count)} ÷ ${big(kn)} = <b>${fmt(tours,2)}</b><br>Distance = ${fmt(tours,2)} × π × 100 mm = <b>${big(pos)} mm</b><br>Vitesse = impulsions en 0,1 s ÷ ${big(kn)} × 600 = <b>${big(S.vMes)} tr/min</b><br>Fréquence A = ${S.N} × ${big(Math.abs(S.w)*60)} ÷ 60 = <b>${hz(fA)}</b>`;
+ const [mc,mt]=message(fA,fe,fmax);if(mk!==mt){const m=$('msg');m.innerHTML=mt;m.className='msg '+mc;mk=mt}
+ drawOsc();render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- QCM ---------- */
+const QZ=[
+ ['Un codeur de 500 points par tour fait un tour complet. Combien d\'impulsions envoie-t-il sur la voie A ?',['1','500','2000'],1,'La résolution (en points par tour) est le nombre de fentes du disque : 500 fentes, donc 500 impulsions sur A pour un tour.'],
+ ['L\'automate a compté 12 000 impulsions avec un codeur de 600 points par tour (comptage × 1). Combien de tours le moteur a-t-il faits ?',['20 tours','7 200 tours','2 tours'],0,'Tours = impulsions comptées ÷ points par tour = 12 000 ÷ 600 = 20 tours. Dans la simulation, le tour est compté à la 24e impulsion avec le disque de 24 fentes.'],
+ ['Pourquoi le codeur a-t-il une voie B en plus de la voie A ?',['Pour connaître le sens de rotation','Pour doubler la vitesse du moteur','Pour alimenter le codeur'],0,'Avec A seule, l\'automate sait combien de fentes passent, mais pas dans quel sens. B est décalée d\'un quart de période : l\'ordre dans lequel A et B passent à 1 donne le sens.'],
+ ['Sur le chronogramme, A passe à 1 juste AVANT B. Que fait le compteur de l\'automate ?',['Il augmente : le moteur tourne en marche avant','Il diminue : le moteur tourne en marche arrière','Rien : il faut la voie Z pour compter'],0,'A en avance sur B = marche avant, le compteur augmente (+1 à chaque impulsion). Vérifiez avec le bouton Pause : regardez quel signal monte en premier.'],
+ ['Codeur de 100 points par tour (comptage × 1). L\'automate compte 50 impulsions en 0,1 s. À quelle vitesse tourne le moteur ?',['50 tr/min','300 tr/min','500 tr/min'],1,'50 impulsions ÷ 100 points = 0,5 tour en 0,1 s, soit 5 tours par seconde. 5 × 60 = 300 tr/min. C\'est ainsi que l\'automate mesure la vitesse avec un codeur.'],
+ ['À quoi sert la voie Z (top zéro) ?',['À donner le sens de rotation','À donner 1 seule impulsion par tour, toujours au même endroit, pour la prise d\'origine','À compter plus vite'],1,'Z ne passe qu\'une fois par tour, à un angle fixe du disque : c\'est le repère pour remettre le compteur à zéro au bon endroit (prise d\'origine).'],
+ ['Après une coupure de courant, que se passe-t-il avec un codeur incrémental ?',['Il garde la position en mémoire','L\'automate a perdu la position : il faut refaire une prise d\'origine','Il faut le remplacer'],1,'L\'incrémental ne fait que compter des impulsions : à la remise sous tension, l\'automate ne sait plus où en est la machine. Il faut refaire la prise d\'origine (capteur d\'origine + top Z). Le codeur absolu, lui, connaît sa position tout de suite.'],
+ ['Moteur à 1500 tr/min avec un codeur de 1000 points : 25 000 impulsions par seconde. Sur quelle entrée de l\'automate le brancher ?',['Une entrée TOR normale','Une entrée de comptage rapide','Une entrée analogique 4-20 mA'],1,'Une entrée normale est filtrée et lue une fois par cycle : elle rate les impulsions au-delà de quelques dizaines de Hz. Le compteur rapide suit jusqu\'à 100 kHz environ. Essayez « Entrées normales » à 300 tr/min dans la simulation.']];
+$('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
+const found=new Set();$('score').textContent=`Trouvées : 0 / ${QZ.length}`;
+$('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q,ex=$('ex'+i);
+ if(+b.dataset.a!==QZ[i][2]){if(!found.has(i)){b.classList.add('ko');ex.className='ex ko';ex.textContent='Faux. Essayez une autre réponse.'}return}
+ b.parentElement.querySelectorAll('button').forEach(x=>x.classList.remove('ko'));b.classList.add('ok');ex.className='ex';ex.innerHTML='<b style="color:#4fd28a">Juste.</b> '+QZ[i][3];found.add(i);$('score').textContent=`Trouvées : ${found.size} / ${QZ.length}`};
+}
+</script>
+</body></html>
