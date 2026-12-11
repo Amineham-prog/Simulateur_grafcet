@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonde PT100 et thermocouple en 3D</title>
+<meta name="claude:search" content="Simulation 3D d'une sonde PT100 plongée dans un bain d'huile et d'un thermocouple K, J ou T dans un four, côte à côte. Boîtier transparent, rotation à la souris. On règle la température et on voit la résistance ou la tension, la courbe caractéristique, l'enregistrement, le transmetteur 4-20 mA et la valeur lue par l'automate. Erreurs à tester : montage 2, 3 ou 4 fils, longueur de câble, soudure froide, câble cuivre au lieu du câble de compensation, polarité inversée, fil coupé. Dix questions guidées qui règlent la simulation toutes seules, et un tableau comparatif.">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
+   IDEA: deux sondes de température sur leur procédé : bain d'huile et four
+   PICTURE: PT100 et thermocouple en 3D, gaine transparente, chaleur animée, transmetteur et API
+   COLOUR and TYPE: fond noir, cyan PT100, orange thermocouple, vert/rouge d'état ; Inter
+   LAYOUT: 2 colonnes sur écran de bureau, réglages + courbes + câblage sous chaque vue, comparatif et quiz en bas */
+:root{color-scheme:dark;--ink:#eef1f5;--mut:#9aa6b2;--card:#14181d;--line:#2c333b;--pt:#3fb6d8;--tc:#ef8a2b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#000;color:var(--ink);font:16px/1.5 Inter,"Segoe UI",Arial,sans-serif;overflow-x:clip}
+.wrap{max-width:1800px;margin:0 auto;padding:20px max(2vw,14px) 40px}
+.tag{display:inline-block;background:#0e2a22;color:#5fd3ad;font-weight:700;font-size:13px;padding:5px 14px;border-radius:20px}
+h1{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:10px 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 14px;max-width:1150px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+@media(max-width:1100px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pan{border:2px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.pan.p{border-top:6px solid var(--pt)}.pan.t{border-top:6px solid var(--tc)}
+.pan h2{font-size:22px;margin:0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.pill{font-size:14px;font-weight:800;padding:4px 12px;border-radius:20px;background:#1e242b;color:#9aa6b2;white-space:nowrap}
+.pill.on{background:#1f7a45;color:#fff}.pill.err{background:#8a1f1f;color:#fff}
+.cv{height:540px;position:relative;cursor:grab;background:radial-gradient(circle at 50% 40%,#2a3038,#0b0d10);border-radius:10px;overflow:hidden;touch-action:none}
+.cv:active{cursor:grabbing}.cv canvas{display:block;width:100%;height:100%}
+.lbl{position:absolute;transform:translate(-50%,-130%);background:rgba(10,12,15,.85);border:1px solid #3a434d;border-radius:4px;padding:0 4px;font-size:10px;line-height:1.4;font-weight:700;white-space:nowrap;pointer-events:none;color:#eef1f5}
+.lbl.h{border-color:#ef8a2b;color:#ffb066}.lbl.c{border-color:var(--pt);color:#9fe3f5}.lbl.r{border-color:#ff6b6b;color:#ffb3b3}
+.hint{position:absolute;left:10px;bottom:8px;font-size:11px;color:var(--mut);pointer-events:none}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;min-height:44px;border-radius:10px;border:2px solid var(--line);cursor:pointer;padding:6px 12px;background:#1b2026;color:var(--ink)}
+button:focus-visible{outline:3px solid #4d94e6;outline-offset:2px}
+button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
+.pan.p button.act{background:#1d7f9c;border-color:var(--pt);color:#fff}.pan.t button.act{background:#b0601a;border-color:var(--tc);color:#fff}
+.pan button.bad.act{background:#8a1f1f;border-color:#ff6b6b;color:#fff}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+@media(max-width:700px){.ctl{grid-template-columns:minmax(0,1fr)}}
+label{font-weight:700;display:block;margin-bottom:4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:40px;padding:4px 10px;font-size:15px}
+input[type=range]{width:100%;height:30px}
+.small{font-size:13px;color:var(--mut)}
+.out{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px}
+@media(max-width:700px){.out{grid-template-columns:minmax(0,1fr)}}
+.osc{background:#0f1a14;border-radius:10px;height:190px;position:relative}.osc canvas{position:absolute;inset:0;width:100%;height:100%}
+.wir{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px}.wir svg{width:100%;height:auto;display:block}
+.wir svg text{fill:#eef1f5}
+.kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
+.kv b{display:block;font-size:22px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
+.kv b.e{color:#ff6b6b}.kv b.g{color:#4fd28a}
+.msg{padding:10px 14px;border-radius:10px;background:#0d1014;border:1px solid var(--line);border-left:5px solid #4d94e6;min-height:78px}
+.msg.g{border-left-color:#2ecc71}.msg.w{border-left-color:#e67e22}.msg.e{border-left-color:#ff6b6b}
+h3{font-size:24px;margin:30px 0 6px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}thead th:nth-child(2){color:var(--pt)}thead th:nth-child(3){color:var(--tc)}
+.scroll{overflow-x:auto}
+.quiz{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-top:8px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.q p{margin:0 0 6px;font-weight:700}
+.q button{display:block;width:100%;text-align:left;margin-top:6px;background:#1b2026;color:var(--ink);border-color:var(--line);font-weight:600}
+.q button.ok{background:#0f3321;border-color:#2ecc71;color:#bff0d3}.q button.ko{background:#3a1414;border-color:#ff6b6b;color:#ffc9c9}
+.q .go{background:#10262e;border-color:#3fb6d8;color:#9fe3f5;font-weight:700}.q .go.t{background:#2e1c0c;border-color:#ef8a2b;color:#ffcf9a}
+.q .ex{font-size:14px;color:var(--mut);margin-top:6px}.q .ex.ko{color:#ff8a8a;font-weight:700}
+#score{font-weight:800}
+</style></head><body>
+<div class="wrap">
+<span class="tag">CAPTEURS DE TEMPÉRATURE · SIMULATION 3D</span>
+<h1>Sonde PT100 et thermocouple : comment ça marche ?</h1>
+<p class="sub">À gauche, une sonde PT100 plongée dans un bain d'huile. À droite, un thermocouple dans un four. La gaine est transparente : on voit le fil de platine, la soudure chaude, les fils internes et le transmetteur. Réglez la température, puis testez les erreurs de câblage et regardez ce que lit l'automate. Faites tourner la vue à la souris, molette pour zoomer.</p>
+
+<div class="cols">
+<!-- ============ PT100 ============ -->
+<section class="pan p" id="pP">
+ <h2><span>Sonde PT100</span> <span class="pill" id="stP">API : –</span></h2>
+ <div class="cv" id="cvP"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="autoP">Cycle chauffe / refroidissement</button>
+  <button id="lblP" class="act">Étiquettes</button>
+  <button id="boxP">Masquer la gaine</button>
+  <button id="viewP">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <label for="cP">Consigne du bain d'huile : <span id="cPv">80 °C</span></label>
+   <input type="range" id="cP" min="0" max="250" step="1" value="80">
+   <div class="small">Le transmetteur est réglé sur 0 à 200 °C → 4 à 20 mA.</div>
+   <label style="margin-top:6px">Raccordement de la sonde</label>
+   <div class="chips" id="wP"><button data-v="2">2 fils</button><button data-v="3" class="act">3 fils</button><button data-v="4">4 fils</button></div>
+  </div>
+  <div>
+   <label for="lP">Longueur du câble sonde → transmetteur : <span id="lPv">20 m</span></label>
+   <input type="range" id="lP" min="0" max="100" step="1" value="20">
+   <div class="small">Câble cuivre 0,5 mm² : environ 0,036 Ω par mètre et par fil.</div>
+   <label style="margin-top:6px">Panne</label>
+   <div class="chips"><button id="brP" class="bad">Couper un fil de la sonde</button></div>
+  </div>
+ </div>
+ <div class="kv">
+  <div><span>Bain d'huile</span><b id="kP1">20 °C</b></div>
+  <div><span>Résistance de la sonde</span><b id="kP2">107,8 Ω</b></div>
+  <div><span>Signal transmetteur</span><b id="kP3">5,6 mA</b></div>
+  <div><span>Lu par l'API</span><b id="kP4">20 °C</b></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="chP"></canvas></div>
+  <div class="wir"><svg id="sP" viewBox="0 0 320 170"></svg></div>
+ </div>
+ <div class="msg" id="mP"></div>
+</section>
+
+<!-- ============ THERMOCOUPLE ============ -->
+<section class="pan t" id="pT">
+ <h2><span>Thermocouple type <span id="tyT">K</span></span> <span class="pill" id="stT">API : –</span></h2>
+ <div class="cv" id="cvT"><span class="hint">Glisser pour tourner · molette pour zoomer</span></div>
+ <div class="tools">
+  <button id="autoT">Cycle chauffe / refroidissement</button>
+  <button id="lblT" class="act">Étiquettes</button>
+  <button id="boxT">Masquer la gaine</button>
+  <button id="viewT">Recentrer la vue</button>
+ </div>
+ <div class="ctl">
+  <div>
+   <label>Type de thermocouple</label>
+   <div class="chips" id="typT"><button data-v="K" class="act">K (jusqu'à 1200 °C)</button><button data-v="J">J (750 °C)</button><button data-v="T">T (350 °C)</button></div>
+   <label for="cT" style="margin-top:6px">Consigne du four : <span id="cTv">600 °C</span></label>
+   <input type="range" id="cT" min="20" max="1200" step="5" value="600">
+   <div class="small" id="rgT">Le transmetteur est réglé sur 0 à 1200 °C → 4 à 20 mA.</div>
+   <label for="fT" style="margin-top:6px">Température de l'armoire (soudure froide) : <span id="fTv">25 °C</span></label>
+   <input type="range" id="fT" min="0" max="50" step="1" value="25">
+  </div>
+  <div>
+   <label>Compensation de soudure froide</label>
+   <div class="chips" id="cjT"><button data-v="1" class="act">Activée</button><button data-v="0" class="bad">Désactivée</button></div>
+   <label style="margin-top:6px">Câble tête → armoire</label>
+   <div class="chips" id="cbT"><button data-v="comp" class="act">Câble de compensation</button><button data-v="cu" class="bad">Câble cuivre ordinaire</button></div>
+   <label style="margin-top:6px">Polarité</label>
+   <div class="chips" id="poT"><button data-v="0" class="act">Correcte</button><button data-v="1" class="bad">+ et − inversés</button></div>
+   <label style="margin-top:6px">Panne</label>
+   <div class="chips"><button id="brT" class="bad">Couper un fil du thermocouple</button></div>
+  </div>
+ </div>
+ <div class="kv">
+  <div><span>Four</span><b id="kT1">20 °C</b></div>
+  <div><span>Tension du thermocouple</span><b id="kT2">0 mV</b></div>
+  <div><span>Signal transmetteur</span><b id="kT3">4 mA</b></div>
+  <div><span>Lu par l'API</span><b id="kT4">20 °C</b></div>
+ </div>
+ <div class="out">
+  <div class="osc"><canvas id="chT"></canvas></div>
+  <div class="wir"><svg id="sT" viewBox="0 0 320 170"></svg></div>
+ </div>
+ <div class="msg" id="mT"></div>
+</section>
+</div>
+
+<h3>Manipulations guidées : 10 questions</h3>
+<p class="small">Pour chaque question, cliquez sur « Régler la simulation » : les réglages se font tout seuls et la page remonte vers la bonne vue. Attendez que la température se stabilise, observez, puis choisissez votre réponse. <span id="score2"></span></p>
+<div class="quiz" id="manip"></div>
+
+<h3>PT100 ou thermocouple : lequel choisir ?</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Sonde PT100</th><th>Thermocouple</th></tr></thead>
+<tbody>
+<tr><th>Principe</th><td>Un fil de <b>platine</b> dont la <b>résistance augmente</b> avec la température : 100 Ω à 0 °C, 138,5 Ω à 100 °C (≈ +0,385 Ω par °C)</td><td>Deux <b>métaux différents soudés</b> : la soudure chaude produit une <b>petite tension</b> (effet Seebeck), environ 41 µV par °C pour le type K</td></tr>
+<tr><th>Grandeur de sortie</th><td>Une résistance (Ω) : il faut lui envoyer un petit courant de mesure (≈ 1 mA)</td><td>Une tension très faible (mV), sans alimentation</td></tr>
+<tr><th>Plage</th><td>−200 à +600 °C (le plus souvent −50 à 400 °C)</td><td>K : −200 à 1200 °C · J : −40 à 750 °C · T : −200 à 350 °C · S (platine) : jusqu'à 1600 °C</td></tr>
+<tr><th>Précision</th><td><b>Très bonne</b> : classe A ± 0,15 °C à 0 °C, classe B ± 0,3 °C</td><td>Moyenne : ± 1,5 à 2,5 °C (classe 1 ou 2)</td></tr>
+<tr><th>Temps de réponse</th><td>Plus lent (élément plus gros)</td><td><b>Plus rapide</b> (soudure toute petite)</td></tr>
+<tr><th>Raccordement</th><td>2, 3 ou 4 fils, câble cuivre. <b>3 fils</b> en industrie, 4 fils en précision. Le montage 2 fils ajoute la résistance du câble</td><td>2 fils polarisés (+ / −). Rallonge avec un <b>câble de compensation</b> du même type. Le transmetteur doit faire la <b>compensation de soudure froide</b></td></tr>
+<tr><th>Points faibles</th><td>Pas pour les très hautes températures, fragile aux chocs, plus cher</td><td>Moins précis, signal faible sensible aux parasites, erreurs de câble et de polarité</td></tr>
+<tr><th>Usages typiques</th><td>Agroalimentaire, chauffage, eau, huile, pharmacie : quand on veut de la précision</td><td>Fours, fonderie, traitement thermique, gaz d'échappement, moules de presse : haute température et réactivité</td></tr>
+<tr><th>Vers l'automate</th><td colspan="2">Le plus simple : un <b>transmetteur 4-20 mA</b> (dans la tête de sonde ou sur rail DIN) branché sur une entrée analogique courant. Sinon une carte d'entrées spéciale « RTD » ou « TC » sur l'automate. 4 mA = bas d'échelle, 20 mA = haut d'échelle, plus de 20,5 mA ou moins de 3,6 mA = défaut (fil coupé).</td></tr>
+</tbody></table></div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const fmt=(v,d=1)=>{const p=Math.pow(10,d);return(Math.round(v*p)/p).toFixed(d).replace('.',',')};
+const f0=v=>String(Math.round(v)).replace('-','−');
+
+/* ---------- physique ---------- */
+// PT100 : Callendar-Van Dusen (T ≥ 0 °C)
+const A=3.9083e-3,B=-5.775e-7;
+const Rpt=T=>100*(1+A*T+B*T*T);
+const Tpt=R=>(-A+Math.sqrt(A*A-4*B*(1-R/100)))/(2*B);
+// thermocouples : tables CEI 60584 (mV)
+const TT={
+ K:{max:1200,pos:'Vert',posC:0x2ea84f,posCss:'#2ea84f',cab:0x2ea84f,met:'Chromel (+) / Alumel (−)',
+  tab:[[-200,-5.891],[-100,-3.554],[0,0],[100,4.096],[200,8.138],[300,12.209],[400,16.397],[500,20.644],[600,24.905],[700,29.129],[800,33.275],[900,37.326],[1000,41.276],[1100,45.119],[1200,48.838]]},
+ J:{max:750,pos:'Noir',posC:0x3b3b3b,posCss:'#777',cab:0x2a2a2a,met:'Fer (+) / Constantan (−)',
+  tab:[[-200,-7.890],[-100,-4.633],[0,0],[100,5.269],[200,10.779],[300,16.327],[400,21.848],[500,27.393],[600,33.102],[700,39.132],[750,42.281]]},
+ T:{max:350,pos:'Marron',posC:0x8b5a2b,posCss:'#a86e38',cab:0x8b5a2b,met:'Cuivre (+) / Constantan (−)',
+  tab:[[-200,-5.603],[-100,-3.379],[0,0],[100,4.279],[200,9.288],[300,14.862],[400,20.872]]}};
+function lin(x,tab,i0,i1){let i=0;while(i<tab.length-2&&x>tab[i+1][i0])i++;const a=tab[i],b=tab[i+1];return a[i1]+(x-a[i0])*(b[i1]-a[i1])/(b[i0]-a[i0])}
+const Etc=(T,ty)=>lin(T,TT[ty].tab,0,1), Ttc=(E,ty)=>lin(E,TT[ty].tab,1,0);
+const mA=(T,max)=>clamp(4+16*T/max,3.8,20.5);
+const IW=m=>Math.round((m-4)/16*27648);
+
+/* ---------- outils three ---------- */
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.1},o));
+const Tr=(c,op,o={})=>M(c,Object.assign({transparent:true,opacity:op,depthWrite:false},o));
+const cylY=(r1,r2,h,m,seg=36,open=false)=>new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,seg,1,open),m);
+const boxM=(x,y,z,m)=>new THREE.Mesh(new THREE.BoxGeometry(x,y,z),m);
+function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
+function tube(pts,r,m,seg=40){return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),seg,r,6,false),m)}
+const lerpC=(stops,t)=>{let i=0;while(i<stops.length-2&&t>stops[i+1][0])i++;const a=stops[i],b=stops[i+1],k=clamp((t-a[0])/(b[0]-a[0]),0,1);return new THREE.Color(a[1]).lerp(new THREE.Color(b[1]),k)};
+
+function makeView(box,home){
+ const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(34,1,1,3000);
+ const r=new THREE.WebGLRenderer({antialias:true,alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,2));box.prepend(r.domElement);
+ scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.85));
+ const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(40,90,70);scene.add(d1);
+ const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(-60,-20,-50);scene.add(d2);
+ const v={scene,cam,r,box,home,labels:[],showLbl:true,drag:null};
+ v.reset=()=>{v.t=new THREE.Vector3(...home.t);v.dist=home.dist;v.rotY=home.rotY;v.rotX=home.rotX};v.reset();
+ box.addEventListener('pointerdown',e=>{v.drag=[e.clientX,e.clientY,v.rotY,v.rotX];box.setPointerCapture(e.pointerId)});
+ box.addEventListener('pointermove',e=>{if(!v.drag)return;v.rotY=v.drag[2]-(e.clientX-v.drag[0])*.01;v.rotX=clamp(v.drag[3]+(e.clientY-v.drag[1])*.006,-.7,1.2)});
+ box.addEventListener('pointerup',()=>v.drag=null);
+ box.addEventListener('wheel',e=>{e.preventDefault();v.dist=clamp(v.dist*(1+e.deltaY*.001),50,400)},{passive:false});
+ v.label=(text,pos,show,cls='')=>{const el=document.createElement('div');el.className='lbl '+cls;el.textContent=text;box.appendChild(el);const L={el,pos,show};v.labels.push(L);return L};
+ const p=new THREE.Vector3();
+ v.render=()=>{const w=box.clientWidth,h=box.clientHeight;if(v.w!==w||v.h!==h){r.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();v.w=w;v.h=h}
+  cam.position.set(v.t.x+v.dist*Math.sin(v.rotY)*Math.cos(v.rotX),v.t.y+v.dist*Math.sin(v.rotX),v.t.z+v.dist*Math.cos(v.rotY)*Math.cos(v.rotX));cam.lookAt(v.t);r.render(scene,cam);
+  for(const L of v.labels){const ok=v.showLbl&&(!L.show||L.show());if(ok){p.copy(typeof L.pos==='function'?L.pos():L.pos).project(cam);if(p.z>1)L.el.style.display='none';else{L.el.style.display='block';L.el.style.left=((p.x+1)/2*w)+'px';L.el.style.top=((1-p.y)/2*h)+'px'}}else L.el.style.display='none'}};
+ return v}
+
+/* tête de raccordement (y0 = bas) */
+function head(s,y0,col=0x9aa6b2){const g=new THREE.Group(),m=Tr(col,.28,{metalness:.6,roughness:.35});
+ g.add(at(cylY(9,9,10,m),0,y0+5));g.add(at(cylY(9.6,9.6,2,Tr(col,.4,{metalness:.6})),0,y0+11));
+ g.add(at(cylY(3.4,3.4,4,M(0x6b7580,{metalness:.6})),0,y0-1.5));
+ const gl=cylY(2.4,2.4,5,M(0x3a3f46));gl.rotation.z=Math.PI/2;g.add(at(gl,11,y0+5));s.add(g);return g}
+/* points qui circulent le long d'une courbe */
+function flow(s,pts,n,col,r=.45){const cu=new THREE.CatmullRomCurve3(pts),m=M(col,{emissive:col,emissiveIntensity:.8}),arr=[];
+ for(let i=0;i<n;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(r,8,8),m);d.userData.f=i/n;arr.push(d);s.add(d)}
+ return{cu,arr,m,move(dt,sp){for(const d of arr){d.userData.f=((d.userData.f+dt*sp)%1+1)%1;d.position.copy(cu.getPointAt(d.userData.f))}},vis(b){arr.forEach(d=>d.visible=b)}}}
+/* échanges de chaleur autour de la pointe */
+function heatDots(s,cx,cy,n){const arr=[],mH=M(0xff7a1a,{emissive:0xff7a1a,emissiveIntensity:.9}),mC=M(0x4fc3ff,{emissive:0x4fc3ff,emissiveIntensity:.9});
+ for(let i=0;i<n;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(.55,8,8),mH);d.userData={a:i/n*Math.PI*2+(i%2)*.3,y:cy+((i*7)%9-4)*1.3,f:(i*.37)%1};arr.push(d);s.add(d)}
+ return{set(dir,dt){for(const d of arr){d.visible=dir!==0;if(!dir)continue;d.material=dir>0?mH:mC;const u=d.userData;u.f=(u.f+dt*.7)%1;const r=dir>0?12-8.5*u.f:3.5+8.5*u.f;d.position.set(cx+r*Math.cos(u.a),u.y,r*Math.sin(u.a))}}}}
+
+/* ======================= PT100 ======================= */
+const P={cons:80,Tp:20,Ts:20,w:3,L:20,br:false,auto:false,box:true,hist:[],ht:0};
+const vP=makeView($('cvP'),{t:[2,-8,0],dist:195,rotY:.75,rotX:.28});
+{const s=vP.scene;
+ // cuve
+ const wm=Tr(0xcfe0ec,.16,{side:THREE.DoubleSide,metalness:.3});
+ s.add(at(boxM(64,62,.6,wm),0,-19,23),at(boxM(64,62,.6,wm),0,-19,-23),at(boxM(.6,62,46,wm),32,-19),at(boxM(.6,62,46,wm),-32,-19),at(boxM(64,.8,46,Tr(0x8a96a2,.55,{metalness:.5})),0,-50));
+ s.add(at(boxM(66,1.6,48,Tr(0x8a96a2,.3,{metalness:.6,roughness:.3})),0,12.8));
+ s.add(at(boxM(80,2,64,M(0x30363e,{roughness:.9})),0,-52));}
+const oil=at(boxM(63,54,45,Tr(0xc8a040,.38)),0,-23);vP.scene.add(oil);
+const oilTop=at(boxM(63,.3,45,Tr(0xffffff,.12)),0,4.2);vP.scene.add(oilTop);
+// résistance chauffante (serpentin au fond)
+const heaterM=M(0x6b4a3a,{metalness:.5,roughness:.4,emissive:0x000000});
+{const pts=[];for(let i=0;i<=120;i++){const a=i/120*Math.PI*2*2.2;pts.push(V(-6+20*Math.cos(a)*.9,-45+Math.sin(i/120*Math.PI*4)*.8,14*Math.sin(a)))}
+ vP.scene.add(tube(pts,.9,heaterM,240));
+ for(const z of[-9,-5])vP.scene.add(tube([V(-24,-45,z),V(-28,-44,z),V(-28,0,z),V(-28,14,z)],.9,heaterM,20));}
+// bulles de chaleur
+const bub=[];for(let i=0;i<26;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.5+.4*(i%3),8,8),Tr(0xffd9a0,.55,{emissive:0xff8a2a,emissiveIntensity:.5}));b.userData={x:-24+((i*13)%40),z:-14+((i*7)%28),f:(i*.29)%1};bub.push(b);vP.scene.add(b)}
+// sonde
+const gPgaine=new THREE.Group();
+gPgaine.add(at(cylY(3,3,66,Tr(0xc8d0d8,.25,{metalness:.85,roughness:.25})),0,-8));
+gPgaine.add(at(new THREE.Mesh(new THREE.SphereGeometry(3,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),Tr(0xc8d0d8,.25,{metalness:.85,roughness:.25})),0,-41));
+gPgaine.add(at(cylY(2.6,2.6,62,Tr(0xf5f2ea,.12)),0,-9));
+vP.scene.add(gPgaine);
+{const nut=cylY(5.5,5.5,4,Tr(0xaab2bb,.45,{metalness:.8,roughness:.3}),6);vP.scene.add(at(nut,0,15.6));}
+head(vP.scene,26);
+// transmetteur dans la tête
+const txP=new THREE.Group();txP.add(at(cylY(7,7,3,M(0x1d2a33)),0,33));txP.add(at(cylY(4,4,.3,M(0x3fb6d8,{emissive:0x0b4050})),0,34.6));vP.scene.add(txP);
+// élément platine (hélice)
+const ptM=M(0xd8dde3,{metalness:.9,roughness:.25,emissive:0x000000});
+{const pts=[];for(let i=0;i<=160;i++){const t=i/160,a=t*Math.PI*2*9;pts.push(V(1.15*Math.cos(a),-39.5+8*t,1.15*Math.sin(a)))}vP.scene.add(tube(pts,.22,ptM,400));
+ vP.scene.add(at(cylY(.55,.55,8.5,M(0xeee8dc,{roughness:.8})),0,-35.5));}
+// fils internes : rouge, rouge, blanc, blanc
+const wireDef=[[-1.2,-.6,0xd23b3b,-31.5],[-1.2,.6,0xd23b3b,-31.5],[1.2,-.6,0xf0f0f0,-39.5],[1.2,.6,0xf0f0f0,-39.5]];
+const wiresP=wireDef.map(([x,z,c,y0])=>{const w=tube([V(x*.9,y0,z*.6),V(x,y0+3,z),V(x,20,z),V(x*2,31.5,z*3)],.26,M(c,{roughness:.6}),30);vP.scene.add(w);return w});
+// fil coupé : petit éclat
+const breakP=at(new THREE.Mesh(new THREE.SphereGeometry(1.2,10,10),M(0xff3b3b,{emissive:0xff2020,emissiveIntensity:.8})),-1.2,0,-.6);breakP.visible=false;vP.scene.add(breakP);
+// courant de mesure
+const curP=flow(vP.scene,[V(-1.2,31,-.6),V(-1.2,0,-.6),V(-1.2,-31,-.6),V(0,-35,0),V(1.2,-39,-.6),V(1.2,0,-.6),V(1.2,31,-.6)],12,0xfff27a,.4);
+const hdP=heatDots(vP.scene,0,-35,16);
+// câble vers l'armoire
+vP.scene.add(tube([V(13,31,0),V(24,31,0),V(34,26,0),V(46,22,0)],1.4,M(0x5b6470,{roughness:.7}),20));
+vP.label('Élément Pt100 (fil de platine)',V(0,-39,0),null,'c');
+vP.label('Isolant (poudre MgO)',V(0,-24,2),null);
+vP.label('Gaine inox',()=>V(3,-14,0),()=>P.box);
+vP.label('Fils internes rouge / blanc',V(0,5,0),null);
+vP.label('Raccord fileté',V(0,17.5,0),null);
+vP.label('Tête de raccordement',V(0,39,0),null);
+vP.label('Transmetteur 4-20 mA',V(0,35,0),null,'c');
+vP.label('Câble vers l\'API',V(44,23,0),null);
+vP.label('Bain d\'huile',V(-18,-8,0),null);
+vP.label('Résistance chauffante',V(-6,-46,15),null,'h');
+vP.label('Fil coupé !',V(-1.2,2,-.6),()=>P.br,'r');
+vP.label('Courant de mesure ≈ 1 mA',V(-1.2,-15,-.6),()=>!P.br,'');
+
+/* =================== THERMOCOUPLE =================== */
+const Q={ty:'K',cons:600,Tp:20,Ts:20,Tf:25,cj:true,cab:'comp',inv:false,br:false,auto:false,box:true,hist:[]};
+const vT=makeView($('cvT'),{t:[14,-6,0],dist:230,rotY:.7,rotX:.3});
+// four en briques réfractaires
+const brick=Tr(0x9a5a3c,.3,{roughness:.9,side:THREE.DoubleSide});
+{const s=vT.scene;
+ s.add(at(boxM(66,4,50,brick),0,-50),at(boxM(66,4,50,brick),0,10),at(boxM(4,60,50,brick),-33,-20),at(boxM(4,60,50,brick),33,-20),at(boxM(66,60,4,brick),0,-20,-25));
+ s.add(at(boxM(66,60,1,Tr(0x9a5a3c,.1,{side:THREE.DoubleSide})),0,-20,25));
+ for(let y=-48;y<=10;y+=6)for(const z of[-25.2])s.add(at(boxM(66,.3,.3,M(0x5a3020)),0,y,z));
+ s.add(at(boxM(84,2,66,M(0x30363e,{roughness:.9})),0,-53));}
+const glow=at(boxM(61,55,45,Tr(0x000000,.0,{emissive:0x000000,emissiveIntensity:1})),0,-20.5);vT.scene.add(glow);
+const glowL=new THREE.PointLight(0xff6a00,0,120);glowL.position.set(0,-25,0);vT.scene.add(glowL);
+// brûleurs
+const flames=[];for(const x of[-18,0,18])for(const z of[-10,10]){const f=at(new THREE.Mesh(new THREE.ConeGeometry(2.6,10,12),Tr(0xff8a2a,.7,{emissive:0xff5a00,emissiveIntensity:.9})),x,-43,z);flames.push(f);vT.scene.add(f);
+ vT.scene.add(at(cylY(1.8,1.8,2.5,M(0x5b6470,{metalness:.6})),x,-47,z))}
+// sonde
+const gTgaine=new THREE.Group(),gaineT=Tr(0xe8e0d0,.25,{roughness:.6});
+gTgaine.add(at(cylY(3.4,3.4,58,gaineT),0,-3));gTgaine.add(at(new THREE.Mesh(new THREE.SphereGeometry(3.4,24,12,0,Math.PI*2,Math.PI/2,Math.PI/2),gaineT),0,-32));
+vT.scene.add(gTgaine);
+head(vT.scene,26);
+const wPos=M(TT.K.posC,{roughness:.5}),wNeg=M(0xf0f0f0,{roughness:.5});
+vT.scene.add(tube([V(-1.1,-30,0),V(-1.3,-26,0),V(-1.3,20,0),V(-3,30,0)],.32,wPos,30));
+vT.scene.add(tube([V(1.1,-30,0),V(1.3,-26,0),V(1.3,20,0),V(3,30,0)],.32,wNeg,30));
+const bead=at(new THREE.Mesh(new THREE.SphereGeometry(1.4,16,12),M(0x8a8a8a,{metalness:.7,emissive:0x000000})),0,-30.6);vT.scene.add(bead);
+// bornier dans la tête
+for(const x of[-3,3])vT.scene.add(at(boxM(3,3,4,M(0xd9b44a,{metalness:.7})),x,31));
+const jPar=at(new THREE.Mesh(new THREE.SphereGeometry(1.3,12,10),M(0xff3b3b,{emissive:0xff2020,emissiveIntensity:.7})),6,31,0);vT.scene.add(jPar);
+// câble vers l'armoire
+const cabPts=[V(11,31,0),V(26,32,0),V(40,30,0),V(54,22,0),V(62,18,0)];
+const cabM=M(TT.K.cab,{roughness:.6});vT.scene.add(tube(cabPts,1.4,cabM,30));
+// armoire + transmetteur
+vT.scene.add(at(boxM(30,40,18,Tr(0xb8c0c8,.14,{side:THREE.DoubleSide})),74,14));
+vT.scene.add(at(boxM(28,1.2,4,M(0x9aa4af,{metalness:.6})),74,8,-6));
+vT.scene.add(at(boxM(8,14,10,M(0x1d2a33)),70,14,-2));
+vT.scene.add(at(boxM(3,3,1,M(0xef8a2b,{emissive:0x5a2a00})),70,18,3.1));
+const cjChip=at(boxM(2,2,1.2,M(0x3fb6d8,{emissive:0x0b4050})),66.5,11,3.2);vT.scene.add(cjChip);
+const brT=at(new THREE.Mesh(new THREE.SphereGeometry(1.2,10,10),M(0xff3b3b,{emissive:0xff2020,emissiveIntensity:.8})),-1.3,5,0);brT.visible=false;vT.scene.add(brT);
+const curT=flow(vT.scene,[V(-1.3,30,0),V(-1.3,0,0),V(-1.1,-29,0),V(0,-30.8,0),V(1.1,-29,0),V(1.3,0,0),V(1.3,30,0)],12,0xfff27a,.4);
+const hdT=heatDots(vT.scene,0,-26,16);
+vT.label('Soudure chaude (mesure)',V(0,-32,0),null,'h');
+vT.label('Fil +',V(-1.3,-12,0),null,'');
+vT.label('Fil −',V(1.3,-2,0),null,'');
+vT.label('Gaine céramique',()=>V(3.4,-18,0),()=>Q.box);
+vT.label('Tête + bornier',V(0,39,0),null);
+const lbCab=vT.label('Câble de compensation',V(38,30,0),null);
+vT.label('Jonction parasite (cuivre)',V(6,32,0),()=>Q.cab==='cu','r');
+vT.label('Transmetteur',V(70,22,-2),null,'h');
+vT.label('Soudure froide (bornier)',V(66.5,11,3),null,'c');
+vT.label('Armoire',V(74,35,0),null);
+vT.label('Brûleurs',V(18,-43,10),()=>Q.cons>Q.Tp+3,'h');
+vT.label('Four',V(-20,4,20),null);
+vT.label('Fil coupé !',V(-1.3,7,0),()=>Q.br,'r');
+jPar.visible=false;
+
+/* ---------- interface ---------- */
+function grp(id,cb){const box=$(id);box.onclick=e=>{const b=e.target.closest('button');if(!b)return;box.querySelectorAll('button').forEach(x=>x.classList.toggle('act',x===b));cb(b.dataset.v)}}
+$('cP').oninput=e=>{P.cons=+e.target.value;P.auto=false;$('autoP').classList.remove('act')};
+$('lP').oninput=e=>{P.L=+e.target.value};
+$('cT').oninput=e=>{Q.cons=+e.target.value;Q.auto=false;$('autoT').classList.remove('act')};
+$('fT').oninput=e=>{Q.Tf=+e.target.value};
+grp('wP',v=>{P.w=+v;drawSvgP()});
+grp('cjT',v=>{Q.cj=v==='1'});
+grp('cbT',v=>{Q.cab=v;syncCab()});
+grp('poT',v=>{Q.inv=v==='1'});
+grp('typT',v=>{Q.ty=v;syncType()});
+$('brP').onclick=e=>{P.br=!P.br;e.target.classList.toggle('act',P.br);breakP.visible=P.br};
+$('brT').onclick=e=>{Q.br=!Q.br;e.target.classList.toggle('act',Q.br);brT.visible=Q.br};
+$('autoP').onclick=e=>{P.auto=!P.auto;e.target.classList.toggle('act',P.auto);P.at=0};
+$('autoT').onclick=e=>{Q.auto=!Q.auto;e.target.classList.toggle('act',Q.auto);Q.at=0};
+$('lblP').onclick=e=>{vP.showLbl=!vP.showLbl;e.target.classList.toggle('act',vP.showLbl)};
+$('lblT').onclick=e=>{vT.showLbl=!vT.showLbl;e.target.classList.toggle('act',vT.showLbl)};
+$('boxP').onclick=e=>{P.box=!P.box;gPgaine.visible=P.box;e.target.textContent=P.box?'Masquer la gaine':'Afficher la gaine'};
+$('boxT').onclick=e=>{Q.box=!Q.box;gTgaine.visible=Q.box;e.target.textContent=Q.box?'Masquer la gaine':'Afficher la gaine'};
+$('viewP').onclick=()=>vP.reset();$('viewT').onclick=()=>vT.reset();
+function syncCab(){const cu=Q.cab==='cu';cabM.color.setHex(cu?0x9aa4af:TT[Q.ty].cab);jPar.visible=cu;lbCab.el.textContent=cu?'Câble cuivre ordinaire':'Câble de compensation '+Q.ty;drawSvgT()}
+function syncType(){const t=TT[Q.ty];$('tyT').textContent=Q.ty;wPos.color.setHex(t.posC);$('cT').max=t.max;if(Q.cons>t.max){Q.cons=t.max;$('cT').value=t.max}
+ $('rgT').textContent='Transmetteur réglé sur 0 à '+t.max+' °C → 4 à 20 mA. '+t.met+'.';Q.hist=[];syncCab()}
+
+/* ---------- schémas de câblage ---------- */
+const svgTxt=(x,y,t,o='')=>`<text x="${x}" y="${y}" ${o}>${t}</text>`;
+function loopApi(x0){return `
+<rect x="236" y="44" width="78" height="92" rx="8" fill="#1b2026" stroke="#5b6470" stroke-width="2"/>
+${svgTxt(275,60,'API','text-anchor="middle" font-size="12" font-weight="800"')}
+${svgTxt(275,74,'Entrée analog.','text-anchor="middle" font-size="9" font-weight="700" fill="#9aa6b2"')}
+${svgTxt(275,96,'IW64','text-anchor="middle" font-size="11" font-weight="800" fill="#9aa6b2"')}
+<text class="iw" x="275" y="114" text-anchor="middle" font-size="15" font-weight="800">0</text>
+<text class="ta" x="275" y="130" text-anchor="middle" font-size="11" font-weight="700" fill="#4fd28a"></text>
+<line x1="${x0}" y1="76" x2="236" y2="76" stroke="#d23b3b" stroke-width="2.5"/><line x1="${x0}" y1="110" x2="236" y2="110" stroke="#2c6fb7" stroke-width="2.5"/>
+<polygon class="arr" points="-6,-5 6,0 -6,5" fill="#ffd34d" transform="translate(${(x0+236)/2} 76)"/>
+<text class="ma" x="${(x0+236)/2}" y="98" text-anchor="middle" font-size="12" font-weight="800" fill="#ffd34d">4 mA</text>
+${svgTxt((x0+236)/2,150,'4-20 mA','text-anchor="middle" font-size="9" fill="#9aa6b2"')}`}
+function drawSvgP(){const n=P.w,ys=n===2?[52,128]:n===3?[46,62,128]:[46,62,114,130],cols=n===2?['#d23b3b','#f0f0f0']:n===3?['#d23b3b','#d23b3b','#f0f0f0']:['#d23b3b','#d23b3b','#f0f0f0','#f0f0f0'];
+ let s=`<rect x="6" y="36" width="44" height="104" rx="8" fill="#1b2026" stroke="#3fb6d8" stroke-width="2.5"/>
+ ${svgTxt(28,30,'Sonde','text-anchor="middle" font-size="11" font-weight="800"')}
+ <rect x="20" y="66" width="16" height="44" rx="2" fill="none" stroke="#d8dde3" stroke-width="2.5"/>
+ ${svgTxt(28,92,'Pt','text-anchor="middle" font-size="9" font-weight="800" transform="rotate(-90 28 89)"')}
+ <line x1="28" y1="66" x2="28" y2="${ys[0]}" stroke="#d23b3b" stroke-width="2"/><line x1="28" y1="110" x2="28" y2="${ys[n-1]}" stroke="#f0f0f0" stroke-width="2"/>`;
+ ys.forEach((y,i)=>{const top=i<(n===2?1:2);s+=`<line x1="${top?28:28}" y1="${y}" x2="130" y2="${y}" stroke="${cols[i]}" stroke-width="2.5"/>`;
+  s+=`<rect x="78" y="${y-4}" width="18" height="8" rx="1.5" fill="#000" stroke="${cols[i]}" stroke-width="1.5"/>`});
+ if(n>2)s+=`<line x1="28" y1="${ys[0]}" x2="28" y2="${ys[1]}" stroke="#d23b3b" stroke-width="2"/>`;
+ if(n===4)s+=`<line x1="28" y1="${ys[2]}" x2="28" y2="${ys[3]}" stroke="#f0f0f0" stroke-width="2"/>`;
+ s+=`<text class="rl" x="87" y="${ys[n-1]+18}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#ffb066"></text>`;
+ s+=`<rect x="130" y="36" width="52" height="104" rx="8" fill="#1b2026" stroke="#5b6470" stroke-width="2"/>
+ ${svgTxt(156,56,'Trans-','text-anchor="middle" font-size="10.5" font-weight="800"')}${svgTxt(156,69,'metteur','text-anchor="middle" font-size="10.5" font-weight="800"')}
+ ${svgTxt(156,88,'0–200 °C','text-anchor="middle" font-size="9.5" font-weight="700" fill="#9aa6b2"')}
+ <text class="rv" x="156" y="106" text-anchor="middle" font-size="10" font-weight="800" fill="#3fb6d8"></text>
+ ${svgTxt(156,124,'voit','text-anchor="middle" font-size="9" fill="#9aa6b2"')}
+ <text class="br" x="88" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#ff6b6b"></text>`;
+ s+=loopApi(182);$('sP').innerHTML=s}
+function drawSvgT(){const t=TT[Q.ty],cu=Q.cab==='cu',pc=t.posCss,nc='#f0f0f0';
+ let s=`<circle cx="24" cy="88" r="5" fill="#ff7a1a"/>${svgTxt(24,112,'soudure','text-anchor="middle" font-size="9" fill="#ffb066"')}${svgTxt(24,122,'chaude','text-anchor="middle" font-size="9" fill="#ffb066"')}
+ <polyline points="24,88 44,58 70,58" fill="none" stroke="${pc}" stroke-width="3"/><polyline points="24,88 44,118 70,118" fill="none" stroke="${nc}" stroke-width="3"/>
+ ${svgTxt(30,50,'+ '+t.pos.toLowerCase(),'font-size="10" font-weight="800"')}${svgTxt(44,136,'− blanc','font-size="10" font-weight="800"')}
+ <rect x="66" y="48" width="14" height="80" rx="3" fill="#1b2026" stroke="#9aa6b2" stroke-width="1.5"/>${svgTxt(73,145,'tête','text-anchor="middle" font-size="9" fill="#9aa6b2"')}
+ <line x1="80" y1="58" x2="130" y2="58" stroke="${cu?'#c87533':pc}" stroke-width="3"/><line x1="80" y1="118" x2="130" y2="118" stroke="${cu?'#c87533':nc}" stroke-width="3"/>
+ ${svgTxt(105,92,cu?'cuivre':'compensation','text-anchor="middle" font-size="9" font-weight="700" fill="'+(cu?'#ff8a8a':'#9aa6b2')+'"')}
+ ${cu?'<circle cx="80" cy="58" r="4" fill="#ff3b3b"/><circle cx="80" cy="118" r="4" fill="#ff3b3b"/>':''}
+ <rect x="130" y="36" width="52" height="104" rx="8" fill="#1b2026" stroke="#5b6470" stroke-width="2"/>
+ <circle cx="134" cy="58" r="3.5" fill="#3fb6d8"/><circle cx="134" cy="118" r="3.5" fill="#3fb6d8"/>
+ ${svgTxt(156,54,'Trans-','text-anchor="middle" font-size="10.5" font-weight="800"')}${svgTxt(156,67,'metteur','text-anchor="middle" font-size="10.5" font-weight="800"')}
+ ${svgTxt(156,84,'0–'+t.max+' °C','text-anchor="middle" font-size="9.5" font-weight="700" fill="#9aa6b2"')}
+ <text class="ev" x="156" y="102" text-anchor="middle" font-size="10" font-weight="800" fill="#ef8a2b"></text>
+ <text class="cj" x="156" y="120" text-anchor="middle" font-size="8.5" font-weight="700" fill="#3fb6d8"></text>
+ ${svgTxt(156,134,'soudure froide','text-anchor="middle" font-size="8.5" fill="#3fb6d8"')}
+ <text class="br" x="105" y="22" text-anchor="middle" font-size="11" font-weight="800" fill="#ff6b6b"></text>`;
+ s+=loopApi(182);$('sT').innerHTML=s}
+drawSvgP();syncType();
+function svgSet(svg,cls,t,attr){const e=svg.querySelector('.'+cls);if(!e)return;if(e.textContent!==t)e.textContent=t;if(attr)for(const k in attr)e.setAttribute(k,attr[k])}
+
+/* ---------- courbes ---------- */
+function chart(cv,o){const w=cv.clientWidth,h=cv.clientHeight,dp=Math.min(devicePixelRatio,2);if(cv.width!==Math.round(w*dp)){cv.width=Math.round(w*dp);cv.height=Math.round(h*dp)}
+ const g=cv.getContext('2d');g.setTransform(dp,0,0,dp,0,0);g.clearRect(0,0,w,h);g.font='600 10px Inter,Arial';g.lineJoin='round';
+ const half=w/2,pad={l:34,r:8,t:22,b:22};
+ // caractéristique
+ const X=(x,a,b,w0,w1)=>w0+(x-a)/(b-a)*(w1-w0);
+ const cx0=pad.l,cx1=half-10,cy0=h-pad.b,cy1=pad.t,[xa,xb]=o.cx,[ya,yb]=o.cy;
+ g.strokeStyle='#1f3a2a';g.lineWidth=1;
+ for(let i=0;i<=4;i++){const y=cy0+(cy1-cy0)*i/4,x=cx0+(cx1-cx0)*i/4;g.beginPath();g.moveTo(cx0,y);g.lineTo(cx1,y);g.stroke();g.beginPath();g.moveTo(x,cy0);g.lineTo(x,cy1);g.stroke()}
+ g.fillStyle='#cfe9d9';g.fillText(o.ctitle,cx0-28,13);g.fillStyle='#9fb3a8';g.textAlign='right';
+ for(let i=0;i<=4;i++){g.fillText(o.yf(ya+(yb-ya)*i/4),cx0-4,cy0+(cy1-cy0)*i/4+3)}
+ g.textAlign='center';for(let i=0;i<=4;i++)g.fillText(f0(xa+(xb-xa)*i/4),cx0+(cx1-cx0)*i/4,h-8);
+ 
+ g.strokeStyle=o.col;g.lineWidth=2.2;g.beginPath();for(let i=0;i<=60;i++){const x=xa+(xb-xa)*i/60,px=X(x,xa,xb,cx0,cx1),py=X(o.f(x),ya,yb,cy0,cy1);i?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();
+ for(const pt of o.pts){const px=X(clamp(pt.x,xa,xb),xa,xb,cx0,cx1),py=X(clamp(pt.y,ya,yb),ya,yb,cy0,cy1);
+  g.setLineDash([3,3]);g.strokeStyle=pt.c;g.lineWidth=1;g.beginPath();g.moveTo(cx0,py);g.lineTo(px,py);g.lineTo(px,cy0);g.stroke();g.setLineDash([]);
+  g.fillStyle=pt.c;g.beginPath();g.arc(px,py,4.5,0,7);g.fill();if(pt.t){g.textAlign=px>(cx0+cx1)/2?'right':'left';g.fillText(pt.t,px+(px>(cx0+cx1)/2?-7:7),py-6)}}
+ // enregistrement
+ const tx0=half+28,tx1=w-8,ty0=h-pad.b,ty1=pad.t,ym=o.tmax;
+ g.strokeStyle='#1f3a2a';for(let i=0;i<=4;i++){const y=ty0+(ty1-ty0)*i/4;g.beginPath();g.moveTo(tx0,y);g.lineTo(tx1,y);g.stroke()}
+ g.textAlign='left';g.fillStyle='#cfe9d9';g.fillText('Enregistrement (30 s)',tx0-24,13);
+ g.textAlign='right';g.fillStyle='#9fb3a8';for(let i=0;i<=4;i++)g.fillText(f0(ym*i/4),tx0-4,ty0+(ty1-ty0)*i/4+3);
+ const H=o.hist,N=150;
+ for(const[k,c,dash]of[['p','#ef8a2b',[]],['a','#4fd28a',[5,3]]]){g.strokeStyle=c;g.lineWidth=2;g.setLineDash(dash);g.beginPath();let first=true;
+  H.forEach((s,i)=>{if(s[k]==null){first=true;return}const px=tx1-(H.length-1-i)/(N-1)*(tx1-tx0),py=X(clamp(s[k],0,ym*1.05),0,ym,ty0,ty1);first?g.moveTo(px,py):g.lineTo(px,py);first=false});g.stroke()}
+ g.setLineDash([]);g.textAlign='left';g.fillStyle='#ef8a2b';g.fillText('— '+o.pname,tx0+4,ty1+10);g.fillStyle='#4fd28a';g.fillText('- - lu par l\'API',tx0+4,ty1+22);g.textAlign='left'}
+
+/* ---------- messages ---------- */
+function msg(el,t,c){if(el.dataset.t===t)return;el.dataset.t=t;el.innerHTML=t;el.className='msg '+c}
+function kv(id,t,c=''){const e=$(id);if(e.textContent!==t)e.textContent=t;if(e.className!==c)e.className=c}
+function pill(id,t,c){const e=$(id);if(e.textContent!==t)e.textContent=t;e.className='pill '+c}
+
+/* ---------- boucle ---------- */
+let last=performance.now(),tt=0;
+const bb=[[20,0x000000],[350,0x180400],[520,0x5a0c02],[700,0xb01e06],[850,0xe8480c],[1000,0xff7a1a],[1150,0xffb040],[1250,0xffe08a]];
+const oilC=[[0,0x2f7fd0],[40,0x6aa0a8],[100,0xc8a040],[180,0xe07030],[250,0xc0381c]];
+function step(dt){tt+=dt;
+ /* ----- PT100 ----- */
+ if(P.auto){P.at=(P.at||0)+dt;const c=(P.at%24)<12?180:30;if(c!==P.cons){P.cons=c;$('cP').value=c}}
+ const heatP=P.cons>P.Tp+.5;
+ P.Tp+=clamp(P.cons-P.Tp,-1e9,1e9)*(1-Math.exp(-dt/(heatP?4:6)));
+ P.Ts+=(P.Tp-P.Ts)*(1-Math.exp(-dt/2.5));
+ const R=Rpt(P.Ts),r=P.L*0.0357,Rm=P.w===2?R+2*r:R;
+ let TaP=null,mP;
+ if(P.br){mP=21}else{TaP=Tpt(Rm);mP=mA(TaP,200)}
+ const TaPshow=P.br?null:clamp(TaP,-12.5,206.25);
+ kv('kP1',f0(P.Tp)+' °C');kv('kP2',P.br?'∞ Ω':fmt(R)+' Ω');kv('kP3',fmt(mP)+' mA',mP>20.4||mP<3.9?'e':'');
+ kv('kP4',P.br?'DÉFAUT':TaP>200.5?'> 200 °C':fmt(TaPshow)+' °C',P.br||TaP>200.5?'e':(Math.abs(TaP-P.Ts)>1?'e':'g'));
+ pill('stP',P.br?'API : défaut capteur':'API : '+fmt(TaPshow)+' °C',P.br?'err':Math.abs(TaP-P.Ts)>1||TaP>200.5?'err':'on');
+ oil.material.color.copy(lerpC(oilC,P.Tp));
+ const pw=heatP?clamp((P.cons-P.Tp)/40,.15,1):0;heaterM.emissive.setRGB(pw*.9,pw*.18,0);
+ for(const b of bub){b.visible=heatP;if(!heatP)continue;const u=b.userData;u.f=(u.f+dt*(.25+.35*pw))%1;b.position.set(u.x+Math.sin(u.f*9+u.z)*1.2,-44+47*u.f,u.z)}
+ const gP=clamp((P.Ts-120)/300,0,.35);ptM.emissive.setRGB(gP,gP*.4,0);
+ hdP.set(P.Tp>P.Ts+1?1:P.Ts>P.Tp+1?-1:0,dt);
+ curP.vis(!P.br);curP.move(dt,.18);
+ wiresP.forEach((w,i)=>w.visible=P.w===4||(P.w===3?i!==3:(i===0||i===2)));
+ const sP=$('sP');svgSet(sP,'rl',P.w===2?'r = '+fmt(r,2)+' Ω par fil':P.w===3?'3 fils identiques':'mesure directe');
+ svgSet(sP,'rv',P.br?'∞ Ω':fmt(Rm)+' Ω');svgSet(sP,'br',P.br?'✕ fil coupé':'');
+ svgSet(sP,'ma',fmt(mP)+' mA');svgSet(sP,'iw',P.br?'32767':String(IW(mP)));svgSet(sP,'ta',P.br?'alarme':TaP>200.5?'hors échelle':'= '+fmt(TaPshow)+' °C',{fill:P.br||TaP>200.5||Math.abs(TaP-P.Ts)>1?'#ff6b6b':'#4fd28a'});
+ sP.querySelector('.arr').style.opacity=P.br?0:1;
+ let t,c;
+ if(P.br){t='<b>Fil coupé :</b> la résistance devient infinie. Le transmetteur se met en défaut à <b>21 mA</b> (au-dessus de 20 mA). L\'API reconnaît ce signal anormal et déclenche une alarme « défaut capteur » au lieu d\'afficher une fausse température.';c='e'}
+ else if(TaP>200.5){t='<b>Hors échelle :</b> le transmetteur est réglé sur 0 à 200 °C. Au-delà, il reste bloqué vers 20,5 mA : l\'API ne connaît plus la vraie température. Il faut choisir une échelle adaptée au procédé.';c='w'}
+ else if(P.w===2&&P.L>0){t='<b>Montage 2 fils :</b> la résistance des deux fils du câble (2 × '+fmt(r,2)+' = '+fmt(2*r,2)+' Ω) s\'ajoute à celle de la sonde. Le transmetteur croit que c\'est plus chaud : l\'API lit <b>'+fmt(TaP-P.Ts)+' °C de trop</b>. Plus le câble est long, plus l\'erreur est grande. Passez en 3 ou 4 fils, ou mettez le transmetteur dans la tête de sonde.';c='e'}
+ else if(P.w===3){t='<b>Montage 3 fils</b> (le plus courant en industrie) : le transmetteur mesure la résistance d\'un fil et la retire. Si les 3 fils sont identiques, l\'erreur due au câble disparaît. Ici R = '+fmt(R)+' Ω → '+fmt(P.Ts)+' °C. Rappel : +0,385 Ω par °C environ.';c='g'}
+ else{t='<b>Montage '+P.w+' fils :</b> '+(P.w===4?'deux fils amènent le courant de mesure, deux autres mesurent la tension directement aux bornes de la sonde. Aucune erreur due au câble : c\'est le montage de précision (laboratoire, étalonnage).':'sans câble, pas d\'erreur. Montez la longueur pour voir le problème.')+' R = '+fmt(R)+' Ω → '+fmt(P.Ts)+' °C.';c='g'}
+ if(!P.br&&Math.abs(P.Tp-P.Ts)>2)t+=' <i>La sonde n\'a pas encore la température du bain : c\'est son temps de réponse.</i>';
+ msg($('mP'),t,c);
+ /* ----- THERMOCOUPLE ----- */
+ const ty=TT[Q.ty];
+ if(Q.auto){Q.at=(Q.at||0)+dt;const cc=(Q.at%24)<12?Math.round(ty.max*.85):100;if(cc!==Q.cons){Q.cons=cc;$('cT').value=cc}}
+ const heatT=Q.cons>Q.Tp+3;
+ Q.Tp+=(Q.cons-Q.Tp)*(1-Math.exp(-dt/(heatT?4:7)));
+ Q.Ts+=(Q.Tp-Q.Ts)*(1-Math.exp(-dt/.8));
+ const Th=Q.Tf+.06*(Q.Tp-Q.Tf);
+ const Ewire=(Etc(Q.Ts,Q.ty)-Etc(Q.cab==='cu'?Th:Q.Tf,Q.ty))*(Q.inv?-1:1);
+ let TaT=null,mT;
+ if(Q.br)mT=21;else{TaT=Ttc(Ewire+(Q.cj?Etc(Q.Tf,Q.ty):0),Q.ty);mT=mA(TaT,ty.max)}
+ const over=!Q.br&&TaT>ty.max+.5,under=!Q.br&&TaT<-.5,errT=!Q.br&&Math.abs(TaT-Q.Ts)>2.5;
+ const TaTshow=Q.br?null:clamp(TaT,-ty.max/64,ty.max*1.03);
+ kv('kT1',f0(Q.Tp)+' °C');kv('kT2',Q.br?'—':fmt(Ewire,2).replace('-','−')+' mV');kv('kT3',fmt(mT)+' mA',mT>20.4||mT<3.9?'e':'');
+ kv('kT4',Q.br?'DÉFAUT':over?'> '+ty.max+' °C':f0(TaTshow)+' °C',Q.br||over||errT?'e':'g');
+ pill('stT',Q.br?'API : défaut capteur':'API : '+f0(TaTshow)+' °C',Q.br||errT||over?'err':'on');
+ const gc=lerpC(bb,Q.Tp);glow.material.emissive.copy(gc);glow.material.opacity=clamp((Q.Tp-300)/700,0,.35);glowL.intensity=clamp((Q.Tp-400)/600,0,1.4);glowL.color.copy(gc);
+ const fl=heatT?clamp((Q.cons-Q.Tp)/200,.35,1):.12;flames.forEach((f,i)=>{const k=fl*(0.8+.25*Math.sin(tt*14+i*1.7));f.scale.set(.7+.3*k,k,.7+.3*k);f.position.y=-47+5*k})
+ bead.material.emissive.copy(lerpC(bb,Q.Ts));
+ hdT.set(Q.Tp>Q.Ts+3?1:Q.Ts>Q.Tp+3?-1:0,dt);
+ curT.vis(!Q.br&&Math.abs(Ewire)>.2);curT.move(dt,clamp(Ewire/120,-.4,.4));
+ const sT=$('sT');svgSet(sT,'ev',Q.br?'∞':fmt(Ewire,2).replace('-','−')+' mV');svgSet(sT,'cj',Q.cj?'+ '+fmt(Etc(Q.Tf,Q.ty),2)+' mV':'comp. OFF',{fill:Q.cj?'#3fb6d8':'#ff6b6b'});
+ svgSet(sT,'br',Q.br?'✕ fil coupé':'');svgSet(sT,'ma',fmt(mT)+' mA');svgSet(sT,'iw',Q.br?'32767':String(IW(mT)));
+ svgSet(sT,'ta',Q.br?'alarme':over?'hors échelle':'= '+f0(TaTshow)+' °C',{fill:Q.br||errT||over?'#ff6b6b':'#4fd28a'});sT.querySelector('.arr').style.opacity=Q.br?0:1;
+ const err=TaT-Q.Ts;
+ if(Q.br){t='<b>Fil coupé :</b> plus aucune tension ne revient. Le transmetteur détecte la coupure (fonction « burn-out ») et envoie <b>21 mA</b> : l\'API déclenche une alarme. Sans cette fonction, la mesure resterait figée et le four pourrait chauffer sans limite.';c='e'}
+ else if(Q.inv){t='<b>Polarité inversée :</b> la tension arrive à l\'envers ('+fmt(Ewire,2).replace('-','−')+' mV). L\'API lit une température fausse ('+f0(TaTshow)+' °C) qui <b>baisse quand le four chauffe</b>. Respectez les couleurs : + '+ty.pos.toLowerCase()+', − blanc (norme CEI).';c='e'}
+ else if(Q.cab==='cu'){t='<b>Câble cuivre ordinaire :</b> une nouvelle soudure (cuivre / thermocouple) se forme dans la tête, qui est à '+f0(Th)+' °C. La mesure s\'arrête là : l\'API lit <b>'+f0(Math.abs(err))+' °C '+(err<0?'de moins':'de trop')+'</b>. Il faut un <b>câble de compensation</b> du même type ('+Q.ty+'), qui prolonge le thermocouple jusqu\'au transmetteur.';c=Math.abs(err)>2.5?'e':'w'}
+ else if(!Q.cj){t='<b>Sans compensation de soudure froide :</b> un thermocouple ne mesure qu\'une <b>différence</b> de température entre la soudure chaude (four) et la soudure froide (bornier, '+Q.Tf+' °C). L\'API lit environ <b>'+f0(-err)+' °C de moins</b>. Le transmetteur doit mesurer la température de son bornier et l\'ajouter.';c=Math.abs(err)>2.5?'e':'w'}
+ else if(over){t='<b>Hors échelle :</b> le transmetteur est réglé sur 0 à '+ty.max+' °C.';c='w'}
+ else{t='Le thermocouple '+Q.ty+' produit <b>'+fmt(Ewire,2)+' mV</b> (environ '+f0(Etc(100,Q.ty)*10)+' µV par °C) entre la soudure chaude ('+f0(Q.Ts)+' °C) et la soudure froide ('+Q.Tf+' °C). Le transmetteur ajoute les '+fmt(Etc(Q.Tf,Q.ty),2)+' mV de la soudure froide, retrouve '+f0(TaT)+' °C et envoie '+fmt(mT)+' mA à l\'API.';c='g'}
+ if(!Q.br&&Math.abs(Q.Tp-Q.Ts)>5)t+=' <i>La soudure chaude rattrape le four : elle est petite, donc rapide.</i>';
+ msg($('mT'),t,c);
+ /* historiques */
+ P.ht=(P.ht||0)+dt;if(P.ht>=.2){P.ht=0;P.hist.push({p:P.Tp,a:P.br?null:TaP});if(P.hist.length>150)P.hist.shift();Q.hist.push({p:Q.Tp,a:Q.br?null:TaT});if(Q.hist.length>150)Q.hist.shift()}
+}
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;step(dt);
+ const R=Rpt(P.Ts),Rm=P.w===2?R+2*P.L*.0357:R;
+ chart($('chP'),{ctitle:'Courbe R = f(T), T en °C',cx:[0,250],cy:[100,200],yf:v=>f0(v)+' Ω',f:Rpt,col:'#3fb6d8',tmax:250,pname:'bain',hist:P.hist,
+  pts:P.br?[]:(P.w===2&&P.L>0?[{x:P.Ts,y:R,c:'#3fb6d8',t:'sonde'},{x:Tpt(Rm),y:Rm,c:'#ff6b6b',t:'vu'}]:[{x:P.Ts,y:R,c:'#ffd34d',t:fmt(R)+' Ω'}])});
+ const ty=TT[Q.ty],Em=Etc(ty.max,Q.ty);
+ chart($('chT'),{ctitle:'Courbe E = f(T) type '+Q.ty+', T en °C',cx:[0,ty.max],cy:[0,Math.ceil(Em/10)*10],yf:v=>f0(v)+' mV',f:x=>Etc(x,Q.ty),col:'#ef8a2b',tmax:ty.max,pname:'four',hist:Q.hist,
+  pts:Q.br?[]:[{x:Q.Ts,y:Etc(Q.Ts,Q.ty),c:'#ffd34d',t:fmt(Etc(Q.Ts,Q.ty),1)+' mV'}]});
+ vP.render();vT.render();requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+
+/* ---------- manipulations guidées ---------- */
+const sl=(id,v)=>{const e=$(id);e.value=v;e.dispatchEvent(new Event('input'))};
+const pick=(box,v)=>document.querySelector('#'+box+' button[data-v="'+v+'"]').click();
+const brk=(id,st,want)=>{if(st.br!==want)$(id).click()};
+const autoOff=()=>{if(P.auto)$('autoP').click();if(Q.auto)$('autoT').click()};
+const setP=(c,w,L,br=false)=>{autoOff();sl('cP',c);pick('wP',w);sl('lP',L);brk('brP',P,br);$('pP').scrollIntoView({behavior:'smooth',block:'start'})};
+const setT=(ty,c,o={})=>{autoOff();pick('typT',ty);sl('cT',c);sl('fT',25);pick('cjT',o.cj===false?'0':'1');pick('cbT',o.cu?'cu':'comp');pick('poT','0');brk('brT',Q,false);$('pT').scrollIntoView({behavior:'smooth',block:'start'})};
+const MN=[
+ ['p','PT100 : bain réglé à 100 °C, montage 3 fils. Quelle résistance lit-on ?',['Environ 100 Ω','Environ 138,5 Ω','Environ 200 Ω'],1,'+0,385 Ω par °C environ : 100 + 100 × 0,385 ≈ 138,5 Ω. À 0 °C on aurait 100 Ω.',()=>setP(100,3,20)],
+ ['p','PT100 en <b>2 fils</b> avec 50 m de câble. Comparez « Bain d\'huile » et « Lu par l\'API ». La valeur lue est…',['trop haute','trop basse','juste'],0,'Les deux fils font 2 × 1,79 ≈ 3,6 Ω qui s\'ajoutent à la sonde : l\'API lit environ 9 °C de trop.',()=>setP(100,2,50)],
+ ['p','Même câble de 50 m, mais en <b>3 fils</b>. Que devient l\'erreur ?',['Elle double','Elle reste la même','Elle disparaît'],2,'Le transmetteur mesure la résistance d\'un fil et la retire. C\'est le montage le plus courant en industrie.',()=>setP(100,3,50)],
+ ['p','Un fil de la PT100 est coupé. Quel signal envoie le transmetteur ?',['0 mA','12 mA','21 mA'],2,'Au-dessus de 20,5 mA, c\'est un défaut (NAMUR NE 43). L\'API doit déclencher une alarme « défaut capteur ».',()=>setP(100,3,20,true)],
+ ['t','Thermocouple K, four à 500 °C. Quelle tension produit-il ?',['Environ 20 mV','Environ 20 V','Environ 500 mV'],0,'Environ 41 µV par °C. La tension est très faible : on la convertit en 4-20 mA près du capteur.',()=>setT('K',500)],
+ ['t','On <b>désactive la compensation de soudure froide</b> (armoire à 25 °C). La valeur lue par l\'API est…',['environ 25 °C de moins','environ 25 °C de trop','juste'],0,'Le thermocouple ne mesure qu\'une différence entre la soudure chaude et le bornier. Sans compensation, il manque la température du bornier.',()=>setT('K',500,{cj:false})],
+ ['t','On remplace le câble de compensation par du <b>câble cuivre ordinaire</b>. Pourquoi la mesure devient-elle fausse ?',['Le cuivre a trop de résistance','Une soudure parasite se forme dans la tête, qui est chaude','Le câble cuivre capte les parasites'],1,'La jonction cuivre / thermocouple dans la tête crée sa propre tension : la mesure « s\'arrête » à la tête. Il faut un câble de compensation du même type.',()=>setT('K',800,{cu:true})],
+ ['t','Il faut mesurer un four à 1000 °C. Quel capteur choisir ?',['Une PT100','Un thermocouple K','Un thermocouple T'],1,'La PT100 ne dépasse pas 600 °C environ et le type T 350 °C. Le K va jusqu\'à 1200 °C.',()=>setT('K',1000)],
+ ['p','Bain à 60 °C, précision demandée ± 0,3 °C. Quel capteur choisir ?',['Une PT100','Un thermocouple K','Un thermocouple J'],0,'PT100 classe A : ± 0,15 °C à 0 °C. Un thermocouple, c\'est ± 1,5 à 2,5 °C.',()=>setP(60,3,20)],
+ ['p','Transmetteur réglé sur 0-200 °C. Il envoie 12 mA. Quelle est la température ?',['60 °C','100 °C','120 °C'],1,'12 mA est au milieu entre 4 et 20 mA, donc au milieu de l\'échelle : 100 °C. Vérifiez sur le schéma de câblage.',()=>setP(100,3,20)]];
+const mn=$('manip');let found2=0;const done2=new Set();
+mn.innerHTML=MN.map((q,i)=>`<div class="q" data-i="${i}"><p>${i+1}. ${q[1]}</p><button class="go${q[0]==='t'?' t':''}" data-go="1">▶ Régler la simulation (${q[0]==='p'?'PT100':'thermocouple'})</button>${q[2].map((a,j)=>`<button data-j="${j}">${a}</button>`).join('')}<div class="ex"></div></div>`).join('');
+const sc2=()=>$('score2').textContent='Trouvées : '+found2+' / '+MN.length;sc2();
+mn.onclick=e=>{const b=e.target.closest('button');if(!b)return;const card=b.closest('.q'),i=+card.dataset.i,q=MN[i];
+ if(b.dataset.go){q[5]();return}
+ const j=+b.dataset.j,ex=card.querySelector('.ex');
+ if(j===q[3]){b.className='ok';ex.className='ex';ex.innerHTML='<b style="color:#4fd28a">Juste.</b> '+q[4];if(!done2.has(i)){done2.add(i);found2++;sc2()}}
+ else{b.className='ko';if(!done2.has(i)){ex.className='ex ko';ex.textContent='Faux. Essayez une autre réponse.'}}};
+}
+</script>
+</body></html>
