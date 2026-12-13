@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Les distributeurs pneumatiques</title>
-<meta name="claude:search" content="Page de cours interactive sur les distributeurs pneumatiques 3/2, 5/2 monostable, 5/2 bistable et 5/3 centre fermé, avec vérins simple et double effet. Trois onglets de simulation avec bobines, pupitre, schéma électrique 24 V et partie pneumatique animée, puis un QCM de 15 questions corrigé au clic.">
+<meta name="claude:search" content="Page de cours interactive sur les distributeurs pneumatiques 3/2, 5/2 monostable, 5/2 bistable et 5/3 centre fermé, avec vérins simple et double effet. Trois onglets de simulation avec bobines, pupitre, schéma électrique 24 V et partie pneumatique animée, un quatrième onglet en 3D avec un distributeur en coupe (tiroir, ressort, bobines) qui pilote un vérin double effet, puis un QCM de 15 questions corrigé au clic.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--on:light-dark(#138a3f,#30c06a);--live:#e8590c;--yel:#f2b705;--air:#2f86c9;--red:#d3261e}
@@ -91,19 +91,49 @@ th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-a
 .fb{margin:8px 0 0;font-size:14.5px;min-height:0}
 .fb.good{color:var(--on)}.fb.bad{color:var(--red);font-weight:600}
 .done{display:none;margin-top:12px;padding:12px 16px;border-radius:10px;background:#d8f3e2;color:#0d3b1f;border:2px solid #1f9d55;font-weight:600}
+
+/* onglet 4 : vue 3D distributeur + vérin */
+.v3grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(330px,1fr);gap:12px;align-items:start}
+@media(max-width:1000px){.v3grid{grid-template-columns:minmax(0,1fr)}}
+.v3cv{height:620px;position:relative;cursor:grab;border-radius:10px;overflow:hidden;touch-action:none;background:radial-gradient(circle at 50% 38%,light-dark(#ffffff,#2b3139),light-dark(#d9e0e7,#0c0e11))}
+.v3cv:active{cursor:grabbing}.v3cv canvas{display:block;width:100%;height:100%}
+.v3lbl{position:absolute;transform:translate(-50%,-120%);background:rgba(255,255,255,.9);border:1px solid #b9c3cd;border-radius:4px;padding:0 5px;font:600 12px/1.45 Barlow,sans-serif;white-space:nowrap;pointer-events:none;color:#15181b}
+.v3lbl.pt{background:#f2b705;border-color:#7a5c00;color:#15181b;font-weight:700;font-size:14px;border-radius:12px;padding:0 8px;transform:translate(-50%,-50%)}
+.v3lbl.co{border-color:#1f9d55;color:#0d3b1f}.v3lbl.ve{border-color:#2f86c9;color:#0b3d63}
+.v3hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:light-dark(#59626a,#9aa3ab);pointer-events:none}
+.v3leg{position:absolute;right:10px;bottom:8px;display:flex;gap:10px;font-size:13px;background:rgba(255,255,255,.88);color:#15181b;border-radius:6px;padding:3px 8px;pointer-events:none}
+.v3leg i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px}
+.v3tools,.v3row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.v3btn{font:600 15px/1.2 Barlow,sans-serif;min-height:40px;padding:6px 12px;border-radius:8px;border:2px solid #2a2f34;background:#ffffff;color:#15181b;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:none}
+.v3btn:hover{border-color:#2f86c9}
+.v3btn:focus-visible{outline:3px solid #f2b705;outline-offset:2px}
+.v3btn.on{background:#2f86c9;border-color:#1d5f91;color:#ffffff}
+.v3btn.coil.on{background:#1f9d55;border-color:#136b38;color:#ffffff}
+.v3btn.man{background:#fff4cc;border-color:#7a5c00;color:#15181b}.v3btn.man.on{background:#f2b705;color:#15181b}
+.v3btn.cut{background:#3b4248;border-color:#2a2f34;color:#ffffff}
+.v3btn:disabled{opacity:.4;cursor:not-allowed}
+.v3k{font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--mute);margin:10px 0 0}
+.v3k:first-of-type{margin-top:0}
+.v3st{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:15px;margin:0}
+.v3st dt{color:var(--mute)}.v3st dd{margin:0;font-weight:600}
+.v3bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:4px}.v3bar i{display:block;height:100%;width:0;background:#2f86c9}
+.v3exp{font-size:15px;margin:8px 0 0;padding:8px 10px;border-radius:8px;background:var(--bg);border-left:5px solid #2f86c9}
+#v_sym .ex{stroke:#e8590c;stroke-width:4}
+#v_sym .chP{fill:#2f86c9;opacity:.35}#v_sym .chE{fill:none}
 </style>
 </head>
 <body>
 <header>
 <a href="./">← Retour aux simulations</a>
 <h1>Les distributeurs pneumatiques</h1>
-<p>Trois simulations sur une seule page : les 3 distributeurs à connaître, le vérin commandé par un 5/2 bistable (effet mémoire), puis le 5/3 centre fermé (arrêt en cours de course). Un QCM de 15 questions en bas de page.</p>
+<p>Quatre simulations sur une seule page : les 3 distributeurs à connaître, le vérin commandé par un 5/2 bistable (effet mémoire), le 5/3 centre fermé (arrêt en cours de course), puis une vue 3D en coupe d'un distributeur qui pilote un vérin. Un QCM de 15 questions en bas de page.</p>
 </header>
 <div class="wrap">
 <div class="tabs" role="tablist">
 <button class="tab" role="tab" id="t1" aria-controls="p1" aria-selected="true"><span class="n">1</span>Les 3 distributeurs à connaître</button>
 <button class="tab" role="tab" id="t2" aria-controls="p2" aria-selected="false"><span class="n">2</span>5/2 bistable : effet mémoire</button>
 <button class="tab" role="tab" id="t3" aria-controls="p3" aria-selected="false"><span class="n">3</span>5/3 centre fermé : arrêt en cours de course</button>
+<button class="tab" role="tab" id="t4" aria-controls="p4" aria-selected="false"><span class="n">4</span>Vue 3D : distributeur + vérin</button>
 <a href="#qcm" class="tab" style="text-decoration:none;margin-left:auto"><span class="n">?</span>QCM 15 questions</a>
 </div>
 
@@ -245,6 +275,70 @@ th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-a
 </div>
 </section>
 
+<section id="p4" role="tabpanel" aria-labelledby="t4" hidden>
+<p class="intro">Un vrai distributeur, vu en coupe : le tiroir coulisse dans le corps et relie les orifices deux à deux. Commandez les bobines 24 V ou la commande manuelle, et regardez l'air pousser le piston du vérin. Faites tourner la vue avec la souris.</p>
+<div class="v3grid">
+<div>
+<section class="card">
+<div class="v3cv" id="v_cv"><span class="v3hint">Glisser pour tourner · molette pour zoomer</span>
+<div class="v3leg"><span><i style="background:#2f86c9"></i>air sous pression</span><span><i style="background:#e8590c"></i>échappement</span><span>1 alimentation · 2, 4 utilisations · 3, 5 échappements</span></div></div>
+<div class="v3tools">
+<button type="button" class="v3btn on" id="v_cut" aria-pressed="true">Vue en coupe</button>
+<button type="button" class="v3btn" id="v_glass" aria-pressed="false">Corps transparent</button>
+<button type="button" class="v3btn on" id="v_lbl" aria-pressed="true">Étiquettes</button>
+<button type="button" class="v3btn" id="v_front">Vue de face</button>
+<button type="button" class="v3btn" id="v_home">Vue 3D de départ</button>
+<button type="button" class="v3btn" id="v_slow" aria-pressed="false">Ralenti</button>
+</div>
+</section>
+<section class="card" style="margin-top:12px">
+<h2>À observer</h2>
+<ul>
+<li><b>Le tiroir</b> porte des portées (les disques avec joints noirs). Entre deux portées, une gorge relie deux orifices voisins : c'est elle qui « fait les flèches » du symbole.</li>
+<li><b>Bobine 14</b> : l'orifice 1 est relié à 4, la chambre arrière se remplit et la tige sort. L'air de la chambre avant s'échappe par 2 vers 3.</li>
+<li><b>5/2 monostable</b> : relâchez la bobine, le ressort repousse le tiroir. <b>5/2 bistable</b> : le tiroir reste où il est (effet mémoire). <b>5/3 centre fermé</b> : les deux ressorts recentrent le tiroir, tout est bloqué, la tige s'arrête.</li>
+<li><b>L'air ne circule que pendant le mouvement.</b> Tige arrêtée en fin de course : la chambre reste sous pression mais plus rien ne coule.</li>
+<li><b>Commande manuelle</b> : le poussoir jaune déplace le tiroir sans électricité, pour essayer ou dépanner pendant la mise en service.</li>
+</ul>
+</section>
+</div>
+<div>
+<section class="card">
+<h2>Commandes</h2>
+<p class="v3k">Type de distributeur</p>
+<div class="v3row" role="group" aria-label="Type de distributeur">
+<button type="button" class="v3btn on" data-m="mono">5/2 monostable</button>
+<button type="button" class="v3btn" data-m="bi">5/2 bistable</button>
+<button type="button" class="v3btn" data-m="53">5/3 centre fermé</button>
+</div>
+<p class="v3k">Bobines 24 V (maintenir appuyé, comme les boutons des simulations 2D)</p>
+<div class="v3row">
+<button type="button" class="v3btn coil" id="v_k14" aria-pressed="false">Bobine 14 : 0</button>
+<button type="button" class="v3btn coil" id="v_k12" aria-pressed="false">Bobine 12 : 0</button>
+</div>
+<p class="v3k">Commande manuelle (maintenir appuyé)</p>
+<div class="v3row">
+<button type="button" class="v3btn man" id="v_m14">Manuelle côté 14</button>
+<button type="button" class="v3btn man" id="v_m12">Manuelle côté 12</button>
+</div>
+<p class="v3k">État</p>
+<dl class="v3st">
+<dt>Tiroir</dt><dd id="v_pos">—</dd>
+<dt>Liaisons</dt><dd id="v_cx">—</dd>
+<dt>Tige</dt><dd id="v_rod">—</dd>
+</dl>
+<div class="v3bar"><i id="v_bar"></i></div>
+<p class="v3exp" id="v_exp"></p>
+</section>
+<section class="card" style="margin-top:12px">
+<h2>Le symbole, synchronisé</h2>
+<p class="sub">La case dans le cadre jaune est celle qui fonctionne, comme le tiroir dans la vue 3D.</p>
+<svg id="v_sym" viewBox="0 0 460 300" role="img" aria-label="Symbole normalisé du distributeur et du vérin double effet"></svg>
+</section>
+</div>
+</div>
+</section>
+
 <section id="qcm">
 <div class="qhead">
 <h2>QCM : les distributeurs</h2>
@@ -262,9 +356,9 @@ th,td{text-align:left;padding:7px;border-bottom:1px solid var(--line);vertical-a
 {
 const tabs=[...document.querySelectorAll('[role=tab]')];
 function show(t){tabs.forEach(x=>{const on=x===t;x.setAttribute('aria-selected',on);document.getElementById(x.getAttribute('aria-controls')).hidden=!on});}
-tabs.forEach((t,i)=>{t.onclick=()=>{show(t);history.replaceState(null,'','#'+['simple','memoire','centre-ferme'][i])};
+tabs.forEach((t,i)=>{t.onclick=()=>{show(t);history.replaceState(null,'','#'+['simple','memoire','centre-ferme','vue-3d'][i])};
   t.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length];n.focus();n.click()}}});
-const h={'#memoire':1,'#centre-ferme':2}[location.hash];if(h)show(tabs[h]);
+const h={'#memoire':1,'#centre-ferme':2,'#vue-3d':3}[location.hash];if(h)show(tabs[h]);
 }
 </script>
 <script>
@@ -481,6 +575,7 @@ function pneu(){
   s+=`<path d="M232 196L258 156M251 157l7-1-1 7M258 196L232 156M233 163l-1-7 7 1" class="w"/>`; // P→B, A→R
   s+=`<rect x="74" y="160" width="36" height="30" class="coil${k1?' en':''}"/><path d="M74 190l36-30" class="w"/>`+T(92,214,'14M1','lb','middle');
   s+=`<rect x="270" y="160" width="36" height="30" class="coil${k2?' en':''}"/><path d="M306 190l-36-30" class="w"/>`+T(288,214,'12M1','lb','middle');
+  s+=`<path d="M110 196 L105 191 L100 201 L95 191 L90 201 L85 191 L80 201 L76 196 M270 196 L275 191 L280 201 L285 191 L290 201 L295 191 L300 201 L304 196" class="w" stroke-width="1.5"/>`; // ressorts de rappel au centre
   s+=`<path d="M190 200V236" class="pipe on"/><path d="M182 248l8-12 8 12z" fill="var(--air)"/>`+T(206,250,'P : air comprimé','rl');
   s+=`<path d="M130 200V214M125 222l5-8 5 8z M250 200V214M245 222l5-8 5 8z" class="w" stroke-width="1.5"/>`+T(318,170,'Distributeur 5/3','rl')+T(318,186,'centre fermé 1V1','rl')+T(318,202,'rappel par ressorts','rl');
   return s;
@@ -552,6 +647,320 @@ function build(){
   });
 }
 document.getElementById('reset').onclick=build;build();
+}
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+/* onglet 4 : distributeur + vérin en 3D (three.js r128) */
+{
+const P4=document.getElementById('p4'),$=id=>document.getElementById('v_'+id);
+if(!window.THREE){$('cv').insertAdjacentHTML('beforeend','<p style="padding:20px">La vue 3D n\'a pas pu se charger (three.js). Vérifiez la connexion Internet.</p>')}
+else{
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const V=(x,y,z=0)=>new THREE.Vector3(x,y,z);
+const BLUE=0x2f86c9,ORANGE=0xe8590c,GREY=0x9aa4ae;
+const CUT=[new THREE.Plane(new THREE.Vector3(0,0,-1),0)];
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.2},o));
+const T=(c,op,o={})=>M(c,Object.assign({transparent:true,opacity:op,depthWrite:false},o));
+function cylX(r1,r2,len,m,seg=36,open=false){const g=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,len,seg,1,open),m);g.rotation.z=-Math.PI/2;return g}
+function cylY(r,len,m,seg=28,open=false){return new THREE.Mesh(new THREE.CylinderGeometry(r,r,len,seg,1,open),m)}
+function boxE(x1,x2,y1,y2,z1,z2,m){const b=new THREE.Mesh(new THREE.BoxGeometry(x2-x1,y2-y1,z2-z1),m);b.position.set((x1+x2)/2,(y1+y2)/2,(z1+z2)/2);return b}
+function torX(r,t,m){const g=new THREE.Mesh(new THREE.TorusGeometry(r,t,10,40),m);g.rotation.y=Math.PI/2;return g}
+function at(o,x,y=0,z=0){o.position.set(x,y,z);return o}
+
+/* ---------- scène, caméra, souris ---------- */
+const cv=$('cv'),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(32,1,1,5000);
+const R=new THREE.WebGLRenderer({antialias:true,alpha:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.localClippingEnabled=true;cv.prepend(R.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x8899aa,.95));
+const d1=new THREE.DirectionalLight(0xffffff,.7);d1.position.set(120,260,300);scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,.3);d2.position.set(-200,-60,-160);scene.add(d2);
+const HOME={t:V(45,22,0),dist:690,rotY:.42,rotX:.28},FRONT={t:V(45,20,0),dist:720,rotY:0,rotX:.04};
+const view={};const setView=h=>{view.t=h.t.clone();view.dist=h.dist;view.rotY=h.rotY;view.rotX=h.rotX};setView(HOME);
+let drag=null;
+cv.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY,view.rotY,view.rotX];cv.setPointerCapture(e.pointerId)});
+cv.addEventListener('pointermove',e=>{if(!drag)return;view.rotY=drag[2]-(e.clientX-drag[0])*.008;view.rotX=clamp(drag[3]+(e.clientY-drag[1])*.005,-.8,1.3)});
+cv.addEventListener('pointerup',()=>drag=null);cv.addEventListener('pointercancel',()=>drag=null);
+cv.addEventListener('wheel',e=>{e.preventDefault();view.dist=clamp(view.dist*(1+e.deltaY*.001),220,1100)},{passive:false});
+const labels=[];let showLbl=true;
+function label(text,pos,show,cls=''){const el=document.createElement('div');el.className='v3lbl '+cls;el.textContent=text;cv.appendChild(el);labels.push({el,pos,show});return el}
+
+/* ---------- matériaux ---------- */
+const shells=[],cutFaces=new THREE.Group();scene.add(cutFaces);
+function shell(mesh,color,op=.16){mesh.userData.c=M(color,{metalness:.35,roughness:.42,side:THREE.DoubleSide,clippingPlanes:CUT});mesh.userData.g=T(color,op,{side:THREE.DoubleSide});mesh.material=mesh.userData.c;shells.push(mesh);scene.add(mesh);return mesh}
+function hatch(base,line){const c=document.createElement('canvas');c.width=c.height=64;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,64,64);g.strokeStyle=line;g.lineWidth=3;for(let i=-64;i<128;i+=16){g.beginPath();g.moveTo(i,64);g.lineTo(i+64,0);g.stroke()}const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t}
+const hatchM=new THREE.MeshStandardMaterial({map:hatch('#c4ccd4','#7c8794'),roughness:.7,metalness:.1,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1});
+hatchM.map.repeat.set(1,1);
+function face(x1,x2,y1,y2,mat=hatchM){const g=new THREE.PlaneGeometry(x2-x1,y2-y1);const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(x2-x1)/14,uv.getY(i)*(y2-y1)/14);const m=new THREE.Mesh(g,mat);m.position.set((x1+x2)/2,(y1+y2)/2,0);cutFaces.add(m);return m}
+const boreM=M(0xdfe5ea,{metalness:.5,roughness:.3,side:THREE.DoubleSide,clippingPlanes:CUT});
+
+/* ---------- corps du distributeur (orifices 3 2 1 4 5) ---------- */
+const PX={3:-44,2:-22,1:0,4:22,5:44},BX=95,BY=26,BZ=18,BR=9,HW=4;
+shell(boxE(-BX,BX,-BY,BY,-BZ,BZ),0x8fa6bd);
+for(const s of[-1,1])shell(boxE(s>0?BX:-115,s>0?115:-BX,-22,22,-16,16),0x6c7c8c);
+// alésage et perçages (demi-tubes visibles en coupe)
+scene.add(cylX(BR,BR,226,boreM,36,true));
+for(const p of[2,4])scene.add(at(cylY(HW,BY-BR,boreM,16,true),PX[p],(BY+BR)/2));
+for(const p of[3,1,5])scene.add(at(cylY(HW,BY-BR,boreM,16,true),PX[p],-(BY+BR)/2));
+// faces de coupe hachurées
+face(-BX,-26,BR,BY);face(-18,18,BR,BY);face(26,BX,BR,BY);
+face(-BX,-48,-BY,-BR);face(-40,-HW,-BY,-BR);face(HW,40,-BY,-BR);face(48,BX,-BY,-BR);
+for(const s of[-1,1]){const a=s>0?BX:-115,b=s>0?115:-BX;face(a,b,BR,22);face(a,b,-22,-BR);const w1=s>0?113:-115,w2=s>0?115:-113;face(w1,w2,3.2,BR);face(w1,w2,-BR,-3.2)}
+// raccords instantanés (haut) et silencieux (bas)
+const fitM=M(0x2a6fb0,{roughness:.5}),bronze=M(0xb08d57,{roughness:.85,metalness:.3});
+for(const p of[2,4]){scene.add(at(cylY(6,9,fitM),PX[p],BY+4.5));scene.add(at(cylY(4.2,3,M(0x15181b)),PX[p],BY+10))}
+scene.add(at(cylY(6,9,fitM),0,-BY-4.5));
+const sil={};for(const p of[3,5]){scene.add(at(cylY(4,4,M(0x9aa4ae,{metalness:.7})),PX[p],-BY-2));const s=at(cylY(5.5,18,bronze,20),PX[p],-BY-13);scene.add(s);scene.add(at(new THREE.Mesh(new THREE.SphereGeometry(5.5,20,10,0,Math.PI*2,0,Math.PI/2),bronze),PX[p],-BY-22).rotateX(Math.PI));sil[p]=s}
+
+/* ---------- tiroir ---------- */
+const spool=new THREE.Group();scene.add(spool);
+const steel=M(0xd3dae1,{metalness:.45,roughness:.28}),seal=M(0x15181b,{roughness:.8});
+spool.add(cylX(4.5,4.5,168,steel));
+const LANDS=[-66,-22,22,66];
+for(const o of LANDS){spool.add(at(cylX(8.3,8.3,12,steel),o));for(const d of[-3.4,3.4])spool.add(at(torX(8.2,.85,seal),o+d))}
+for(const s of[-1,1])spool.add(at(cylX(6.5,6.5,3,steel),s*82.5));
+// gorges colorées (air dans le tiroir)
+const grooves=[[-66,-22],[-22,22],[22,66]].map(([a,b])=>{const m=T(BLUE,.45,{emissive:BLUE,emissiveIntensity:.25});const g=at(cylX(8.2,8.2,b-a-12.4,m),(a+b)/2);spool.add(g);return{a,b,g,m}});
+// poussoirs (noyaux) des bobines
+const plM=M(0x6d7783,{metalness:.7,roughness:.35});
+const plL=at(cylX(3,3,56,plM),-112),plR=at(cylX(3,3,56,plM),112);spool.add(plL,plR);
+
+/* ---------- ressorts ---------- */
+function spring(){const pts=[],n=7*24;for(let i=0;i<=n;i++){const a=i/24*Math.PI*2;pts.push(V(i/n*30,6.6*Math.cos(a),6.6*Math.sin(a)))}
+ return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),n,1.05,6,false),M(0xd9a520,{metalness:.6,roughness:.35}))}
+const sprR=spring(),sprL=spring();scene.add(sprR,sprL);
+
+/* ---------- têtes de bobines ---------- */
+function head(s){const g={};const x1=s>0?117:-155,x2=s>0?155:-117,xc=(x1+x2)/2;
+ g.house=shell(boxE(x1,x2,-24,24,-22,22),0x2b2f36,.22);
+ g.coilM=M(0xb87333,{metalness:.55,roughness:.35,side:THREE.DoubleSide,clippingPlanes:CUT,emissive:0x000000});
+ g.coil=at(cylX(15,15,26,g.coilM,36,true),xc);scene.add(g.coil);
+ g.coilIn=at(cylX(5,5,26,g.coilM,24,true),xc);scene.add(g.coilIn);
+ const cm=new THREE.MeshStandardMaterial({map:hatch('#c27a3c','#8a4f1d'),roughness:.6,side:THREE.DoubleSide});
+ g.faces=[face(xc-13,xc+13,5,15,cm),face(xc-13,xc+13,-15,-5,cm)];
+ g.plug=boxE(xc-12,xc+12,24,40,-11,11,M(0x1d2125,{roughness:.7}));scene.add(g.plug);
+ g.ledM=M(0x3a3f45,{emissive:0x000000});g.led=at(new THREE.Mesh(new THREE.SphereGeometry(2.6,16,10),g.ledM),xc+(s>0?-6:6),41,6);scene.add(g.led);
+ g.cable=at(cylY(3.2,38,M(0x3b4248,{roughness:.8})),xc,59);scene.add(g.cable);
+ g.man=at(cylY(3.6,6,M(0xf2b705,{roughness:.5})),s*105,25);scene.add(g.man);
+ g.parts=[g.house,g.coil,g.coilIn,g.plug,g.led,g.cable,g.man,...g.faces];
+ return g}
+const H14=head(-1),H12=head(1);
+// bouchon droit du monostable (sans tête)
+const capR=shell(boxE(115,121,-22,22,-16,16),0x6c7c8c);
+
+/* ---------- vérin double effet ---------- */
+const CY=150,CR=20;
+const barrel=at(cylX(CR,CR,190,T(0xcfe3f5,.22,{side:THREE.DoubleSide,roughness:.1}),48,true),0,CY);scene.add(barrel);
+const capM=M(0x5b6470,{metalness:.45,roughness:.4});
+for(const s of[-1,1])scene.add(boxE(s>0?95:-105,s>0?105:-95,CY-25,CY+25,-25,25,capM));
+for(const y of[-21,21])for(const z of[-21,21])scene.add(at(cylX(1.6,1.6,212,M(0xaab3bc,{metalness:.8,roughness:.25})),0,CY+y,z));
+const piston=new THREE.Group();scene.add(piston);
+piston.add(cylX(19,19,10,M(0x6c7a89,{metalness:.6,roughness:.3})));piston.add(torX(19.2,1.1,seal));
+const rod=cylX(6,6,190,M(0xe8ecef,{metalness:.5,roughness:.18}));piston.add(at(rod,95));
+const tip=boxE(-6,6,-10,10,-10,10,M(0x3b4248));piston.add(at(tip,196));
+const chM={cap:T(GREY,.12),rod:T(GREY,.12)};
+const chCap=cylX(18.4,18.4,1,chM.cap,36),chRod=cylX(18.4,18.4,1,chM.rod,36);scene.add(chCap,chRod);
+for(const x of[-85,85]){scene.add(at(cylY(6,9,fitM),x,CY-CR-5));}
+
+/* ---------- tuyaux ---------- */
+const TUBE={
+ 4:[V(22,BY+10),V(22,52),V(14,72,-28),V(-60,90,-28),V(-85,108,-10),V(-85,CY-CR-9)],
+ 2:[V(-22,BY+10),V(-22,52),V(-14,72,28),V(60,90,28),V(85,108,10),V(85,CY-CR-9)],
+ 1:[V(0,-BY-9),V(0,-58),V(-24,-78),V(-110,-84),V(-160,-84)]};
+const tubeM={},tubeC={};
+for(const k in TUBE){tubeC[k]=new THREE.CatmullRomCurve3(TUBE[k]);tubeM[k]=M(GREY,{roughness:.5});scene.add(new THREE.Mesh(new THREE.TubeGeometry(tubeC[k],80,3.2,10,false),tubeM[k]))}
+tubeM[1].color.setHex(BLUE);
+// source d'air : filtre-régulateur + manomètre
+scene.add(boxE(-196,-160,-104,-64,-16,16,M(0x3b4248,{roughness:.6})));
+scene.add(at(cylY(10,26,T(0xe9eef2,.5)),-178,-118));
+const gauge=at(new THREE.Mesh(new THREE.CylinderGeometry(11,11,4,32),M(0xffffff)),-178,-84,18);gauge.rotation.x=Math.PI/2;scene.add(gauge);
+const needle=at(boxE(0,8,-.8,.8,0,1,M(0xd3261e)),-178,-84,20.5);needle.rotation.z=Math.PI*.15;scene.add(needle);
+
+/* ---------- particules d'air ---------- */
+function poly(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+pts[i].distanceTo(pts[i-1]));return{pts,L,len:L[L.length-1]}}
+function polyAt(P,d,out){let i=1;while(i<P.L.length-1&&P.L[i]<d)i++;const a=P.L[i-1],b=P.L[i],t=b>a?(d-a)/(b-a):0;return out.copy(P.pts[i-1]).lerp(P.pts[i],clamp(t,0,1))}
+const tp=k=>tubeC[k].getPoints(40);
+const inTop=p=>[V(PX[p],0,6.5),V(PX[p],BR,3),V(PX[p],BY,0)];
+const ROUTE={
+ sup4:poly([...tp(1).reverse(),V(0,-BY),V(0,-BR,3),V(0,0,6.5),...inTop(4),...tp(4),V(-85,CY),V(-70,CY)]),
+ sup2:poly([...tp(1).reverse(),V(0,-BY),V(0,-BR,3),V(0,0,6.5),...inTop(2),...tp(2),V(85,CY),V(70,CY)]),
+ ex23:poly([V(70,CY),V(85,CY),...tp(2).reverse(),...inTop(2).reverse(),V(-44,0,6.5),V(-44,-BR,3),V(-44,-BY),V(-44,-48),V(-44,-78)]),
+ ex45:poly([V(-70,CY),V(-85,CY),...tp(4).reverse(),...inTop(4).reverse(),V(44,0,6.5),V(44,-BR,3),V(44,-BY),V(44,-48),V(44,-78)])};
+function pool(col,n){const m=M(col,{emissive:col,emissiveIntensity:.55});const a=[];for(let i=0;i<n;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(3,10,8),m);s.visible=false;s.userData.u=i/n;scene.add(s);a.push(s)}return a}
+const supP=pool(BLUE,42),exP=pool(ORANGE,42);
+function flow(arr,P,on,dt,sp){for(const s of arr){if(!on||!P){s.visible=false;continue}s.userData.u=(s.userData.u+dt*sp/P.len)%1;polyAt(P,s.userData.u*P.len,s.position);s.visible=true;
+ const f=s.userData.u;s.scale.setScalar(f>.93?Math.max(.2,(1-f)/.07):1)}}
+
+/* ---------- étiquettes ---------- */
+const S={mode:'mono',s:-11,tgt:-11,c:0,pCap:0,pRod:1,k14:false,k12:false,m14:false,m12:false,moving:0,slow:false};
+const isMono=()=>S.mode==='mono';
+label('1',V(11,-BY-12),null,'pt');label('2',V(-22,BY+20),null,'pt');label('4',V(22,BY+20),null,'pt');label('3',V(-57,-BY-10),null,'pt');label('5',V(57,-BY-10),null,'pt');
+label('Tiroir',()=>V(S.s-44,-2,10));
+label('Bobine 14 · 24 V',V(-136,72),null,'co');label('Bobine 12 · 24 V',V(136,72),()=>!isMono(),'co');
+label('Commande manuelle',V(-105,36));
+label('Ressort',()=>V(98+S.s/2,-12,8),()=>S.mode!=='bi');label('Ressort',()=>V(-98+S.s/2,-12,8),()=>S.mode==='53');
+label('Air comprimé 6 bar',V(-178,-56));label('Silencieux',V(44,-BY-34));
+label('Vérin double effet',V(0,CY+42),null,'ve');label('Chambre arrière',()=>V((-95+xp())/2,CY+8),null,'ve');label('Chambre avant',()=>V((xp()+95)/2,CY+8),null,'ve');label('Tige',()=>V(xp()+150,CY+10));
+function xp(){return -82+S.c*164}
+
+/* ---------- symbole normalisé (SVG) ---------- */
+const NS='http://www.w3.org/2000/svg',svg=$('sym');
+function E(tag,a,p=svg){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);p.appendChild(e);return e}
+const W=70,Y0=180,H=60,X0=195;
+const sy={};
+function arrow(g,x1,y1,x2,y2){E('line',{x1,y1,x2,y2,class:'w'},g);const a=Math.atan2(y2-y1,x2-x1),l=9;E('polygon',{points:`${x2},${y2} ${x2-l*Math.cos(a-.4)},${y2-l*Math.sin(a-.4)} ${x2-l*Math.cos(a+.4)},${y2-l*Math.sin(a+.4)}`,class:'pt'},g)}
+function tee(g,x,top){const y=top?0:H,d=top?12:-12;E('line',{x1:x,y1:y,x2:x,y2:y+d,class:'w'},g);E('line',{x1:x-6,y1:y+d,x2:x+6,y2:y+d,class:'w'},g)}
+function kase(g,type,i){const c=E('g',{transform:`translate(${i*W},0)`},g);const r=E('rect',{x:0,y:0,width:W,height:H,class:'case'},c);const f=k=>k*W;
+ if(type==='a'){arrow(c,f(.5),H,f(.3),0);arrow(c,f(.7),0,f(.8),H);tee(c,f(.2),false)}
+ else if(type==='b'){arrow(c,f(.5),H,f(.7),0);arrow(c,f(.3),0,f(.2),H);tee(c,f(.8),false)}
+ else{tee(c,f(.3),true);tee(c,f(.7),true);tee(c,f(.2),false);tee(c,f(.5),false);tee(c,f(.8),false)}
+  return r}
+function coilS(g,x,y,h,lab){const r=E('rect',{x,y,width:22,height:h,class:'coil'},g);E('line',{x1:x,y1:y+h,x2:x+22,y2:y,class:'w'},g);E('text',{x:x+11,y:y-4,'text-anchor':'middle',class:'tn'},g).textContent=lab;return r}
+function springS(g,x,y,dir){let d=`M${x} ${y}`;for(let i=1;i<=6;i++)d+=` L${x+dir*i*5} ${y+(i%2?-7:7)}`;d+=` L${x+dir*33} ${y}`;E('path',{d,class:'w'},g)}
+function manS(g,x,y,dir){E('line',{x1:x,y1:y,x2:x+dir*12,y2:y,class:'w'},g);E('line',{x1:x+dir*12,y1:y-7,x2:x+dir*12,y2:y+7,class:'w'},g)}
+function buildSym(){svg.innerHTML='';
+ // vérin
+ sy.cap=E('rect',{x:121,y:33,width:0,height:38,class:'chP'});sy.rodc=E('rect',{x:0,y:33,width:0,height:38,class:'chP'});
+ E('rect',{x:120,y:32,width:180,height:40,class:'w'});
+ sy.pis=E('rect',{x:0,y:33,width:5,height:38,class:'pt'});sy.rod=E('line',{x1:0,y1:52,x2:0,y2:52,class:'w',style:'stroke-width:4'});
+ E('text',{x:210,y:22,'text-anchor':'middle',class:'pn'}).textContent='Vérin double effet';
+ // conduites
+ sy.l4=E('polyline',{points:`${X0+.3*W},${Y0} ${X0+.3*W},115 128,115 128,72`,class:'pipe'});
+ sy.l2=E('polyline',{points:`${X0+.7*W},${Y0} ${X0+.7*W},100 292,100 292,72`,class:'pipe'});
+ sy.l1=E('polyline',{points:`${X0+.5*W},${Y0+H} ${X0+.5*W},${Y0+H+22}`,class:'pipe on'});
+ sy.l5=E('polyline',{points:`${X0+.2*W},${Y0+H} ${X0+.2*W},${Y0+H+14}`,class:'pipe'});
+ sy.l3=E('polyline',{points:`${X0+.8*W},${Y0+H} ${X0+.8*W},${Y0+H+14}`,class:'pipe'});
+ E('circle',{cx:X0+.5*W,cy:Y0+H+31,r:9,class:'fz'});E('polygon',{points:`${X0+.5*W},${Y0+H+25} ${X0+.5*W-5},${Y0+H+34} ${X0+.5*W+5},${Y0+H+34}`,class:'pt'});
+ for(const k of[.2,.8])E('polygon',{points:`${X0+k*W-7},${Y0+H+14} ${X0+k*W+7},${Y0+H+14} ${X0+k*W},${Y0+H+24}`,class:'fz'});
+ for(const[t,k,y]of[['4',.3,Y0-8],['2',.7,Y0-8],['5',.2,Y0+H+12],['1',.5,Y0+H+12],['3',.8,Y0+H+12]]){const tx=E('text',{x:X0+k*W+(t==='1'?9:6),y,class:'pn'});tx.textContent=t}
+ // boîtier mobile
+ sy.g=E('g',{});const types=S.mode==='53'?['a','c','b']:['a','b'];sy.cases=types.map((t,i)=>kase(sy.g,t,i));
+ const gw=types.length*W;sy.n=types.length;
+ if(S.mode==='53'){sy.c14=coilS(sy.g,-22,4,26,'14');springS(sy.g,0,46,-1);sy.c12=coilS(sy.g,gw,4,26,'12');springS(sy.g,gw,46,1);manS(sy.g,-22,17,-1);manS(sy.g,gw+22,17,1)}
+ else{sy.c14=coilS(sy.g,-22,12,36,'14');manS(sy.g,-22,30,-1);
+  if(S.mode==='mono'){springS(sy.g,gw,30,1);sy.c12=null}else{sy.c12=coilS(sy.g,gw,12,36,'12');manS(sy.g,gw+22,30,1)}}
+ sy.g.setAttribute('transform',`translate(${X0},${Y0})`);
+ E('rect',{x:X0-3,y:Y0-3,width:W+6,height:H+6,class:'win'});
+}
+function updSym(){
+ const idx=S.mode==='53'?(11-S.s)/11:(11-S.s)/22;
+ sy.g.setAttribute('transform',`translate(${X0-idx*W},${Y0})`);
+ const act=Math.round(idx);sy.cases.forEach((r,i)=>r.setAttribute('class','case'+(i===act&&Math.abs(idx-act)<.1?' act':'')));
+ const x=138+S.c*140;sy.pis.setAttribute('x',x-2.5);sy.rod.setAttribute('x1',x);sy.rod.setAttribute('x2',x+150);
+ sy.cap.setAttribute('width',Math.max(0,x-123));sy.cap.style.display=S.pCap?'':'none';
+ sy.rodc.setAttribute('x',x+2);sy.rodc.setAttribute('width',Math.max(0,297-x));sy.rodc.style.display=S.pRod?'':'none';
+ const cx=conn(),mv=S.moving;
+ sy.l4.setAttribute('class','pipe'+(S.pCap?' on':(mv<0&&cx==='b'?' ex':'')));
+ sy.l2.setAttribute('class','pipe'+(S.pRod?' on':(mv>0&&cx==='a'?' ex':'')));
+ sy.l3.setAttribute('class','pipe'+(mv>0&&cx==='a'?' ex':''));sy.l5.setAttribute('class','pipe'+(mv<0&&cx==='b'?' ex':''));
+ sy.c14.setAttribute('class','coil'+(S.k14?' en':''));if(sy.c12)sy.c12.setAttribute('class','coil'+(S.k12?' en':''));
+}
+
+/* ---------- logique ---------- */
+function conn(){return S.s>7?'a':S.s<-7?'b':Math.abs(S.s)<2?'c':'t'}
+function setMode(m){S.mode=m;S.k14=S.k12=S.m14=S.m12=false;
+ if(m==='mono')S.s=S.tgt=-11;else if(m==='53')S.s=S.tgt=0;
+ document.querySelectorAll('#p4 [data-m]').forEach(b=>{const on=b.dataset.m===m;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('k12').disabled=$('m12').disabled=m==='mono';
+ const two=m!=='mono';H12.parts.forEach(p=>p.visible=two);capR.visible=!two;
+ sprR.visible=m!=='bi';sprL.visible=m==='53';plR.visible=two;
+ setCut(cut);buildSym();ui()}
+let cut=true;
+function setCut(c){cut=c;shells.forEach(m=>{if(m.visible!==false)m.material=c?m.userData.c:m.userData.g});cutFaces.visible=c;
+ for(const h of[H14,H12]){h.coilM.clippingPlanes=c?CUT:[];h.coilM.needsUpdate=true}
+ H12.faces.forEach(f=>f.visible=c&&S.mode!=='mono');
+ boreM.opacity=c?1:.25;boreM.transparent=!c;boreM.depthWrite=c;boreM.needsUpdate=true;
+ $('cut').classList.toggle('on',c);$('glass').classList.toggle('on',!c);$('cut').setAttribute('aria-pressed',c);$('glass').setAttribute('aria-pressed',!c)}
+const NAME={mono:'5/2 monostable',bi:'5/2 bistable','53':'5/3 centre fermé'};
+function ui(){
+ const k14=$('k14'),k12=$('k12');k14.textContent='Bobine 14 : '+(S.k14?'1':'0');k12.textContent='Bobine 12 : '+(S.k12?'1':'0');
+ k14.classList.toggle('on',S.k14);k12.classList.toggle('on',S.k12);k14.setAttribute('aria-pressed',S.k14);k12.setAttribute('aria-pressed',S.k12);
+ $('m14').classList.toggle('on',S.m14);$('m12').classList.toggle('on',S.m12)}
+let lastTxt='';
+function status(){
+ const cx=conn(),pct=Math.round(S.c*100);
+ const pos=cx==='a'?'côté 14 (case de gauche)':cx==='b'?(isMono()?'repos, poussé par le ressort':'côté 12 (case de droite)'):cx==='c'?'au centre':'en mouvement';
+ const lk=cx==='a'?'1 → 4 et 2 → 3, 5 bloqué':cx==='b'?'1 → 2 et 4 → 5, 3 bloqué':cx==='c'?'tous les orifices bloqués':'—';
+ const rd=S.moving>0?`sort… ${pct} %`:S.moving<0?`rentre… ${pct} %`:pct>=100?'sortie (100 %)':pct<=0?'rentrée (0 %)':`arrêtée à ${pct} %`;
+ const e14=S.k14||S.m14,e12=S.k12||S.m12;let ex;
+ if(cx==='a')ex=S.mode==='mono'?(e14?'Bobine 14 alimentée : le tiroir est poussé, le ressort est comprimé. La chambre arrière se remplit, la tige sort. Relâchez le bouton pour voir le ressort agir.':'Le tiroir revient…')
+  :S.mode==='bi'?(e14?'Bobine 14 alimentée : la tige sort. Relâchez le bouton : avec un bistable, le tiroir reste en place.':'Effet mémoire : plus aucune bobine n\'est alimentée, mais le tiroir reste côté 14 et la tige reste sortie. Il faut une impulsion sur la bobine 12 pour la faire rentrer.')
+  :'Bobine 14 alimentée : 1 → 4, la tige sort. Relâchez le bouton en cours de course : la tige s\'arrête.';
+ else if(cx==='b')ex=S.mode==='mono'?'Position de repos : le ressort pousse le tiroir. 1 → 2 : la chambre avant est sous pression, la tige reste rentrée. C\'est aussi la position après une coupure du 24 V.'
+  :S.mode==='bi'?(e12?'Bobine 12 alimentée : 1 → 2, la tige rentre.':'Effet mémoire : aucune bobine alimentée, le tiroir reste côté 12. Une impulsion sur 14 suffit pour faire sortir la tige.')
+  :'Bobine 12 alimentée : 1 → 2, la tige rentre. Relâchez en cours de course pour l\'arrêter.';
+ else if(cx==='c')ex=e14&&e12?'Les deux bobines sont alimentées : elles s\'opposent, le tiroir reste au centre.':'Aucune bobine : les deux ressorts recentrent le tiroir. Tout est bloqué, l\'air reste enfermé dans le vérin : la tige s\'immobilise où elle est.';
+ else ex='Le tiroir coulisse…';
+ if(S.mode==='bi'&&e14&&e12&&cx!=='t')ex='Les deux bobines sont alimentées : le bistable garde sa position (la première commande gagne). À éviter dans un programme.';
+ const t=pos+lk+rd+ex;if(t===lastTxt)return;lastTxt=t;
+ $('pos').textContent=pos;$('cx').textContent=lk;$('rod').textContent=rd;$('exp').textContent=ex;$('bar').style.width=pct+'%'}
+
+/* ---------- boutons ---------- */
+document.querySelectorAll('#p4 [data-m]').forEach(b=>b.onclick=()=>setMode(b.dataset.m));
+for(const k of['14','12']){const b=$('k'+k),hold=v=>{if(!b.disabled){S['k'+k]=v;ui()}};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);hold(true)});
+ for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>hold(false));
+ b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();hold(true)}});
+ b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')hold(false)});b.addEventListener('blur',()=>hold(false));
+ b.addEventListener('contextmenu',e=>e.preventDefault())}
+for(const k of['14','12']){const b=$('m'+k),set=v=>{if(b.disabled)return;S['m'+k]=v;ui()};
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);set(true)});
+ for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>set(false));
+ b.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();set(true)}});
+ b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')set(false)});b.addEventListener('blur',()=>set(false))}
+$('cut').onclick=()=>setCut(true);$('glass').onclick=()=>setCut(false);
+$('lbl').onclick=()=>{showLbl=!showLbl;$('lbl').classList.toggle('on',showLbl);$('lbl').setAttribute('aria-pressed',showLbl)};
+$('front').onclick=()=>setView(FRONT);$('home').onclick=()=>setView(HOME);
+$('slow').onclick=()=>{S.slow=!S.slow;$('slow').classList.toggle('on',S.slow);$('slow').setAttribute('aria-pressed',S.slow)};
+
+/* ---------- boucle ---------- */
+const tmp=new THREE.Vector3();let last=performance.now(),w0=0,h0=0,tt=0;
+function frame(now){requestAnimationFrame(frame);
+ let dt=Math.min(.05,(now-last)/1000);last=now;if(P4.hidden||document.hidden)return;
+ if(S.slow)dt*=.3;tt+=dt;
+ const e14=S.k14||S.m14,e12=!isMono()&&(S.k12||S.m12);
+ if(S.mode==='mono')S.tgt=e14?11:-11;
+ else if(S.mode==='bi'){if(e14&&!e12)S.tgt=11;else if(e12&&!e14)S.tgt=-11}
+ else S.tgt=e14&&!e12?11:e12&&!e14?-11:0;
+ const ds=S.tgt-S.s;S.s+=Math.sign(ds)*Math.min(Math.abs(ds),95*dt);
+ const cx=conn();
+ if(cx==='a'){S.pCap=1;S.pRod=0}else if(cx==='b'){S.pRod=1;S.pCap=0}
+ const c0=S.c;if(cx==='a')S.c=Math.min(1,S.c+dt/1.8);else if(cx==='b')S.c=Math.max(0,S.c-dt/1.8);
+ S.moving=S.c>c0?1:S.c<c0?-1:0;
+ // 3D : tiroir, ressorts, poussoirs
+ spool.position.x=S.s;
+ sprR.position.x=84+S.s;sprR.scale.x=(113-(84+S.s))/30;
+ sprL.position.x=-113;sprL.scale.x=((-84+S.s)+113)/30;
+ H14.man.position.y=S.m14?22.5:25;H12.man.position.y=S.m12?22.5:25;
+ for(const[h,on]of[[H14,S.k14],[H12,S.k12]]){const p=on?.45+.25*Math.sin(tt*12):0;h.coilM.emissive.setHex(on?0x30c06a:0);h.coilM.emissiveIntensity=p;h.ledM.emissive.setHex(on?0x30ff7a:0);h.ledM.color.setHex(on?0x30c06a:0x3a3f45)}
+ // gorges
+ for(const g of grooves){const lo=g.a+S.s,hi=g.b+S.s,has=p=>PX[p]>lo+6&&PX[p]<hi-6;
+  if(has(1)){g.g.visible=true;g.m.color.setHex(BLUE);g.m.emissive.setHex(BLUE)}
+  else if(S.moving&&((has(2)&&has(3))||(has(4)&&has(5)))){g.g.visible=true;g.m.color.setHex(ORANGE);g.m.emissive.setHex(ORANGE)}
+  else if((has(2)&&S.pRod&&!has(3))||(has(4)&&S.pCap&&!has(5))){g.g.visible=true;g.m.color.setHex(BLUE);g.m.emissive.setHex(BLUE)}
+  else g.g.visible=false}
+ // vérin
+ const x=xp();piston.position.set(x,CY,0);
+ chCap.scale.y=Math.max(.01,x-5+95);chCap.position.set((-95+x-5)/2,CY,0);
+ chRod.scale.y=Math.max(.01,95-(x+5));chRod.position.set((x+5+95)/2,CY,0);
+ const exC=S.moving<0,exR=S.moving>0;
+ chM.cap.color.setHex(S.pCap?BLUE:exC?ORANGE:GREY);chM.cap.opacity=S.pCap?.42:exC?.3:.1;
+ chM.rod.color.setHex(S.pRod?BLUE:exR?ORANGE:GREY);chM.rod.opacity=S.pRod?.42:exR?.3:.1;
+ tubeM[4].color.setHex(S.pCap?BLUE:exC?ORANGE:GREY);tubeM[2].color.setHex(S.pRod?BLUE:exR?ORANGE:GREY);
+ // particules
+ const sp=150;
+ flow(supP,S.moving>0?ROUTE.sup4:ROUTE.sup2,S.moving!==0,dt,sp);
+ flow(exP,S.moving>0?ROUTE.ex23:ROUTE.ex45,S.moving!==0,dt,sp);
+ // rendu
+ const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;
+ if(w!==w0||h!==h0){R.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();w0=w;h0=h}
+ cam.position.set(view.t.x+view.dist*Math.sin(view.rotY)*Math.cos(view.rotX),view.t.y+view.dist*Math.sin(view.rotX),view.t.z+view.dist*Math.cos(view.rotY)*Math.cos(view.rotX));cam.lookAt(view.t);
+ R.render(scene,cam);
+ for(const L of labels){const ok=showLbl&&(!L.show||L.show());if(!ok){L.el.style.display='none';continue}
+  tmp.copy(typeof L.pos==='function'?L.pos():L.pos).project(cam);if(tmp.z>1){L.el.style.display='none';continue}
+  L.el.style.display='block';L.el.style.left=((tmp.x+1)/2*w)+'px';L.el.style.top=((1-tmp.y)/2*h)+'px'}
+ updSym();status()}
+setMode('mono');requestAnimationFrame(frame);
+}
 }
 </script>
 </body>
