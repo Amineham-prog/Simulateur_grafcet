@@ -188,6 +188,8 @@ th{background:var(--card)}
 <h3>QCM : qui détecte quoi ? (10 questions)</h3>
 <p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. Les réponses sont résumées dans le tableau en dessous. <span id="score">Trouvées : 0 / 10</span></p>
 <div class="quiz" id="quiz"></div>
+<p style="margin-top:14px"><button id="recapBtn" onclick="var r=document.getElementById('recapBox'),o=r.hidden;r.hidden=!o;this.textContent=o?'Masquer le tableau récapitulatif':'Afficher le tableau récapitulatif';this.classList.toggle('act',o)">Afficher le tableau récapitulatif</button></p>
+<div id="recapBox" hidden>
 <h3>Récapitulatif : qui détecte quoi ?</h3>
 <p class="small">✅ détecté · ❌ non détecté · ⚠ selon le réglage ou la surface. Chaque question du QCM correspond à une ligne de ce tableau.</p>
 <div class="scroll"><table class="recap">
@@ -206,6 +208,7 @@ th{background:var(--card)}
 <tr><td><b>Montage</b></td><td>2 boîtiers face à face</td><td>1 boîtier + réflecteur</td><td>1 seul boîtier</td><td>1 seul boîtier</td></tr>
 </tbody></table></div>
 <p><b>À retenir :</b> le barrage est le plus fiable et porte le plus loin, mais il demande deux boîtiers. Les capteurs à lumière voient mal le transparent et le noir, les ultrasons voient mal le mou et l'incliné.</p>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -690,7 +693,7 @@ const QZ=[
  ['On mesure par le dessus le niveau d\'une cuve de liquide recouvert de mousse. Que fait l\'ultrason ?',['Il ne reçoit pas d\'écho : la mesure est impossible','Il mesure le niveau sans problème','Il mesure deux fois plus vite'],0,'La mousse absorbe le son. Pour ce cas, on mesure plutôt la pression au fond de la cuve.'],
  ['L\'ultrason vise une surface inclinée à 45°. Que se passe-t-il ?',['Il la détecte normalement','Il la détecte deux fois','L\'écho part sur le côté : il ne la détecte pas'],2,'Le son rebondit comme une balle sur un mur penché. Il faut placer l\'ultrason bien en face de la surface.'],
  ['Il n\'y a aucun objet, mais une tôle brillante derrière le convoyeur. Quel capteur croit voir un objet ?',['Le barrage','La proximité (sans effacement d\'arrière-plan)','Le réflex'],1,'La tôle renvoie assez de lumière vers la cellule de proximité : fausse détection. La cellule à effacement d\'arrière-plan ignore tout ce qui est plus loin que la distance réglée.'],
- ['Lequel porte le plus loin ?',['La proximité (10 cm à 1 m)','Le réflex (3 à 10 m)','Le barrage (10 à 50 m)'],2,'La lumière du barrage ne fait qu\'un aller, de l\'émetteur au récepteur : c\'est le montage qui porte le plus loin. Testez-le avec le curseur de distance.'],
+ ['Lequel porte le plus loin ?',['La proximité','Le réflex','Le barrage'],2,'La lumière du barrage ne fait qu\'un aller, de l\'émetteur au récepteur : c\'est le montage qui porte le plus loin. Testez-le avec le curseur de distance.'],
  ['Lequel a besoin de deux boîtiers face à face, chacun câblé ?',['Le barrage','Le réflex','La proximité'],0,'Barrage : un émetteur et un récepteur, deux câbles. Réflex : un boîtier et un réflecteur sans fil. Proximité et ultrasons : un seul boîtier.']];
 $('quiz').innerHTML=QZ.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
 const found=new Set();$('score').textContent=`Trouvées : 0 / ${QZ.length}`;
