@@ -188,6 +188,8 @@ th{background:var(--card)}
 <h3>QCM : qui détecte quoi ? (10 questions)</h3>
 <p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. Les réponses sont résumées dans le tableau en dessous. <span id="score">Trouvées : 0 / 10</span></p>
 <div class="quiz" id="quiz"></div>
+<p style="margin-top:14px"><button id="recapBtn" onclick="var r=document.getElementById('recapBox'),o=r.hidden;r.hidden=!o;this.textContent=o?'Masquer le tableau récapitulatif':'Afficher le tableau récapitulatif';this.classList.toggle('act',o)">Afficher le tableau récapitulatif</button></p>
+<div id="recapBox" hidden>
 <h3>Récapitulatif : qui détecte quoi ?</h3>
 <p class="small">✅ détecté · ❌ non détecté · ⚠ selon le réglage ou la surface. Chaque question du QCM correspond à une ligne de ce tableau.</p>
 <div class="scroll"><table class="recap">
@@ -206,6 +208,7 @@ th{background:var(--card)}
 <tr><td><b>Montage</b></td><td>2 boîtiers face à face</td><td>1 boîtier + réflecteur</td><td>1 seul boîtier</td><td>1 seul boîtier</td></tr>
 </tbody></table></div>
 <p><b>À retenir :</b> le barrage est le plus fiable et porte le plus loin, mais il demande deux boîtiers. Les capteurs à lumière voient mal le transparent et le noir, les ultrasons voient mal le mou et l'incliné.</p>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
