@@ -197,7 +197,7 @@ th{background:var(--card)}
 <tbody>
 <tr><td><b>Carton</b></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
 <tr><td><b>Bouteille transparente</b></td><td>❌</td><td>❌ (✅ avec cellule spéciale transparent)</td><td>❌</td><td>✅</td></tr>
-<tr><td><b>Bouteille d'eau</b></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+<tr><td><b>Bouteille d'eau transparente</b></td><td>✅ en général (l'eau dévie et atténue le faisceau, il faut souvent régler la sensibilité)</td><td>⚠ peu fiable (réflex spécial objets transparents)</td><td>⚠ peu fiable</td><td>✅</td></tr>
 <tr><td><b>Pièce noire</b></td><td>✅</td><td>✅</td><td>❌ sauf de très près</td><td>✅</td></tr>
 <tr><td><b>Canette brillante</b></td><td>✅</td><td>❌ sans filtre polarisant, ✅ avec</td><td>✅</td><td>✅</td></tr>
 <tr><td><b>Mousse, laine</b></td><td>✅</td><td>✅</td><td>✅</td><td>❌ absorbe l'écho</td></tr>
@@ -207,6 +207,7 @@ th{background:var(--card)}
 <tr><td><b>Portée typique</b></td><td>10 à 50 m</td><td>3 à 10 m</td><td>10 cm à 1 m</td><td>30 cm à 3 m</td></tr>
 <tr><td><b>Montage</b></td><td>2 boîtiers face à face</td><td>1 boîtier + réflecteur</td><td>1 seul boîtier</td><td>1 seul boîtier</td></tr>
 </tbody></table></div>
+<p class="small"><b>Bouteille d'eau opaque ou avec une étiquette :</b> les 3 capteurs à lumière (barrage, réflex, proximité) la détectent. Un capteur capacitif la détecte aussi, à courte distance.</p>
 <p><b>À retenir :</b> le barrage est le plus fiable et porte le plus loin, mais il demande deux boîtiers. Les capteurs à lumière voient mal le transparent et le noir, les ultrasons voient mal le mou et l'incliné.</p>
 </div>
 </div>
@@ -373,14 +374,14 @@ function photoMsg(r,m){
  if(m==='bar'){
   if(!r.inB)return['','<b>Barrage.</b> Le récepteur, en face, reçoit toute la lumière de l\'émetteur. Pas d\'objet dans le faisceau : la sortie reste à 0.'];
   if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} est opaque : le récepteur ne reçoit plus rien, l'objet est détecté et I0.0 passe à 1. Le barrage est le montage le plus sûr, mais il faut câbler deux boîtiers.`];
-  if(r.det)return['g',`<b>Détecté.</b> L'objet laisse passer ${pct(r.L)} de la lumière, c'est sous le seuil de ${pct(r.th)} : le récepteur considère le faisceau coupé.`];
-  return['e',`<b>Piège : objet non détecté !</b> La bouteille transparente laisse passer ${pct(r.L)} de la lumière, plus que le seuil de ${pct(r.th)}. Le récepteur croit que rien ne passe. Solutions : sensibilité forte, capteur spécial « objets transparents », ou capteur à ultrasons.`]}
+  if(r.det)return['g',`<b>Détecté.</b> L'objet laisse passer ${pct(r.L)} de la lumière, c'est sous le seuil de ${pct(r.th)} : le récepteur considère le faisceau coupé.${P.obj==='eau'?' L\'eau dévie et atténue le faisceau : en général le barrage la voit, mais il faut souvent régler la sensibilité (passez en « Faible » pour voir le piège).':''}`];
+  return['e',`<b>Piège : objet non détecté !</b> ${N} laisse passer ${pct(r.L)} de la lumière, plus que le seuil de ${pct(r.th)}. Le récepteur croit que rien ne passe. Solutions : sensibilité forte, capteur spécial « objets transparents », ou capteur à ultrasons.`]}
  if(m==='ref'){
   if(!r.inB)return['',`<b>Réflex.</b> Un seul boîtier : la lumière part, rebondit sur le réflecteur (catadioptre) et revient au récepteur${P.pol?' à travers les filtres polarisants (on perd un peu de lumière)':''}. Pas d'objet : sortie à 0.`];
   if(r.why==='trap')return['e','<b>Piège : canette non détectée !</b> Le métal brillant renvoie la lumière vers le capteur comme le ferait le réflecteur. Le capteur croit toujours voir son réflecteur. Activez le <b>filtre polarisant</b>.'];
   if(r.why==='polok')return['g','<b>Réflex polarisé : canette détectée.</b> Le catadioptre fait tourner la lumière d\'un quart de tour (polarisation), le métal brillant non. Le filtre du récepteur ne laisse passer que la lumière tournée : celle renvoyée par la canette est bloquée.'];
   if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} empêche la lumière d'atteindre le réflecteur : détecté, I0.1 = 1.`];
-  if(r.det)return['g',`<b>Détecté.</b> La lumière traverse l'objet deux fois (aller et retour) : il n'en revient que ${pct(r.L)}, sous le seuil de ${pct(r.th)}.`];
+  if(r.det)return['g',`<b>Détecté.</b> La lumière traverse l'objet deux fois (aller et retour) : il n'en revient que ${pct(r.L)}, sous le seuil de ${pct(r.th)}.${P.obj==='eau'?' <b>Attention : peu fiable en vrai.</b> La bouteille agit comme une loupe et renvoie parfois la lumière vers le réflecteur : on préfère un réflex spécial objets transparents, ou l\'ultrason.':''}`];
   return['e',`<b>Piège : objet non détecté !</b> Même après deux traversées, il revient ${pct(r.L)} de lumière, au-dessus du seuil de ${pct(r.th)}. Pour les transparents : sensibilité forte, réflex spécial transparents, ou ultrasons.`]}
  // proximité
  if(P.bgs){
