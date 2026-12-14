@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Photoélectrique ou ultrasons : lequel choisir ?</title>
-<meta name="claude:search" content="Simulation 3D d'un capteur photoélectrique (barrage, réflex avec réflecteur et filtre polarisant, proximité avec effacement d'arrière-plan) sur un convoyeur et d'un capteur à ultrasons au-dessus d'une cible (cône, écho, temps de vol, zone morte, sortie TOR et 4-20 mA). Objets variés : carton, bouteille transparente, bouteille d'eau, pièce noire, canette brillante, mousse, liquide, surface inclinée, laine. Câblage PNP vers l'automate. QCM de 15 questions pour choisir le bon capteur selon le cas d'usage.">
+<meta name="claude:search" content="Simulation 3D d'un capteur photoélectrique (barrage, réflex avec réflecteur et filtre polarisant, proximité avec effacement d'arrière-plan) sur un convoyeur et d'un capteur à ultrasons au-dessus d'une cible (cône, écho, temps de vol, zone morte, sortie TOR et 4-20 mA). Objets variés : carton, bouteille transparente, bouteille d'eau, pièce noire, canette brillante, mousse, liquide, surface inclinée, laine. Câblage PNP vers l'automate. QCM de 15 questions pour choisir le bon capteur selon le cas d'usage. Un banc compare les portées des trois montages et de l'ultrason en éloignant la cible de 5 cm à 30 m.">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: atelier pédagogique, clair, pour débutants, projeté sur un PC
@@ -48,7 +48,7 @@ input[type=range]{width:100%;height:30px}
 .kv{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .kv div{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:6px 10px}
 .kv b{display:block;font-size:21px;font-weight:800;white-space:nowrap}.kv span{font-size:13px;color:var(--mut)}
-.kv.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kv b.e{color:#ff6b6b}.kv b.g{color:#4fd28a}
+.rng{display:flex;flex-direction:column;gap:10px}.rfig{position:relative;height:440px;background:#0b0d10;border:1px solid var(--line);border-radius:12px}.rfig canvas{position:absolute;inset:0;width:100%;height:100%}.kv.k4{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:700px){.kv.k4{grid-template-columns:repeat(2,minmax(0,1fr))}}.kv.k3{grid-template-columns:repeat(3,minmax(0,1fr))}.kv b.e{color:#ff6b6b}.kv b.g{color:#4fd28a}
 .msg{padding:10px 14px;border-radius:10px;background:#0d1014;border:1px solid var(--line);border-left:5px solid #4d94e6;min-height:78px}
 .msg.g{border-left-color:#2ecc71}.msg.w{border-left-color:#e67e22}.msg.e{border-left-color:#ff6b6b}
 h3{font-size:24px;margin:30px 0 6px}
@@ -149,6 +149,27 @@ th{background:var(--card)}
 </section>
 </div>
 
+<h3>Comparer les portées des 3 montages (et de l'ultrason)</h3>
+<p class="sub">Sur le convoyeur, les capteurs ne sont qu'à 50 cm de leur cible : les trois montages marchent tous. Ici, on éloigne la cible de 5 cm à 30 m et on regarde lequel décroche en premier. En haut, les portées à l'échelle réelle ; en dessous, une échelle qui grossit les petites distances pour tout voir sur la même ligne.</p>
+<div class="rng">
+ <div class="ctl">
+  <div>
+   <label for="rD">Distance capteur → cible : <span id="rDv">50 cm</span></label>
+   <input type="range" id="rD" min="0" max="1000" step="1" value="0">
+   <div class="tools"><button id="rSw">▶ Éloigner la cible de 5 cm à 30 m</button></div>
+  </div>
+  <div>
+   <span class="lab">Couleur de l'objet (proximité)</span>
+   <div class="chips" id="rCol"><button data-v="1" class="act">Blanc (90 %)</button><button data-v=".45">Gris (18 %)</button><button data-v=".25">Noir (6 %)</button></div>
+   <span class="lab" style="margin-top:8px">Réflecteur</span>
+   <div class="chips" id="rRef"><button data-v="8" class="act">Réflex standard</button><button data-v="5">Réflex polarisé</button></div>
+  </div>
+ </div>
+ <div class="rfig"><canvas id="rCv"></canvas></div>
+ <div class="kv k4" id="rKv"></div>
+ <p class="small">Portées typiques de catalogue pour des capteurs compacts : elles varient selon le modèle. Les gros barrages vont jusqu'à 50 m et plus, certains ultrasons jusqu'à 8 m. Ce qu'il faut retenir, c'est l'ordre de grandeur : barrage ≫ réflex ≫ proximité.</p>
+</div>
+
 <h3>Comparatif : quel montage pour quel besoin ?</h3>
 <div class="scroll"><table>
 <thead><tr><th>Capteur</th><th>Principe</th><th>Portée typique</th><th>Points forts</th><th>Pièges</th></tr></thead>
@@ -216,7 +237,7 @@ const OBJ={ // T = transmission (une traversée), R = lumière renvoyée vers le
  brillant:{n:'Canette brillante',a:'la canette',T:0,R:1.6,sh:true,hx:3.4,hz:3.4},
  mousse:{n:'Bloc de mousse',a:'le bloc de mousse',T:.05,R:.85,sh:false,hx:6,hz:5}};
 const TH=[.3,.5,.85],THP=[.75,.5,.3],SNP=60;
-const MODES=[{m:'bar',sx:-38,n:'Barrage',io:'I0.0',col:'#ff5a5f'},{m:'ref',sx:0,n:'Réflex',io:'I0.1',col:'#ffb04a'},{m:'prox',sx:38,n:'Proximité',io:'I0.2',col:'#5fd3ad'}];
+const MODES=[{m:'bar',sx:-38,n:'Barrage',io:'I0.0',col:'#ff5a5f',pt:'jusqu\'à 20 m'},{m:'ref',sx:0,n:'Réflex',io:'I0.1',col:'#ffb04a',pt:'jusqu\'à 8 m'},{m:'prox',sx:38,n:'Proximité',io:'I0.2',col:'#5fd3ad',pt:'jusqu\'à 0,8 m'}];
 const P={obj:'carton',x:-60,run:true,sens:1,pol:false,d:26,bg:false,bgs:false,g:35,hist:[],ht:0};
 const vP=makeView($('cvP'),{t:[0,2,0],dist:215,rotY:2.55,rotX:.5});
 {const s=vP.scene;
@@ -261,7 +282,7 @@ const STs=MODES.map(def=>{
  st.bOut=mkBeam(Gl(0xff3030,.6));st.bTr=mkBeam(Gl(0xff3030,.3));st.bRet=mkBeam(Gl(0xffa040,.5),.45);
  st.spot=at(sph(1.1,Gl(0xff5050,.8)),sx,BY,0);s.add(st.spot);
  st.phO=[];st.phR=[];for(let i=0;i<6;i++){const a=sph(.5,M(0xff6060,{emissive:0xff3030,emissiveIntensity:1}));a.userData.f=i/6;st.phO.push(a);s.add(a);const b=sph(.42,M(0xffb060,{emissive:0xff8a20,emissiveIntensity:1}));b.userData.f=i/6;st.phR.push(b);s.add(b)}
- vP.label(`${def.n} · ${def.io}`,V(sx,BY+12,-27),null,def.m==='bar'?'r':def.m==='ref'?'y':'g');
+ vP.label(`${def.n} · ${def.io} · portée ${def.pt}`,V(sx,BY+12,-27),null,def.m==='bar'?'r':def.m==='ref'?'y':'g');
  return st});
 // objets
 const objG={};
@@ -570,8 +591,57 @@ function frame(now){
  $('wUma').textContent=fmt(u.mA,1)+' mA';$('wUwh').setAttribute('stroke',u.mA>21?'#ff6b6b':'#ddd');
  $('wUiw').textContent='IW64 = '+u.iw+(u.mA>21?' (défaut)':'');
  drawU(u);
- vP.render();vU.render();requestAnimationFrame(frame)}
+ stepR(dt);vP.render();vU.render();requestAnimationFrame(frame)}
 requestAnimationFrame(frame);
+
+/* ---------- comparaison des portées ---------- */
+const RG={d:.5,col:1,ref:8,sw:false,t:0};
+const DMIN=.05,DMAX=30,lg=Math.log10;
+const RL=[{k:'bar',n:'Barrage',col:'#ff5a5f',sn:()=>20,min:0},{k:'ref',n:'Réflex',col:'#ffb04a',sn:()=>RG.ref,min:0},{k:'prox',n:'Proximité',col:'#5fd3ad',sn:()=>.8*RG.col,min:0},{k:'us',n:'Ultrasons M30',col:'#9b8cff',sn:()=>.8,min:.1}];
+const fm=d=>d<1?Math.round(d*100)+' cm':fmt(d,d<10&&Math.abs(d-Math.round(d))>.05?1:0)+' m';
+const sl2d=v=>Math.pow(10,lg(DMIN)+(lg(DMAX)-lg(DMIN))*v/1000), d2sl=d=>Math.round((lg(d)-lg(DMIN))/(lg(DMAX)-lg(DMIN))*1000);
+$('rD').value=d2sl(RG.d);
+$('rD').oninput=e=>{RG.d=sl2d(+e.target.value);RG.sw=false;$('rSw').classList.remove('act')};
+$('rSw').onclick=e=>{RG.sw=!RG.sw;e.target.classList.toggle('act',RG.sw);if(RG.sw){RG.d=DMIN;RG.t=0}};
+grp('rCol',v=>{RG.col=+v});grp('rRef',v=>{RG.ref=+v});
+const ok=(L,d)=>d>=L.min&&d<=L.sn();
+function drawR(){
+ const c=$('rCv'),{g,w,h}=prepCv(c),L0=150,R0=w-24,X=d=>L0+(lg(d)-lg(DMIN))/(lg(DMAX)-lg(DMIN))*(R0-L0),XL=d=>L0+d/20*(R0-L0);
+ g.font='700 13px Inter,Arial';g.fillStyle='#eef1f5';g.fillText('À l\'échelle réelle (0 à 20 m)',10,18);
+ RL.forEach((L,i)=>{const y=30+i*20,sn=L.sn();g.fillStyle='#9aa6b2';g.font='12px Inter,Arial';g.fillText(L.n,10,y+11);
+  g.fillStyle='#1b2026';g.fillRect(L0,y,R0-L0,13);g.fillStyle=L.col;g.fillRect(L0,y,Math.max(2,XL(sn)-L0),13);
+  g.fillStyle='#eef1f5';g.font='700 12px Inter,Arial';g.fillText(fm(sn),Math.min(XL(sn)+6,R0-40),y+11)});
+ const xd=Math.min(XL(RG.d),R0);g.strokeStyle='#fff';g.setLineDash([4,3]);g.beginPath();g.moveTo(xd,26);g.lineTo(xd,112);g.stroke();g.setLineDash([]);
+ // échelle log
+ const top=140,lh=62;g.font='700 13px Inter,Arial';g.fillStyle='#eef1f5';g.fillText('Zoom sur les petites distances (échelle qui grossit le début)',10,top-8);
+ RL.forEach((L,i)=>{const y=top+i*lh,yc=y+lh/2,sn=L.sn(),good=ok(L,RG.d),xt=X(RG.d);
+  g.fillStyle=L.col;g.font='700 14px Inter,Arial';g.fillText(L.n,10,yc-2);g.font='12px Inter,Arial';g.fillStyle=good?'#4fd28a':'#ff6b6b';g.fillText(good?'✔ détecte':(RG.d<L.min?'✘ zone morte':'✘ hors portée'),10,yc+15);
+  // zone de fonctionnement
+  g.globalAlpha=.22;g.fillStyle=L.col;g.fillRect(X(Math.max(L.min,DMIN)),y+8,X(sn)-X(Math.max(L.min,DMIN)),lh-16);g.globalAlpha=1;
+  if(L.min>0){g.fillStyle='rgba(255,77,77,.25)';g.fillRect(X(DMIN),y+8,X(L.min)-X(DMIN),lh-16)}
+  g.strokeStyle=L.col;g.lineWidth=2;g.beginPath();g.moveTo(X(sn),y+4);g.lineTo(X(sn),y+lh-4);g.stroke();
+  g.fillStyle=L.col;g.font='700 11px Inter,Arial';g.fillText('max '+fm(sn),Math.min(X(sn)+4,R0-60),y+16);
+  // capteur
+  g.fillStyle='#5b6470';g.fillRect(L0-14,yc-9,12,18);g.fillStyle=L.col;g.fillRect(L0-3,yc-3,3,6);
+  // faisceau
+  g.strokeStyle=good?L.col:'#ff6b6b';g.lineWidth=good?3:2;if(!good)g.setLineDash([6,5]);g.beginPath();g.moveTo(L0,yc);g.lineTo(xt,yc);g.stroke();g.setLineDash([]);
+  if(L.k==='ref'||L.k==='prox'||L.k==='us'){g.globalAlpha=good?.9:.0;g.strokeStyle=L.k==='us'?'#6ee7ff':'#ffa040';g.beginPath();g.moveTo(xt,yc+6);g.lineTo(L0,yc+6);g.stroke();g.globalAlpha=1}
+  // cible
+  if(L.k==='bar'){g.fillStyle='#5b6470';g.fillRect(xt,yc-9,12,18);g.fillStyle=L.col;g.fillRect(xt,yc-3,3,6)}
+  else if(L.k==='ref'){g.fillStyle='#d42a2a';g.beginPath();for(let a=0;a<6;a++){const t=a/6*Math.PI*2;g.lineTo(xt+6+8*Math.cos(t),yc+8*Math.sin(t))}g.fill()}
+  else if(L.k==='prox'){g.fillStyle=RG.col===1?'#f2f2f2':RG.col>.4?'#8a8a8a':'#151515';g.strokeStyle='#9aa6b2';g.lineWidth=1;g.fillRect(xt,yc-10,16,20);g.strokeRect(xt,yc-10,16,20)}
+  else{g.fillStyle='#b98a55';g.fillRect(xt,yc-10,16,20)}});
+ // axe
+ const ya=top+4*lh+6;g.strokeStyle='#3a434d';g.lineWidth=1;g.beginPath();g.moveTo(L0,ya);g.lineTo(R0,ya);g.stroke();g.font='11px Inter,Arial';g.fillStyle='#9aa6b2';
+ for(const t of[.05,.1,.2,.5,1,2,5,10,20]){const x=X(t);g.beginPath();g.moveTo(x,ya);g.lineTo(x,ya+5);g.stroke();g.fillText(fm(t),x-14,ya+18)}
+ const xd2=X(RG.d);g.strokeStyle='#fff';g.setLineDash([4,3]);g.beginPath();g.moveTo(xd2,top);g.lineTo(xd2,ya);g.stroke();g.setLineDash([]);
+ g.fillStyle='#fff';g.font='700 12px Inter,Arial';g.fillText('cible à '+fm(RG.d),Math.min(xd2+5,R0-80),ya-4)}
+function stepR(dt){
+ if(RG.sw){RG.t+=dt;RG.d=Math.pow(10,lg(DMIN)+(lg(DMAX)-lg(DMIN))*Math.min(RG.t/10,1));$('rD').value=d2sl(RG.d);if(RG.t>=10){RG.sw=false;$('rSw').classList.remove('act')}}
+ $('rDv').textContent=fm(RG.d);
+ const html=RL.map(L=>{const good=ok(L,RG.d);return `<div><span>${L.n} · max ${fm(L.sn())}</span><b class="${good?'g':'e'}">${good?'Détecte':(RG.d<L.min?'Zone morte':'Hors portée')}</b></div>`}).join('');
+ const kv=$('rKv');if(kv.dataset.k!==html){kv.innerHTML=html;kv.dataset.k=html}
+ drawR()}
 
 /* ---------- QCM ---------- */
 const QZ=[
