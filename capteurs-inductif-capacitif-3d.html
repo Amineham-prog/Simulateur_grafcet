@@ -181,7 +181,7 @@ button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
 </tbody></table></div>
 
 <h3>Quiz : vérifiez que vous avez compris</h3>
-<p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <span id="score">Trouvées : 0 / 25</span></p>
+<p class="small">Cliquez sur une réponse : si elle est juste, elle passe en vert avec l'explication. Sinon elle passe en rouge avec « Faux » : essayez une autre réponse. <span id="score">Trouvées : 0 / 10</span></p>
 <div class="quiz" id="quiz"></div>
 </div>
 
@@ -488,31 +488,16 @@ requestAnimationFrame(loop);
 
 /* ---------- quiz ---------- */
 const Q=[
- ['Un capteur inductif détecte :',['Uniquement les métaux','Tous les matériaux','Seulement les liquides'],0,'Il crée un champ magnétique : seuls les métaux y créent des courants de Foucault.'],
- ['Un capteur capacitif peut détecter :',['Uniquement les métaux','Le métal, l\'eau, le bois, le plastique…','Seulement les aimants'],1,'Tout matériau qui modifie la capacité est détecté, surtout l\'eau et les métaux.'],
- ['Quand une pièce en acier approche d\'un inductif, l\'oscillation :',['Augmente','Diminue','Ne change pas'],1,'Les courants de Foucault prennent de l\'énergie : l\'amplitude chute sous le seuil.'],
- ['Quand un objet approche d\'un capacitif, l\'oscillation :',['Augmente','Diminue','S\'arrête toujours'],0,'La capacité augmente, l\'oscillateur démarre et dépasse le seuil.'],
- ['La portée d\'un inductif sur de l\'<mark>aluminium</mark> est :',['Plus grande que sur l\'acier','Identique','Plus petite que sur l\'acier'],2,'Facteur de correction ≈ 0,4 : Sr = Sn × 0,4.'],
- ['Le <mark>potentiomètre</mark> d\'un capteur capacitif sert à :',['Régler la sensibilité','Changer PNP en NPN','Régler la tension'],0,'On le règle pour voir le produit sans voir la paroi ou la poussière.'],
- ['Détecter le <mark>niveau d\'eau</mark> à travers une cuve en plastique :',['Inductif','Capacitif','Fin de course'],1,'Le capacitif « voit » l\'eau à travers une paroi non métallique.'],
- ['Détecter des <mark>vis en acier</mark> sur un convoyeur, sans être gêné par les cartons :',['Capacitif','Inductif','Les deux pareils'],1,'L\'inductif ignore le carton et ne voit que le métal.'],
- ['Un capteur <mark>noyé</mark> par rapport à un non noyé :',['Se monte encastré dans le métal, portée plus faible','A une portée plus grande','Ne détecte que le plastique'],0,'Le champ ne déborde pas sur les côtés : on peut l\'encastrer, mais Sn est plus petite.'],
- ['Capteur PNP 3 fils : quand il détecte, le <mark>fil noir</mark> est à :',['0 V','+24 V','Il est coupé'],1,'PNP : la sortie « fournit » le +24 V à l\'entrée de l\'automate.'],
- ['Capteur <mark>NPN</mark> 3 fils : quand il détecte, le fil noir est relié au :',['+24 V','0 V','Il est coupé'],1,'NPN : la sortie relie l\'entrée de l\'automate au 0 V (P comme Plus, N comme Négatif).'],
- ['Un capteur <mark>NPN</mark> est branché sur une carte d\'entrées <mark>PNP</mark>. Que se passe-t-il ?',['Ça marche normalement','La LED s\'allume mais l\'automate ne voit jamais le capteur','Le capteur grille'],1,'Il faut que le type du capteur corresponde à la carte d\'entrées : sinon aucun courant ne passe.'],
- ['La <mark>LED</mark> à l\'arrière du capteur s\'allume :',['Dès qu\'il est alimenté','Quand la sortie est active','Jamais'],1,'Elle permet de vérifier sur place que le capteur détecte.'],
- ['M18 non noyé (Sn 8 mm), cible en <mark>inox</mark> (facteur 0,75) : portée réelle ?',['8 mm','10 mm','6 mm'],2,'Sr = Sn × facteur = 8 × 0,75 = 6 mm.'],
- ['Capteur <mark>Sn 5 mm</mark> : à quelle distance placer la pièce pour être sûr de la détecter ?',['4 mm','5 mm','6 mm'],0,'On garde une marge : environ 80 % de Sn, soit 4 mm.'],
- ['Pour avoir <mark>plus de portée</mark>, on choisit un capteur :',['Plus petit','Plus gros','De la même taille'],1,'Plus le diamètre est grand, plus la bobine est grande : M8 1,5 mm … M30 15 mm.'],
- ['La pièce passe à <mark>3 cm</mark> du capteur. Un inductif M18 convient-il ?',['Oui','Oui, en NPN','Non, il faut une cellule photoélectrique'],2,'Sa portée est de 8 mm au maximum : il faut rapprocher le capteur ou changer de technologie.'],
- ['Il faut <mark>encastrer</mark> le capteur à fleur dans une plaque en acier :',['Noyé','Non noyé','Peu importe'],0,'Le noyé ne « voit » pas le métal sur ses côtés.'],
- ['Pour <mark>trier métal et plastique</mark> sur un convoyeur, il faut :',['Un inductif seul','Un capacitif + un inductif','Un capacitif seul'],1,'Pièce plastique = le capacitif détecte ET l\'inductif ne détecte pas.'],
- ['Pourquoi un inductif plutôt qu\'un <mark>fin de course mécanique</mark> ?',['Il voit plus loin','Il est toujours moins cher','Pas de contact, donc pas d\'usure'],2,'Sans pièce mobile, il ne s\'use pas et supporte des cadences élevées.'],
- ['Où apparaissent les <mark>courants de Foucault</mark> ?',['Dans la cible métallique','Dans la bobine','Dans le câble'],0,'Le champ alternatif crée des courants dans le métal, qui « freinent » l\'oscillateur.'],
- ['Un capacitif détecte le <mark>bois humide</mark> plus loin que le bois sec :',['Faux','Vrai','Il ne détecte pas le bois'],1,'L\'eau augmente fortement la capacité.'],
- ['Les <mark>3 fils</mark> d\'un capteur :',['Noir +24 V, bleu sortie, marron 0 V','Marron sortie, bleu +24 V, noir 0 V','Marron +24 V, bleu 0 V, noir sortie'],2,'BN marron = +24 V, BU bleu = 0 V, BK noir = sortie.'],
- ['Comment vérifier qu\'un capteur <mark>PNP</mark> détecte vraiment ?',['On regarde seulement la LED','Voltmètre entre fil noir et 0 V : on doit lire 24 V','On mesure entre marron et bleu'],1,'La LED montre le capteur, le voltmètre montre ce qui arrive vraiment sur le fil de sortie.'],
- ['Un capacitif mal réglé (trop sensible) risque de :',['Détecter la paroi ou la poussière','Ne plus rien détecter du tout','Griller l\'automate'],0,'Trop sensible = fausses détections ; trop peu = ne voit pas le produit.']];
+ ['Un capteur inductif détecte :',['Tous les objets','Seulement les métaux','Seulement l\'eau'],1,'Il crée un champ magnétique : seuls les métaux y créent des courants de Foucault.'],
+ ['Le capteur capacitif crée devant lui :',['Un champ magnétique','Un champ électrique','Un faisceau de lumière'],1,'Ses électrodes forment un condensateur : tout objet qui entre dans le champ électrique change la capacité.'],
+ ['Quand du métal approche d\'un inductif, l\'oscillation :',['Augmente','Diminue','Ne change pas'],1,'Les courants de Foucault prennent de l\'énergie à l\'oscillateur : l\'amplitude passe sous le seuil.'],
+ ['Quel métal est détecté le plus loin par un inductif ?',['L\'acier','L\'aluminium','Le cuivre'],0,'L\'acier a un facteur 1 ; l\'aluminium (≈ 0,4) et le cuivre (≈ 0,3) réduisent la portée.'],
+ ['Un capteur noyé :',['S\'encastre à ras dans le métal, portée plus courte','Porte plus loin','Ne détecte que le plastique'],0,'Son champ ne déborde pas sur les côtés : il ne voit pas son support, mais sa portée est plus faible.'],
+ ['Un capteur M30 comparé à un M12 :',['Porte moins loin','Porte plus loin','Même portée'],1,'Plus le diamètre est grand, plus la bobine est grande : M12 ≈ 2 à 4 mm, M30 ≈ 10 à 15 mm.'],
+ ['Portée nominale Sn = 10 mm : on place la pièce à :',['12 mm','10 mm','8 mm'],2,'On garde une marge d\'environ 80 % de Sn pour détecter à coup sûr.'],
+ ['Pour voir l\'eau dans une cuve en plastique, on prend :',['Un inductif','Un capacitif','Un fin de course'],1,'Le capacitif « voit » l\'eau à travers une paroi non métallique, sans toucher le liquide.'],
+ ['Pour trier métal / plastique, il faut :',['Deux inductifs','Un inductif + un capacitif','Un seul capacitif'],1,'Plastique = le capacitif détecte ET l\'inductif ne détecte pas ; métal = les deux détectent.'],
+ ['Un capteur NPN sur une carte d\'entrées PNP :',['Fonctionne normalement','Grille la carte','N\'est jamais vu par l\'automate'],2,'Aucun courant ne passe : la LED du capteur s\'allume mais I0.0 reste à 0.']];
 $('quiz').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p>${q[1].map((a,j)=>`<button data-q="${i}" data-a="${j}">${a}</button>`).join('')}<div class="ex" id="ex${i}"></div></div>`).join('');
 const found=new Set();$('score').textContent=`Trouvées : 0 / ${Q.length}`;
 $('quiz').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.q;if(+b.dataset.a!==Q[i][2]){if(!found.has(i)){b.classList.add('ko');$('ex'+i).innerHTML='<b style="color:#b02a2a">Faux.</b> Essayez une autre réponse.'}return}
