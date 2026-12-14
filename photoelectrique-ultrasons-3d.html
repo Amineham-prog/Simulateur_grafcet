@@ -91,11 +91,15 @@ th{background:var(--card)}
    <div class="chips" id="sP"><button data-v="0">Faible</button><button data-v="1" class="act">Normale</button><button data-v="2">Forte</button></div>
   </div>
   <div>
-   <span class="lab">Réflex (I0.1)</span>
+   <label for="DP">Distance émetteur → récepteur (barrage) et capteur → réflecteur (réflex) : <span id="DPv">50 cm</span></label>
+   <input type="range" id="DP" min="0" max="1000" step="1" value="0">
+   <div class="small">Portée : barrage 20 m, réflex 8 m (5 m avec filtre polarisant). Au-delà, la lumière reçue tombe sous le seuil.</div>
+   <span class="lab" style="margin-top:8px">Réflex (I0.1)</span>
    <div class="chips"><button id="polP">Filtre polarisant</button></div>
    <span class="lab" style="margin-top:8px">Proximité (I0.2)</span>
    <label for="dP" style="font-weight:600">Distance capteur → objet : <span id="dPv">26 cm</span></label>
-   <input type="range" id="dP" min="6" max="42" step="1" value="26">
+   <input type="range" id="dP" min="6" max="200" step="1" value="26">
+   <div class="small">Portée sur un objet blanc : 80 cm. Elle baisse avec un objet foncé.</div>
    <div class="chips"><button id="bgP">Fond brillant derrière</button><button id="bgsP">Effacement d'arrière-plan</button></div>
    <label for="gP" id="gPl" class="hide" style="margin-top:6px;font-weight:600">Distance de réglage : <span id="gPv">35 cm</span></label>
    <input type="range" id="gP" class="hide" min="15" max="45" step="1" value="35">
@@ -236,9 +240,11 @@ const OBJ={ // T = transmission (une traversée), R = lumière renvoyée vers le
  noir:{n:'Pièce noire mate',a:'la pièce noire',T:0,R:.06,sh:false,hx:6,hz:5},
  brillant:{n:'Canette brillante',a:'la canette',T:0,R:1.6,sh:true,hx:3.4,hz:3.4},
  mousse:{n:'Bloc de mousse',a:'le bloc de mousse',T:.05,R:.85,sh:false,hx:6,hz:5}};
-const TH=[.3,.5,.85],THP=[.75,.5,.3],SNP=60;
+const TH=[.3,.5,.85],THP=[.75,.5,.3],SNP=80;
+const DLO=.5,DHI=30,dsl=v=>Math.pow(10,Math.log10(DLO)+(Math.log10(DHI)-Math.log10(DLO))*v/1000);
+const fmD=d=>d<1?Math.round(d*100)+' cm':(Math.abs(d-Math.round(d))<.05||d>=10?String(Math.round(d)):fmt(d,1))+' m';
 const MODES=[{m:'bar',sx:-38,n:'Barrage',io:'I0.0',col:'#ff5a5f',pt:'jusqu\'à 20 m'},{m:'ref',sx:0,n:'Réflex',io:'I0.1',col:'#ffb04a',pt:'jusqu\'à 8 m'},{m:'prox',sx:38,n:'Proximité',io:'I0.2',col:'#5fd3ad',pt:'jusqu\'à 0,8 m'}];
-const P={obj:'carton',x:-60,run:true,sens:1,pol:false,d:26,bg:false,bgs:false,g:35,hist:[],ht:0};
+const P={obj:'carton',x:-60,run:true,sens:1,pol:false,d:26,D:.5,bg:false,bgs:false,g:35,hist:[],ht:0};
 const vP=makeView($('cvP'),{t:[0,2,0],dist:215,rotY:2.55,rotX:.5});
 {const s=vP.scene;
  s.add(at(boxM(130,2,40,M(0x2a2d31,{roughness:.9})),0,-1));
@@ -297,8 +303,8 @@ const objG={};
 // étiquettes des pièces (une seule fois)
 const [SB,SR,SX]=STs;
 vP.label('Émetteur seul (2 fils)',V(SB.sx-1.3,BY-7,-27),null,'r');
-vP.label('Récepteur seul (sortie PNP)',V(SB.sx,BY-7,27),null,'r');
-vP.label('Réflecteur (catadioptre)',V(SR.sx,BY+5,25),null,'y');
+const lbRx=vP.label('',V(SB.sx,BY-7,27),null,'r');
+const lbRf=vP.label('',V(SR.sx,BY+5,25),null,'y');
 vP.label('Émetteur + récepteur dans le même boîtier',V(SR.sx,BY-7,-27),null);
 vP.label('Filtres polarisants',V(SR.sx,BY-3,-23.5),()=>P.pol,'v');
 vP.label('Rien en face : l\'objet renvoie la lumière',V(SX.sx,BY-7,-27),null,'g');
@@ -308,13 +314,14 @@ vP.label('LED jaune : sortie',V(SX.sx+1.4,BY+6.5,-27),null,'y');
 const objTop=()=>{const o=OBJ[P.obj];return V(P.x,o.hx===4?20:14,objZ())};
 const lbObj=vP.label('',objTop,null);
 
-function objZ(){const o=OBJ[P.obj];return ZL+P.d+o.hz}
+function objZ(){const o=OBJ[P.obj];return ZL+Math.min(P.d,42)+o.hz}
 function photoCalc(st){
  const o=OBJ[P.obj],zc=objZ(),inB=Math.abs(P.x-st.sx)<o.hx+.4,front=zc-o.hz,back=zc+o.hz;
- const r={inB,front,back,o,retFrom:null,L:1,th:TH[P.sens],det:false,why:''};
- if(st.m==='bar'){r.L=inB?o.T:1;r.det=r.L<=r.th}
+ const r={inB,front,back,o,retFrom:null,L:1,th:TH[P.sens],det:false,why:'',oor:false};
+ const gain=Sn=>clamp(.5*Math.pow(Sn/P.D,2),0,1);
+ if(st.m==='bar'){const g=gain(20);r.L=g*(inB?o.T:1);r.det=r.L<=r.th;r.oor=g<=r.th}
  else if(st.m==='ref'){
-  const base=P.pol?.85:1;
+  const base=gain(P.pol?5:8);r.oor=base<=r.th;
   if(!inB){r.L=base;r.retFrom=ZF-1}
   else if(o.sh&&!P.pol){r.L=.92;r.retFrom=front;r.why='trap'}
   else if(o.sh&&P.pol){r.L=0;r.why='polok'}
@@ -333,6 +340,10 @@ function photoCalc(st){
 
 function photoMsg(r,m){
  const o=r.o,n=o.a,N=n[0].toUpperCase()+n.slice(1);
+ if(m==='bar'&&r.oor)return['e',`<b>Hors portée !</b> Le récepteur est à ${fmD(P.D)}, au-delà de la portée du barrage (20 m). Il ne reçoit plus que ${pct(r.L)} de la lumière, sous le seuil de ${pct(r.th)} : la sortie croit qu'un objet coupe le faisceau en permanence. Rapprochez le récepteur ou prenez un barrage plus puissant.`];
+ if(m==='bar'&&!r.inB&&P.D>1)return['',`<b>Barrage.</b> Récepteur à ${fmD(P.D)} (portée 20 m) : il reçoit ${pct(r.L)} de la lumière, au-dessus du seuil. Pas d'objet : la sortie reste à 0.`];
+ if(m==='ref'&&r.oor)return['e',`<b>Hors portée !</b> Le réflecteur est à ${fmD(P.D)}, au-delà de la portée du réflex (${P.pol?'5 m en polarisé':'8 m'}). La lumière fait l'aller ET le retour : il n'en revient que ${pct(r.L)}, sous le seuil. La sortie croit voir un objet en permanence.`];
+ if(m==='ref'&&!r.inB&&P.D>1)return['',`<b>Réflex.</b> Réflecteur à ${fmD(P.D)} (portée ${P.pol?'5 m en polarisé':'8 m'}) : il revient ${pct(r.L)} de la lumière, au-dessus du seuil. Pas d'objet : sortie à 0. Éloignez encore le réflecteur pour le voir décrocher avant le barrage.`];
  if(m==='bar'){
   if(!r.inB)return['','<b>Barrage.</b> Le récepteur, en face, reçoit toute la lumière de l\'émetteur. Pas d\'objet dans le faisceau : la sortie reste à 0.'];
   if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} est opaque : le récepteur ne reçoit plus rien, l'objet est détecté et I0.0 passe à 1. Le barrage est le montage le plus sûr, mais il faut câbler deux boîtiers.`];
@@ -357,7 +368,7 @@ function photoMsg(r,m){
  if(r.det)return['g',`<b>Détecté.</b> ${N} renvoie ${pct(r.L)} de la lumière, au-dessus du seuil de ${pct(r.th)}.${o.sh?' Le métal brillant renvoie très fort quand il est bien en face.':''} La portée dépend de la couleur : faites l'essai avec la pièce noire.`];
  if(o.R<.1&&o.T<.1)return['e',`<b>Non détecté.</b> La pièce noire absorbe la lumière : il ne revient que ${pct(r.L)}, sous le seuil. Une pièce noire n'est vue que de très près. Rapprochez-la, ou utilisez l'effacement d'arrière-plan.`];
  if(o.T>.3)return['e','<b>Non détecté.</b> La bouteille laisse passer la lumière au lieu de la renvoyer. La proximité standard ne convient pas aux transparents : préférez l\'ultrason.'];
- return['w',`<b>Non détecté à ${P.d} cm.</b> Trop peu de lumière revient (${pct(r.L)}). Rapprochez l'objet ou augmentez la sensibilité.`]}
+ return['w',`<b>Hors portée à ${fmD(P.d/100)}.</b> Trop peu de lumière revient (${pct(r.L)}, seuil ${pct(r.th)}). La proximité ne porte qu'à 80 cm sur un objet blanc, moins sur un objet foncé. Rapprochez l'objet ou choisissez un réflex ou un barrage.`]}
 
 // câblage PNP
 function wirPhoto(){const row=(y,st,lab)=>`<rect x="10" y="${y-18}" width="128" height="36" rx="8" fill="#1b2026" stroke="${st.col}" stroke-width="2"/>
@@ -487,6 +498,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{P.x=+b.dataset.
 $('runP').onclick=e=>{P.run=!P.run;e.target.classList.toggle('act',P.run)};
 $('polP').onclick=e=>{P.pol=!P.pol;e.target.classList.toggle('act',P.pol)};
 $('dP').oninput=e=>{P.d=+e.target.value};
+$('DP').oninput=e=>{P.D=dsl(+e.target.value)};
 $('bgP').onclick=e=>{P.bg=!P.bg;e.target.classList.toggle('act',P.bg)};
 $('bgsP').onclick=e=>{P.bgs=!P.bgs;e.target.classList.toggle('act',P.bgs);$('gP').classList.toggle('hide',!P.bgs);$('gPl').classList.toggle('hide',!P.bgs)};
 $('gP').oninput=e=>{P.g=+e.target.value};
@@ -534,10 +546,11 @@ function frame(now){
  const dt=Math.min(.05,(now-last)/1000);last=now;
  // ----- photo
  if(P.run){P.x+=dt*14;if(P.x>62)P.x=-62;$('xP').value=Math.round(P.x)}
- $('xPv').textContent=Math.round(P.x)+' cm';$('dPv').textContent=P.d+' cm';$('gPv').textContent=P.g+' cm';
+ $('xPv').textContent=Math.round(P.x)+' cm';$('dPv').textContent=fmD(P.d/100)+(P.d>42?' (dessiné plus près)':'');$('DPv').textContent=fmD(P.D);$('gPv').textContent=P.g+' cm';
  for(const b of belt){b.position.x+=P.run?dt*14:0;if(b.position.x>65)b.position.x-=130}
  for(const k in objG)objG[k].visible=k===P.obj;
- objG[P.obj].position.set(P.x,0,objZ());lbObj.el.textContent=OBJ[P.obj].n;
+ objG[P.obj].position.set(P.x,0,objZ());
+ lbRx.el.textContent='Récepteur (sortie PNP) · à '+fmD(P.D)+(P.D>.6?' (dessiné plus près)':'');lbRf.el.textContent='Réflecteur · à '+fmD(P.D)+(P.D>.6?' (dessiné plus près)':'');lbObj.el.textContent=OBJ[P.obj].n;
  let near=STs[0],io=[];
  for(const st of STs){
   const r=photoCalc(st);st.res=r;if(Math.abs(P.x-st.sx)<Math.abs(P.x-near.sx))near=st;
