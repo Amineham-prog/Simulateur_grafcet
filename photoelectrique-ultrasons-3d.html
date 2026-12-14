@@ -345,14 +345,14 @@ function photoCalc(st){
  const o=OBJ[P.obj],zc=objZ(),inB=Math.abs(P.x-st.sx)<o.hx+.4,front=zc-o.hz,back=zc+o.hz;
  const r={inB,front,back,o,retFrom:null,L:1,th:TH[P.sens],det:false,why:'',oor:false};
  const gain=Sn=>clamp(.5*Math.pow(Sn/P.D,2),0,1);
- if(st.m==='bar'){const g=gain(20);r.g=g;r.L=g*(inB?o.T:1);r.det=r.L<=r.th;r.oor=g<=r.th}
+ if(st.m==='bar'){const g=gain(20);r.g=g;r.L=g*(inB?o.T:1);r.oor=g<=r.th;r.det=!r.oor&&r.L<=r.th}
  else if(st.m==='ref'){
   const base=gain(P.pol?5:8);r.g=base;r.oor=base<=r.th;
   if(!inB){r.L=base;r.retFrom=zFar()-2.5}
   else if(o.sh&&!P.pol){r.L=.92;r.retFrom=front;r.why='trap'}
   else if(o.sh&&P.pol){r.L=0;r.why='polok'}
   else{r.L=base*o.T*o.T;r.retFrom=r.L>.02?zFar()-2.5:null}
-  r.det=r.L<=r.th}
+  r.det=!r.oor&&r.L<=r.th}
  else{
   r.th=THP[P.sens];
   const Lof=(R,d)=>clamp(.5*R/.9*Math.pow(SNP/d,2),0,1);
@@ -366,9 +366,9 @@ function photoCalc(st){
 
 function photoMsg(r,m){
  const o=r.o,n=o.a,N=n[0].toUpperCase()+n.slice(1);
- if(m==='bar'&&r.oor)return['e',`<b>Hors portée !</b> Le récepteur est à ${fmD(P.D)}, au-delà de la portée du barrage (20 m). Il ne reçoit plus que ${pct(r.L)} de la lumière, sous le seuil de ${pct(r.th)} : la sortie croit qu'un objet coupe le faisceau en permanence. Rapprochez le récepteur ou prenez un barrage plus puissant.`];
+ if(m==='bar'&&r.oor)return['e',`<b>Hors portée !</b> Le récepteur est à ${fmD(P.D)}, au-delà de la portée du barrage (20 m). Il ne reçoit plus que ${pct(r.L)} de la lumière, sous le seuil de ${pct(r.th)} : <b>le barrage ne voit plus rien</b>, la pièce passe sans être détectée et I0.0 reste à 0. Rapprochez le récepteur ou prenez un barrage plus puissant.`];
  if(m==='bar'&&!r.inB&&P.D>1)return['',`<b>Barrage.</b> Récepteur à ${fmD(P.D)} (portée 20 m) : il reçoit ${pct(r.L)} de la lumière, au-dessus du seuil. Pas d'objet : la sortie reste à 0.`];
- if(m==='ref'&&r.oor)return['e',`<b>Hors portée !</b> Le réflecteur est à ${fmD(P.D)}, au-delà de la portée du réflex (${P.pol?'5 m en polarisé':'8 m'}). La lumière fait l'aller ET le retour : il n'en revient que ${pct(r.L)}, sous le seuil. La sortie croit voir un objet en permanence.`];
+ if(m==='ref'&&r.oor)return['e',`<b>Hors portée !</b> Le réflecteur est à ${fmD(P.D)}, au-delà de la portée du réflex (${P.pol?'5 m en polarisé':'8 m'}). La lumière fait l'aller ET le retour : il n'en revient que ${pct(r.L)}, sous le seuil. <b>Hors portée : le réflex ne voit plus rien</b>, la pièce passe sans être détectée et I0.1 reste à 0. Le barrage, lui, détecte encore jusqu'à 20 m.`];
  if(m==='ref'&&!r.inB&&P.D>1)return['',`<b>Réflex.</b> Réflecteur à ${fmD(P.D)} (portée ${P.pol?'5 m en polarisé':'8 m'}) : il revient ${pct(r.L)} de la lumière, au-dessus du seuil. Pas d'objet : sortie à 0. Éloignez encore le réflecteur pour le voir décrocher avant le barrage.`];
  if(m==='bar'){
   if(!r.inB)return['','<b>Barrage.</b> Le récepteur, en face, reçoit toute la lumière de l\'émetteur. Pas d\'objet dans le faisceau : la sortie reste à 0.'];
@@ -379,7 +379,7 @@ function photoMsg(r,m){
   if(!r.inB)return['',`<b>Réflex.</b> Un seul boîtier : la lumière part, rebondit sur le réflecteur (catadioptre) et revient au récepteur${P.pol?' à travers les filtres polarisants (on perd un peu de lumière)':''}. Pas d'objet : sortie à 0.`];
   if(r.why==='trap')return['e','<b>Piège : canette non détectée !</b> Le métal brillant renvoie la lumière vers le capteur comme le ferait le réflecteur. Le capteur croit toujours voir son réflecteur. Activez le <b>filtre polarisant</b>.'];
   if(r.why==='polok')return['g','<b>Réflex polarisé : canette détectée.</b> Le catadioptre fait tourner la lumière d\'un quart de tour (polarisation), le métal brillant non. Le filtre du récepteur ne laisse passer que la lumière tournée : celle renvoyée par la canette est bloquée.'];
-  if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} empêche la lumière d'atteindre le réflecteur : détecté, I0.0 = 1.`];
+  if(o.T===0)return['g',`<b>Faisceau coupé.</b> ${N} empêche la lumière d'atteindre le réflecteur : détecté, I0.1 = 1.`];
   if(r.det)return['g',`<b>Détecté.</b> La lumière traverse l'objet deux fois (aller et retour) : il n'en revient que ${pct(r.L)}, sous le seuil de ${pct(r.th)}.`];
   return['e',`<b>Piège : objet non détecté !</b> Même après deux traversées, il revient ${pct(r.L)} de lumière, au-dessus du seuil de ${pct(r.th)}. Pour les transparents : sensibilité forte, réflex spécial transparents, ou ultrasons.`]}
  // proximité
