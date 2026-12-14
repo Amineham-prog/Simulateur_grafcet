@@ -232,7 +232,9 @@ function setGrp(id,v){$(id).querySelectorAll('button').forEach(x=>x.classList.to
 
 /* ======================= PHOTOÉLECTRIQUE ======================= */
 // unités : cm. Faisceaux à y = 6, le long de z. Lentilles des capteurs à z = -24. 3 postes le long du convoyeur.
-const BY=6,ZL=-24,ZF=24,ZBG=29.5;
+const BY=6,ZL=-24,ZF=24,ZBG=29.5,KZ=10;
+// récepteur (barrage) et réflecteur (réflex) : déplacés pour de vrai, 1 m = 10 unités au-delà de 50 cm
+const zFar=()=>27+(P.D-.5)*KZ;
 const OBJ={ // T = transmission (une traversée), R = lumière renvoyée vers le capteur (proximité), sh = brillant
  carton:{n:'Carton',a:'le carton',T:0,R:.8,sh:false,hx:6,hz:5},
  verre:{n:'Bouteille transparente vide',a:'la bouteille',T:.8,R:.03,sh:false,hx:4,hz:4},
@@ -279,10 +281,10 @@ const STs=MODES.map(def=>{
  const st=Object.assign({},def),s=vP.scene,sx=def.sx;
  st.S1=photoBox();st.S1.g.position.set(sx,BY,-27);s.add(st.S1.g);
  s.add(at(cylY(1,1,33,M(0x5b6470,{metalness:.6})),sx,-11,-27));
- if(def.m==='bar'){st.S1.rx.visible=false;st.S2=photoBox();st.S2.g.position.set(sx,BY,27);st.S2.g.rotation.y=Math.PI;st.S2.em.visible=false;s.add(st.S2.g);s.add(at(cylY(1,1,33,M(0x5b6470,{metalness:.6})),sx,-11,27))}
+ if(def.m==='bar'){st.S1.rx.visible=false;st.S2=photoBox();st.S2.g.position.set(sx,BY,27);st.S2.g.rotation.y=Math.PI;st.S2.em.visible=false;s.add(st.S2.g);st.post2=at(cylY(1,1,33,M(0x5b6470,{metalness:.6})),sx,-11,27);s.add(st.post2)}
  if(def.m==='ref'){const refl=new THREE.Group();const d=cylY(4.2,4.2,1,M(0xd42a2a,{roughness:.3,metalness:.2}),6);d.rotation.x=Math.PI/2;refl.add(d);
   for(let i=0;i<7;i++){const a=i/6*Math.PI*2,r=i?2.4:0;const t=cylY(1.1,1.1,1.1,M(0xff5555,{roughness:.15,metalness:.3}),6);t.rotation.x=Math.PI/2;refl.add(at(t,r*Math.cos(a),r*Math.sin(a),-.1))}
-  refl.position.set(sx,BY,25);s.add(refl);s.add(at(cylY(1,1,30,M(0x5b6470,{metalness:.6})),sx,-12,27))}
+  refl.position.set(sx,BY,25);s.add(refl);st.refl=refl;st.post2=at(cylY(1,1,30,M(0x5b6470,{metalness:.6})),sx,-12,27);s.add(st.post2)}
  if(def.m==='prox'){st.bgPanel=at(boxM(24,30,1,M(0xe8edf2,{metalness:.7,roughness:.2})),sx,8,ZBG+.5);s.add(st.bgPanel);
   st.gMark=at(boxM(16,.3,.3,M(0x2ecc71,{emissive:0x2ecc71,emissiveIntensity:.8})),sx,.3,0);s.add(st.gMark)}
  st.bOut=mkBeam(Gl(0xff3030,.6));st.bTr=mkBeam(Gl(0xff3030,.3));st.bRet=mkBeam(Gl(0xffa040,.5),.45);
@@ -303,8 +305,11 @@ const objG={};
 // étiquettes des pièces (une seule fois)
 const [SB,SR,SX]=STs;
 vP.label('Émetteur seul (2 fils)',V(SB.sx-1.3,BY-7,-27),null,'r');
-const lbRx=vP.label('',V(SB.sx,BY-7,27),null,'r');
-const lbRf=vP.label('',V(SR.sx,BY+5,25),null,'y');
+{const fl=at(boxM(96,.6,330,M(0x181c21,{roughness:1})),0,-27.6,27+165);vP.scene.add(fl);
+ for(const d of[1,2,5,8,10,15,20,25,30]){const z=27+(d-.5)*KZ,c=d===20?0xff5a5f:d===8?0xffb04a:0x5b6470;vP.scene.add(at(boxM(96,.3,.6,M(c,{emissive:c,emissiveIntensity:.35})),0,-27.1,z));
+  vP.label(d+' m'+(d===20?' · portée barrage':d===8?' · portée réflex':''),V(-50,-26,z),null,d===20?'r':d===8?'y':'')}}
+const lbRx=vP.label('',()=>V(SB.sx,BY-7,zFar()),null,'r');
+const lbRf=vP.label('',()=>V(SR.sx,BY+5,zFar()-2),null,'y');
 vP.label('Émetteur + récepteur dans le même boîtier',V(SR.sx,BY-7,-27),null);
 vP.label('Filtres polarisants',V(SR.sx,BY-3,-23.5),()=>P.pol,'v');
 vP.label('Rien en face : l\'objet renvoie la lumière',V(SX.sx,BY-7,-27),null,'g');
@@ -319,13 +324,13 @@ function photoCalc(st){
  const o=OBJ[P.obj],zc=objZ(),inB=Math.abs(P.x-st.sx)<o.hx+.4,front=zc-o.hz,back=zc+o.hz;
  const r={inB,front,back,o,retFrom:null,L:1,th:TH[P.sens],det:false,why:'',oor:false};
  const gain=Sn=>clamp(.5*Math.pow(Sn/P.D,2),0,1);
- if(st.m==='bar'){const g=gain(20);r.L=g*(inB?o.T:1);r.det=r.L<=r.th;r.oor=g<=r.th}
+ if(st.m==='bar'){const g=gain(20);r.g=g;r.L=g*(inB?o.T:1);r.det=r.L<=r.th;r.oor=g<=r.th}
  else if(st.m==='ref'){
-  const base=gain(P.pol?5:8);r.oor=base<=r.th;
-  if(!inB){r.L=base;r.retFrom=ZF-1}
+  const base=gain(P.pol?5:8);r.g=base;r.oor=base<=r.th;
+  if(!inB){r.L=base;r.retFrom=zFar()-2.5}
   else if(o.sh&&!P.pol){r.L=.92;r.retFrom=front;r.why='trap'}
   else if(o.sh&&P.pol){r.L=0;r.why='polok'}
-  else{r.L=base*o.T*o.T;r.retFrom=r.L>.02?ZF-1:null}
+  else{r.L=base*o.T*o.T;r.retFrom=r.L>.02?zFar()-2.5:null}
   r.det=r.L<=r.th}
  else{
   r.th=THP[P.sens];
@@ -498,7 +503,7 @@ document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{P.x=+b.dataset.
 $('runP').onclick=e=>{P.run=!P.run;e.target.classList.toggle('act',P.run)};
 $('polP').onclick=e=>{P.pol=!P.pol;e.target.classList.toggle('act',P.pol)};
 $('dP').oninput=e=>{P.d=+e.target.value};
-$('DP').oninput=e=>{P.D=dsl(+e.target.value)};
+$('DP').oninput=e=>{P.D=dsl(+e.target.value);const zf=zFar();vP.t.set(0,2,Math.max(0,zf/2-10));vP.dist=Math.max(215,zf*1.25+60)};
 $('bgP').onclick=e=>{P.bg=!P.bg;e.target.classList.toggle('act',P.bg)};
 $('bgsP').onclick=e=>{P.bgs=!P.bgs;e.target.classList.toggle('act',P.bgs);$('gP').classList.toggle('hide',!P.bgs);$('gPl').classList.toggle('hide',!P.bgs)};
 $('gP').oninput=e=>{P.g=+e.target.value};
@@ -550,7 +555,8 @@ function frame(now){
  for(const b of belt){b.position.x+=P.run?dt*14:0;if(b.position.x>65)b.position.x-=130}
  for(const k in objG)objG[k].visible=k===P.obj;
  objG[P.obj].position.set(P.x,0,objZ());
- lbRx.el.textContent='Récepteur (sortie PNP) · à '+fmD(P.D)+(P.D>.6?' (dessiné plus près)':'');lbRf.el.textContent='Réflecteur · à '+fmD(P.D)+(P.D>.6?' (dessiné plus près)':'');lbObj.el.textContent=OBJ[P.obj].n;
+ lbRx.el.textContent='Récepteur (sortie PNP) · à '+fmD(P.D);lbRf.el.textContent='Réflecteur · à '+fmD(P.D);
+ {const zf=zFar();SB.S2.g.position.z=zf;SB.post2.position.z=zf;SR.refl.position.z=zf-2;SR.post2.position.z=zf}lbObj.el.textContent=OBJ[P.obj].n;
  let near=STs[0],io=[];
  for(const st of STs){
   const r=photoCalc(st);st.res=r;if(Math.abs(P.x-st.sx)<Math.abs(P.x-near.sx))near=st;
@@ -559,8 +565,8 @@ function frame(now){
   if(ref)st.S1.pol.visible=P.pol;
   if(prox){st.bgPanel.visible=P.bg;st.gMark.visible=P.bgs;st.gMark.position.z=ZL+P.g}
   const xe=sx-1.3,xr=bar?sx-1.3:sx+1.3;
-  const endFar=bar?ZF:ref?ZF-1:(P.bg?ZBG:ZL+62),stop=r.inB?r.front:endFar;
-  seg(st.bOut,xe,ZL,stop,.55);
+  const endFar=bar?zFar()-3:ref?zFar()-2.5:(P.bg?ZBG:ZL+62),stop=r.inB?r.front:endFar;
+  seg(st.bOut,xe,ZL,stop,.06+.49*Math.min(1,(r.g===undefined?1:r.g)*1.6));
   seg(st.bTr,xe,r.back,endFar,r.inB&&r.o.T>.04?.55*r.o.T:0);
   if(!bar&&r.retFrom!==null)seg(st.bRet,xr,ZL,r.retFrom,.1+.5*r.L);else seg(st.bRet,0,0,0,0);
   st.spot.visible=r.inB||prox&&P.bg;st.spot.position.set(xe,BY,(r.inB?r.front:endFar)-.3);
