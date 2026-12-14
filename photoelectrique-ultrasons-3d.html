@@ -191,19 +191,19 @@ th{background:var(--card)}
 <p style="margin-top:14px"><button id="recapBtn" onclick="var r=document.getElementById('recapBox'),o=r.hidden;r.hidden=!o;this.textContent=o?'Masquer le tableau récapitulatif':'Afficher le tableau récapitulatif';this.classList.toggle('act',o)">Afficher le tableau récapitulatif</button></p>
 <div id="recapBox" hidden>
 <h3>Récapitulatif : qui détecte quoi ?</h3>
-<p class="small">✅ détecté · ❌ non détecté · ⚠ selon le réglage ou la surface. Chaque question du QCM correspond à une ligne de ce tableau.</p>
+<p class="small">✅ détecté · ❌ non détecté · ⚠ pas sûr : dépend du réglage, de la surface ou du modèle de capteur. Chaque question du QCM correspond à une ligne de ce tableau.</p>
 <div class="scroll"><table class="recap">
 <thead><tr><th>Cas</th><th>Barrage</th><th>Réflex</th><th>Proximité</th><th>Ultrasons</th></tr></thead>
 <tbody>
 <tr><td><b>Carton</b></td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
-<tr><td><b>Bouteille transparente</b></td><td>❌</td><td>❌ (✅ avec cellule spéciale transparent)</td><td>❌</td><td>✅</td></tr>
-<tr><td><b>Bouteille d'eau transparente</b></td><td>✅ en général (l'eau dévie et atténue le faisceau, il faut souvent régler la sensibilité)</td><td>⚠ peu fiable (réflex spécial objets transparents)</td><td>⚠ peu fiable</td><td>✅</td></tr>
-<tr><td><b>Pièce noire</b></td><td>✅</td><td>✅</td><td>❌ sauf de très près</td><td>✅</td></tr>
-<tr><td><b>Canette brillante</b></td><td>✅</td><td>❌ sans filtre polarisant, ✅ avec</td><td>✅</td><td>✅</td></tr>
+<tr><td><b>Bouteille transparente</b></td><td>❌</td><td>⚠ ❌ en standard, ✅ avec un réflex spécial objets transparents</td><td>❌</td><td>✅</td></tr>
+<tr><td><b>Bouteille d'eau transparente</b></td><td>⚠ détecte en général, à condition de régler la sensibilité (l'eau dévie et atténue le faisceau)</td><td>⚠ peu fiable (réflex spécial objets transparents)</td><td>⚠ peu fiable</td><td>✅</td></tr>
+<tr><td><b>Pièce noire</b></td><td>✅</td><td>✅</td><td>⚠ seulement de très près</td><td>✅</td></tr>
+<tr><td><b>Canette brillante</b></td><td>✅</td><td>⚠ ❌ sans filtre polarisant, ✅ avec</td><td>✅</td><td>✅</td></tr>
 <tr><td><b>Mousse, laine</b></td><td>✅</td><td>✅</td><td>✅</td><td>❌ absorbe l'écho</td></tr>
 <tr><td><b>Liquide avec mousse</b></td><td>❌ voit seulement le pot, pas le liquide ni son niveau</td><td>❌ voit seulement le pot, pas le liquide ni son niveau</td><td>⚠ voit la mousse</td><td>❌</td></tr>
-<tr><td><b>Surface inclinée à 45°</b></td><td>✅</td><td>⚠ si brillante</td><td>⚠ ✅ mate, ❌ brillante</td><td>❌</td></tr>
-<tr><td><b>Fond brillant sans objet</b></td><td>✅ pas de fausse détection</td><td>✅ pas de fausse détection</td><td>❌ fausse détection, sauf effacement d'arrière-plan</td><td>⚠ régler une fenêtre</td></tr>
+<tr><td><b>Surface inclinée à 45°</b></td><td>✅</td><td>⚠ si brillante</td><td>⚠ oui si mate, non si brillante</td><td>❌</td></tr>
+<tr><td><b>Fond brillant sans objet</b></td><td>✅ pas de fausse détection</td><td>✅ pas de fausse détection</td><td>⚠ fausse détection, sauf avec effacement d'arrière-plan</td><td>⚠ régler une fenêtre</td></tr>
 <tr><td><b>Portée typique</b></td><td>10 à 50 m</td><td>3 à 10 m</td><td>10 cm à 1 m</td><td>30 cm à 3 m</td></tr>
 <tr><td><b>Montage</b></td><td>2 boîtiers face à face</td><td>1 boîtier + réflecteur</td><td>1 seul boîtier</td><td>1 seul boîtier</td></tr>
 </tbody></table></div>
