@@ -467,7 +467,7 @@ const QZ=[
   ['Pour un servomoteur, l’<b>écart</b> c’est…',['consigne − mesure','tension − courant','vitesse × temps'],'Le servo-variateur fait tourner le moteur jusqu’à ce que l’écart soit nul.']]]];
 const QL=QZ.flatMap(g=>g[1]);let pick=[];
 function quiz(){pick=QL.map(()=>null);let n=0;
- $('#qlist').innerHTML=QZ.map(([t,qs])=>`<h3 class="qg">${t}</h3>`+qs.map(q=>{const i=n++;const opts=q[1].map((o,k)=>[o,k]).sort(()=>Math.random()-.5);
+ $('#qlist').innerHTML=QZ.map(([t,qs])=>qs.map(q=>{const i=n++;const opts=q[1].map((o,k)=>[o,k]).sort(()=>Math.random()-.5);
   return `<div class="qi" id="qi${i}"><p class="qtxt"><span class="qn">${i+1}</span>${q[0]}</p><div class="qch">${opts.map(([o,k])=>`<button class="qb" data-i="${i}" data-k="${k}" aria-pressed="false">${o}</button>`).join('')}</div><p class="qfb" id="qf${i}" hidden></p></div>`;}).join('')).join('')+
   `<div class="qbar"><button class="btn s" id="qreset">Recommencer</button><span id="qres" aria-live="polite"></span></div>`;
  const found=new Set();$('#qscore').textContent=`Trouvées : 0 / ${QL.length}`;
