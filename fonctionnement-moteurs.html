@@ -118,7 +118,7 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
 <aside class="card fiche" id="fiche"></aside>
 <section class="card" id="quiz" hidden>
 <h2>Quiz : les moteurs électriques (17 questions)</h2>
-<p class="sub">Une réponse par question : cliquez dessus, puis « Vérifier mes réponses » en bas. Les mots importants sont surlignés. <span id="qscore" aria-live="polite"></span></p>
+<p class="sub">Cliquez sur une réponse : elle devient verte si elle est juste, rouge si elle est fausse (essayez alors une autre réponse). Les mots importants sont surlignés. <span id="qscore" aria-live="polite"></span></p>
 <div class="qwrap"><div id="qlist"></div><aside class="memo"><h3>Aide-mémoire</h3><ul id="qmemo"></ul></aside></div>
 </section>
 </main>
@@ -469,14 +469,13 @@ const QL=QZ.flatMap(g=>g[1]);let pick=[];
 function quiz(){pick=QL.map(()=>null);let n=0;
  $('#qlist').innerHTML=QZ.map(([t,qs])=>`<h3 class="qg">${t}</h3>`+qs.map(q=>{const i=n++;const opts=q[1].map((o,k)=>[o,k]).sort(()=>Math.random()-.5);
   return `<div class="qi" id="qi${i}"><p class="qtxt"><span class="qn">${i+1}</span>${q[0]}</p><div class="qch">${opts.map(([o,k])=>`<button class="qb" data-i="${i}" data-k="${k}" aria-pressed="false">${o}</button>`).join('')}</div><p class="qfb" id="qf${i}" hidden></p></div>`;}).join('')).join('')+
-  `<div class="qbar"><button class="btn" id="qcheck">Vérifier mes réponses</button><button class="btn s" id="qreset">Recommencer</button><span id="qres" aria-live="polite"></span></div>`;
- $('#qscore').textContent='';
- $('#qlist').querySelectorAll('.qb').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if($('#qi'+i).classList.contains('done'))return;pick[i]=+b.dataset.k;
-  $('#qi'+i).querySelectorAll('.qb').forEach(x=>x.setAttribute('aria-pressed',x===b));$('#qscore').textContent=`${pick.filter(v=>v!==null).length} / ${QL.length} réponses`;});
- $('#qcheck').onclick=()=>{let s=0;QL.forEach((q,i)=>{const ok=pick[i]===0;if(ok)s++;const box=$('#qi'+i);box.classList.add('done');
-  box.querySelectorAll('.qb').forEach(x=>{x.disabled=true;if(+x.dataset.k===0)x.classList.add('good');else if(+x.dataset.k===pick[i])x.classList.add('bad');});
-  const f=$('#qf'+i);f.hidden=false;f.className='qfb '+(ok?'ok':'no');f.textContent=(ok?'Juste. ':pick[i]===null?'Pas de réponse. ':'Faux. ')+q[2];});
-  $('#qres').textContent=`Score : ${s} / ${QL.length}`;$('#qscore').textContent=`Score : ${s} / ${QL.length}`;};
+  `<div class="qbar"><button class="btn s" id="qreset">Recommencer</button><span id="qres" aria-live="polite"></span></div>`;
+ const found=new Set();$('#qscore').textContent=`Trouvées : 0 / ${QL.length}`;
+ $('#qlist').querySelectorAll('.qb').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,f=$('#qf'+i);if(found.has(i))return;
+  if(+b.dataset.k!==0){b.classList.add('bad');f.hidden=false;f.className='qfb no';f.textContent='Faux. Essayez une autre réponse.';return;}
+  found.add(i);$('#qi'+i).querySelectorAll('.qb').forEach(x=>{x.classList.remove('bad');x.disabled=true;});b.classList.add('good');
+  f.hidden=false;f.className='qfb ok';f.textContent='Juste. '+QL[i][2];
+  const t=`Trouvées : ${found.size} / ${QL.length}`;$('#qscore').textContent=t;$('#qres').textContent=t;});
  $('#qreset').onclick=()=>{quiz();$('#quiz').scrollTop=0;};}
 $('#qmemo').innerHTML=[['Vitesse fixe, réseau 400 V','Asynchrone triphasé + contacteur'],['Vitesse réglable','Asynchrone triphasé + variateur'],['Prise 230 V seulement','Asynchrone monophasé'],['Batterie, tension continue','Courant continu'],['Petits pas, sans codeur','Pas à pas'],['Rapide et précis, avec codeur','Servomoteur']].map(([a,k])=>`<li><span>${a}</span><b>${k}</b></li>`).join('');
 quiz();select('as');requestAnimationFrame(loop);
