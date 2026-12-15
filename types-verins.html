@@ -53,13 +53,24 @@ select{padding:4px 6px;border-radius:6px;border:1px solid var(--line);background
 .leg{font-size:14px;color:var(--mute);margin:8px 0 0}.leg i{color:var(--air);font-style:normal;font-weight:600}
 /* quiz */
 #quiz{grid-column:1/-1}
-.q{display:grid;grid-template-columns:1fr minmax(170px,220px) 32px;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
-@media(max-width:600px){.q{grid-template-columns:1fr 32px}.q select{grid-column:1}}
-.q p{margin:0}.q .ok{font-size:20px;text-align:center}
-.qbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:12px}
-.btn{font:600 15px Barlow,sans-serif;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:#16191c;color:#fff;cursor:pointer}
+.qwrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.qwrap{grid-template-columns:1fr}}
+.qbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}#qres{font-weight:700;font-size:18px}
+.qi{padding:10px 0;border-bottom:1px solid var(--line)}
+.qn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#16191c;color:#fff;font-size:14px;font-weight:600;margin-right:8px;vertical-align:1px}
+.qtxt{font-size:17px;line-height:1.4;margin:0 0 8px;max-width:70ch}
+.qtxt b{background:color-mix(in srgb,var(--yel) 35%,transparent);padding:0 3px;border-radius:3px;color:var(--ink)}
+.qch{display:flex;flex-wrap:wrap;gap:8px}
+.qb{font:600 15px Barlow,sans-serif;text-align:left;padding:8px 14px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.qb:hover:not(:disabled){border-color:var(--air)}.qb:disabled{cursor:default;color:var(--ink);opacity:1}
+.qb.good{border-color:var(--on);background:color-mix(in srgb,var(--on) 15%,var(--panel));color:var(--ink)}.qb.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel));color:var(--ink)}
+.qb.good::after{content:"  ✓";color:var(--on)}.qb.bad::after{content:"  ✗";color:var(--bad)}
+.qfb{font-size:15px;margin:8px 0 0;max-width:70ch}.qfb.ok{color:var(--on)}.qfb.no{color:var(--bad)}
+.memo{position:sticky;top:0;background:var(--bg);border-radius:8px;padding:10px 14px}.memo h3{margin:0 0 6px;font-size:16px}
+.memo ul{list-style:none;margin:0;padding:0}.memo li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}.memo li b{color:var(--ink);font-size:15px}
+.btn{font:600 15px Barlow,sans-serif;padding:8px 16px;min-height:44px;border-radius:8px;border:1px solid var(--line);background:#16191c;color:#fff;cursor:pointer}
 .btn.s{background:var(--panel);color:var(--ink)}
-.expl{font-size:14px;color:var(--mute);grid-column:1/-1;margin:0}
+#qscore{font-weight:600;color:var(--ink);margin-left:6px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.pb{transition:none}}
 
@@ -78,7 +89,7 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
 .read{margin-top:6px;gap:6px}.read div{padding:3px 8px}.read b{font-size:17px}
 .fiche svg{max-width:220px;max-height:90px}.fiche ul,.fiche p{font-size:14px}.fiche h3{margin-top:6px}
 .leg{margin-top:4px;font-size:13px}
-#quiz{grid-row:2}.q{padding:4px 0}.q p{font-size:15px}
+#quiz{grid-row:2}
 }
 /* /LAPTOP */
 </style>
@@ -104,10 +115,9 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
 <aside class="card fiche" id="fiche"></aside>
 
 <section class="card" id="quiz" hidden>
-<h2>Quiz : quel vérin choisir ?</h2>
-<p class="sub">Pour chaque besoin, choisissez la famille la plus adaptée, puis cliquez sur « Vérifier ».</p>
-<div id="qlist"></div>
-<div class="qbar"><button class="btn" id="qcheck">Vérifier</button><button class="btn s" id="qreset">Recommencer</button><span id="qscore" aria-live="polite"></span></div>
+<h2>Quiz : quel vérin choisir ? (8 questions)</h2>
+<p class="sub">Cliquez sur une réponse : elle devient verte si elle est juste, rouge si elle est fausse (essayez alors une autre réponse). Les mots importants sont surlignés. <span id="qscore" aria-live="polite"></span></p>
+<div class="qwrap"><div id="qlist"></div><aside class="memo"><h3>Aide-mémoire</h3><ul id="qmemo"></ul></aside></div>
 </section>
 </main>
 
@@ -289,7 +299,7 @@ pince:{tab:'Pince',title:'Pince pneumatique (parallèle)',sub:'Vue de face : deu
 const ORDER=['se','de','iso','compact','guide','sansTige','rot','pince'];
 
 /* ---------- interface ---------- */
-function tabs(){$('#tabs').innerHTML=ORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${st.type===k}">${TYPES[k].tab}</button>`).join('')+`<button role="tab" class="quiz" data-k="quiz" aria-selected="${st.type==='quiz'}">Quiz : quel vérin choisir ?</button>`;
+function tabs(){$('#tabs').innerHTML=ORDER.map(k=>`<button role="tab" data-k="${k}" aria-selected="${st.type===k}">${TYPES[k].tab}</button>`).join('')+`<button role="tab" class="quiz" data-k="quiz" aria-selected="${st.type==='quiz'}">Quiz (8 questions)</button>`;
  $('#tabs').querySelectorAll('button').forEach(b=>b.onclick=()=>select(b.dataset.k));}
 function select(k){st.type=k;tabs();const q=k==='quiz';$('#quiz').hidden=!q;$('#bench').hidden=q;$('#fiche').hidden=q;
  if(q)return;st.pos=0;st.cmd=0;const T=TYPES[k];if(T.minD&&st.D<T.minD)st.D=T.minD;
@@ -337,17 +347,26 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;
 
 /* ---------- quiz ---------- */
 const QS=[
- ['Bloquer une pièce sur 10 mm de course, sous un outillage où il y a très peu de place.','compact','Petite course et peu de place : vérin compact.'],
- ['Déplacer un chariot sur 1,5 m, sans place derrière la machine.','sansTige','Grande course dans un encombrement réduit : vérin sans tige.'],
- ['Retourner une pièce de 180° entre deux postes.','rot','Mouvement de rotation à angle fixe : vérin rotatif.'],
- ['Saisir une pièce pour la poser sur un autre convoyeur.','pince','Préhension : pince pneumatique.'],
- ['Pousser un colis avec une plaque décentrée qui ne doit pas tourner.','guide','Effort latéral + anti-rotation : vérin guidé.'],
- ['Faire sortir un marqueur de 20 mm, la tige doit rentrer seule en cas de coupure d\'air.','se','Retour par ressort = position sûre sans air : simple effet.'],
- ['Éjecter des pièces sur 300 mm, avec un vérin que l\'on peut remplacer par une autre marque.','iso','Dimensions standard entre fabricants : vérin normalisé ISO 15552.'],
- ['Ouvrir et fermer une porte de protection légère sur 200 mm, avec effort dans les deux sens.','de','Effort dans les deux sens, course moyenne : double effet.']];
-function quiz(){$('#qlist').innerHTML=QS.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><select id="q${i}" aria-label="Réponse ${i+1}"><option value="">— choisir —</option>${ORDER.map(k=>`<option value="${k}">${TYPES[k].tab}</option>`).join('')}</select><span class="ok" id="o${i}"></span><p class="expl" id="e${i}" hidden></p></div>`).join('');$('#qscore').textContent='';}
-$('#qcheck').onclick=()=>{let n=0;QS.forEach((q,i)=>{const ok=$('#q'+i).value===q[1];if(ok)n++;$('#o'+i).textContent=ok?'✅':'❌';const e=$('#e'+i);e.hidden=false;e.textContent=ok?q[2]:'Réponse : '+TYPES[q[1]].tab+'. '+q[2];});$('#qscore').textContent=`Score : ${n} / ${QS.length}`;};
-$('#qreset').onclick=quiz;
+ ['Bloquer une pièce sur <b>10 mm de course</b>, sous un outillage où il y a <b>très peu de place</b>.',['compact','iso','sansTige'],'Petite course et peu de place : vérin compact.'],
+ ['Déplacer un chariot sur <b>1,5 m</b>, <b>sans place derrière</b> la machine.',['sansTige','de','compact'],'Grande course dans un encombrement réduit : vérin sans tige.'],
+ ['<b>Retourner</b> une pièce de <b>180°</b> entre deux postes.',['rot','pince','guide'],'Mouvement de rotation à angle fixe : vérin rotatif.'],
+ ['<b>Saisir</b> une pièce pour la poser sur un autre convoyeur.',['pince','rot','se'],'Préhension : pince pneumatique.'],
+ ['Pousser un colis avec une plaque <b>décentrée</b> qui <b>ne doit pas tourner</b>.',['guide','de','compact'],'Effort latéral + anti-rotation : vérin guidé.'],
+ ['Faire sortir un marqueur de 20 mm, la tige doit <b>rentrer seule en cas de coupure d\'air</b>.',['se','de','sansTige'],'Retour par ressort = position sûre sans air : simple effet.'],
+ ['Éjecter des pièces sur 300 mm, avec un vérin que l\'on peut <b>remplacer par une autre marque</b>.',['iso','compact','se'],'Dimensions standard entre fabricants : vérin normalisé ISO 15552.'],
+ ['Ouvrir et fermer une porte de protection légère sur 200 mm, avec <b>effort dans les deux sens</b>.',['de','se','rot'],'Effort dans les deux sens, course moyenne : double effet.']];
+function quiz(){
+ $('#qlist').innerHTML=QS.map((q,i)=>{const opts=q[1].map((k,j)=>[k,j]).sort(()=>Math.random()-.5);
+  return `<div class="qi" id="qi${i}"><p class="qtxt"><span class="qn">${i+1}</span>${q[0]}</p><div class="qch">${opts.map(([k,j])=>`<button class="qb" data-i="${i}" data-k="${j}">${TYPES[k].tab}</button>`).join('')}</div><p class="qfb" id="qf${i}" hidden></p></div>`;}).join('')+
+  `<div class="qbar"><button class="btn s" id="qreset">Recommencer</button><span id="qres" aria-live="polite"></span></div>`;
+ const found=new Set();$('#qscore').textContent=`Trouvées : 0 / ${QS.length}`;
+ $('#qlist').querySelectorAll('.qb').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,f=$('#qf'+i);if(found.has(i))return;
+  if(+b.dataset.k!==0){b.classList.add('bad');f.hidden=false;f.className='qfb no';f.textContent='Faux. Essayez une autre réponse.';return;}
+  found.add(i);$('#qi'+i).querySelectorAll('.qb').forEach(x=>{x.classList.remove('bad');x.disabled=true;});b.classList.add('good');
+  f.hidden=false;f.className='qfb ok';f.textContent='Juste. '+QS[i][2];
+  const t=`Trouvées : ${found.size} / ${QS.length}`;$('#qscore').textContent=t;$('#qres').textContent=t;});
+ $('#qreset').onclick=()=>{quiz();$('#quiz').scrollTop=0;};}
+$('#qmemo').innerHTML=[['Retour sûr par ressort, sans air','se'],['Effort dans les deux sens','de'],['Interchangeable entre marques','iso'],['Petite course, peu de place','compact'],['Effort latéral, sans rotation','guide'],['Grande course, peu d\'encombrement','sansTige'],['Rotation à angle fixe','rot'],['Saisir une pièce','pince']].map(([a,k])=>`<li><span>${a}</span><b>${TYPES[k].tab}</b></li>`).join('');
 quiz();select('se');requestAnimationFrame(loop);
 </script>
 </body>
