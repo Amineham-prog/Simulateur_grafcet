@@ -453,6 +453,8 @@ function loop(t){const real=Math.min(.05,(t-last)/1000||0);last=t;
  scene();graf();gem();panels();requestAnimationFrame(loop);}
 S.I=inputs();S.Q={};spawn('met');
 requestAnimationFrame(loop);
+/* démarrage automatique : appui simulé sur Marche 1 s après l'ouverture */
+setTimeout(()=>{if(S.gem==='A1'&&S.auto){S.pulse.marche=1;say('Démarrage automatique (comme un appui sur Marche). Arrêt (O) ramène la machine au repos A1.');}},1000);
 }
 
 /* ---------- QCM ---------- */
