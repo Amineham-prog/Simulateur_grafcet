@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Les bases de l'électricité</title>
+<meta name="claude:search" content="Simulation pour débutants en automatisme : loi d'Ohm avec l'analogie de l'eau (circuit d'eau et circuit électrique jumeaux, curseurs U et R, U = R × I en direct), courant continu et alternatif sur un oscilloscope (24 V DC, 230 V AC 50 Hz au ralenti), capteurs 3 fils PNP et NPN avec le chemin du courant et l'entrée automate, puissance P = U × I pour choisir l'alimentation 24 V d'une armoire. QCM global de 15 questions corrigé en vert ou rouge au clic.">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: premier cours d'électricité pour des débutants en automatisme, concret, rassurant.
+   IDEA: deux circuits jumeaux côte à côte : ce qu'on voit avec l'eau, on le retrouve à l'identique avec l'électricité.
+   PICTURE: même boucle, mêmes positions : pompe = alimentation, tuyau étroit = résistance, turbine = ampoule.
+   COLOUR and TYPE: fond blanc, U en rouge, I en bleu, R en brun ; bandeau noir et jaune sécurité comme les autres pages ; Barlow.
+   LAYOUT: eau à gauche, formule et correspondances au centre, électricité à droite, réglages en dessous. */
+:root{color-scheme:light;--bg:#fff;--panel:#fff;--soft:#f3f5f7;--ink:#15181b;--mute:#59626a;--line:#d3d8dc;--yel:#f2b705;--on:#138a3f;--bad:#c1121f;--U:#c1121f;--I:#1f6fb2;--R:#8a5200;--water:#8cc3ea;--pipe:#7d8891}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+header{background:#16191c;color:#f1f3f5;padding:20px max(5vw,16px) 26px;position:relative}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+header a{color:var(--yel);font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,5vw,44px)}h2{font-size:22px}
+header p{margin:6px 0 0;color:#b8c0c7;max-width:80ch}
+main{max-width:1400px;margin:0 auto;padding:16px max(3vw,12px) 40px;display:grid;gap:12px;grid-template-columns:minmax(0,1fr) minmax(250px,.55fr) minmax(0,1fr);align-items:start}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.tabs{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap}
+.tabs button{font:600 15px Barlow,sans-serif;padding:8px 14px;border-radius:20px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.tabs button[aria-selected=true]{background:#16191c;color:#fff;border-color:var(--yel);box-shadow:inset 0 -3px 0 var(--yel)}
+.tabs button.quiz{border-style:dashed}
+button:focus-visible,input:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.sub{color:var(--mute);font-size:15px;margin:2px 0 6px}
+.stage{width:100%;height:auto;display:block}
+svg text{font-family:Barlow,sans-serif}
+.U{color:var(--U)}.I{color:var(--I)}.R{color:var(--R)}
+/* centre */
+.mid{display:flex;flex-direction:column;gap:10px}
+.formula{text-align:center;background:var(--soft);border-radius:10px;padding:10px}
+.formula .big{font:700 44px/1 "Barlow Condensed",sans-serif;letter-spacing:1px}
+.formula .live{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:6px}
+.formula .calc{font-size:15px;color:var(--mute);font-variant-numeric:tabular-nums}
+table.map{width:100%;border-collapse:collapse;font-size:14px}
+table.map th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:2px 4px;border-bottom:2px solid var(--line)}
+table.map td{padding:3px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+table.map td:nth-child(2){text-align:center;color:var(--mute);width:18px}
+table.map tr.k td{font-weight:600}
+.retenir{background:color-mix(in srgb,var(--yel) 18%,#fff);border-left:5px solid var(--yel);border-radius:6px;padding:6px 10px;font-size:15px}
+.retenir p{margin:2px 0}
+/* réglages */
+.ctl{grid-column:1/-1;display:flex;gap:18px 28px;align-items:center;flex-wrap:wrap}
+.sl{display:flex;min-width:220px;flex-direction:column;gap:2px;flex:1 1 240px;max-width:420px}
+.sl label{font-size:15px;font-weight:600;display:flex;justify-content:space-between}
+.sl output{font-variant-numeric:tabular-nums;font-size:18px}
+.sl input{width:100%;height:28px}
+#u{accent-color:var(--U)}#r{accent-color:var(--R)}
+.btn{font:600 15px Barlow,sans-serif;padding:8px 16px;min-height:44px;border-radius:8px;border:1px solid #16191c;background:#16191c;color:#fff;cursor:pointer}
+.btn.s{background:#fff;color:var(--ink);border-color:var(--line)}
+#sw[aria-pressed=false]{background:#fff;color:var(--bad);border-color:var(--bad)}
+.chk{display:flex;gap:6px;align-items:center;font-size:15px;cursor:pointer;color:var(--ink)}
+.chk input{width:20px;height:20px;accent-color:var(--yel)}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+/* quiz */
+#quiz{grid-column:1/-1}
+.qwrap{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:760px){.qwrap{grid-template-columns:1fr}}
+.qbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}#qres{font-weight:700;font-size:18px}
+.qi{padding:10px 0;border-bottom:1px solid var(--line)}
+.qn{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#16191c;color:#fff;font-size:14px;font-weight:600;margin-right:8px;vertical-align:1px}
+.qtxt{font-size:17px;line-height:1.4;margin:0 0 8px;max-width:75ch}
+.qtxt b{background:color-mix(in srgb,var(--yel) 35%,transparent);padding:0 3px;border-radius:3px;color:var(--ink)}
+.qch{display:flex;flex-wrap:wrap;gap:8px}
+.qb{font:600 15px Barlow,sans-serif;text-align:left;padding:8px 14px;min-height:44px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+.qb:hover:not(:disabled){border-color:var(--I)}.qb:disabled{cursor:default;color:var(--ink);opacity:1}
+.qb.good{border-color:var(--on);background:color-mix(in srgb,var(--on) 15%,#fff);color:var(--ink)}.qb.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,#fff);color:var(--ink)}
+.qb.good::after{content:"  ✓";color:var(--on)}.qb.bad::after{content:"  ✗";color:var(--bad)}
+.qfb{font-size:15px;margin:8px 0 0;max-width:75ch}.qfb.ok{color:var(--on)}.qfb.no{color:var(--bad)}
+.qfb .btn{margin-left:8px;min-height:34px;padding:4px 12px;font-size:14px}
+.memo{position:sticky;top:0;background:var(--soft);border-radius:8px;padding:10px 14px}.memo h3{margin:0 0 6px;font-size:16px}
+.memo ul{list-style:none;margin:0;padding:0}.memo li{display:flex;flex-direction:column;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px;color:var(--mute)}.memo li b{color:var(--ink);font-size:15px}
+#qscore{font-weight:600;color:var(--ink);margin-left:6px}
+[hidden]{display:none!important}
+.P{color:#6a1b9a}
+.pwrap{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:760px){.pwrap{grid-template-columns:1fr}}
+table.cons{width:100%;border-collapse:collapse;font-size:15px}
+table.cons th{font-size:13px;color:var(--mute);text-align:left;font-weight:600;padding:4px;border-bottom:2px solid var(--line)}
+table.cons td{padding:4px;border-bottom:1px solid var(--line)}table.cons .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table.cons tfoot td{font-weight:700;font-size:17px;border:0}
+.step{display:inline-flex;align-items:center;gap:6px}.step button{width:34px;height:34px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--ink);font:700 18px Barlow,sans-serif;cursor:pointer}
+.step span{min-width:22px;text-align:center;font-weight:700}
+.pres .lbl{margin:10px 0 4px;font-weight:600}
+.pres .seg .btn{padding:8px 10px;font-size:14px}
+.gauge{position:relative;height:30px;background:var(--soft);border:1px solid var(--line);border-radius:6px;margin-top:10px;overflow:hidden}
+.gauge div{height:100%;transition:width .3s}.gauge span{position:absolute;inset:0;display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink)}
+.verdict{font-weight:700;margin:6px 0 0}
+.plate{width:100%;max-width:340px;height:auto;display:block;margin:4px 0}
+.seg{display:flex;gap:0}.seg .btn{border-radius:0}.seg .btn:first-child{border-radius:8px 0 0 8px}.seg .btn:last-child{border-radius:0 8px 8px 0}
+.seg .btn[aria-pressed=false]{background:#fff;color:var(--ink);border-color:var(--line)}
+#acPause[aria-pressed=true]{background:#16191c;color:#fff}
+.fiche table.map td.c,.fiche table.map th.c{text-align:center;width:auto;color:var(--ink)}
+.fiche .retenir{margin-top:10px}
+@media(min-width:981px){.wide{grid-column:1/3}}
+
+/* LAPTOP : tout sur un écran */
+@media (min-width:1000px) and (min-height:560px){
+header{padding:8px 16px 13px;display:flex;align-items:baseline;gap:16px;white-space:nowrap}
+header::after{height:5px}header a{margin:0}h1{font-size:24px}
+header p{margin:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;flex:1}
+body{display:flex;flex-direction:column;height:100vh;overflow:hidden}header{flex:none}
+main{flex:1 1 0;min-height:0;width:100%;max-width:none;padding:8px 12px;gap:8px;grid-template-rows:auto minmax(0,1fr) auto;align-items:stretch}
+.tabs button{padding:4px 12px;font-size:14px}
+.card{padding:8px 12px;display:flex;flex-direction:column;min-height:0;overflow:auto}
+.circ .stage{flex:1 1 0;min-height:140px;height:100%}
+h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
+.formula .big{font-size:40px}
+#quiz{grid-row:2/4}
+.wide .stage{flex:1 1 0;min-height:140px;height:100%}
+.card.ctl{flex-direction:row;flex-wrap:wrap;overflow:visible;padding:6px 14px;gap:4px 24px}
+.ctl .note{margin:0}
+}
+</style>
+</head>
+<body>
+<header>
+<a href="./">← Retour aux simulations</a>
+<h1>Les bases de l'électricité</h1>
+<p>Tension, courant et résistance avec l'analogie de l'eau, courant continu et alternatif, capteurs PNP et NPN, puissance, puis un QCM global.</p>
+</header>
+<main>
+<nav class="tabs" role="tablist" aria-label="Parties" id="tabs">
+ <button role="tab" data-k="ohm" aria-selected="true">1. Tension, courant, résistance</button>
+ <button role="tab" data-k="acdc" aria-selected="false">2. Continu et alternatif</button>
+ <button role="tab" data-k="pnp" aria-selected="false">3. Capteurs PNP et NPN</button>
+ <button role="tab" data-k="pw" aria-selected="false">4. La puissance P = U × I</button>
+ <button role="tab" class="quiz" data-k="quiz" aria-selected="false">QCM global (15 questions)</button>
+</nav>
+
+<section class="card circ sim" data-t="ohm">
+<h2>Le circuit d'eau</h2>
+<p class="sub">La <b class="U">pompe</b> pousse l'eau, le <b class="R">tuyau étroit</b> la freine, le <b class="I">débit</b> fait tourner la turbine.</p>
+<svg class="stage" id="hyd" viewBox="-75 40 585 335" role="img" aria-label="Circuit hydraulique animé"></svg>
+</section>
+
+<section class="card mid sim" data-t="ohm">
+<div class="formula">
+ <div class="big"><span class="U">U</span> = <span class="R">R</span> × <span class="I">I</span></div>
+ <div class="live" id="live" aria-live="polite"></div>
+ <div class="calc" id="calc"></div>
+</div>
+<table class="map">
+ <thead><tr><th>Eau</th><th></th><th>Électricité</th></tr></thead>
+ <tbody>
+ <tr><td>Pompe</td><td>↔</td><td>Alimentation (pile)</td></tr>
+ <tr class="k"><td class="U">Pression</td><td>↔</td><td class="U">Tension U, en volts (V)</td></tr>
+ <tr class="k"><td class="I">Débit</td><td>↔</td><td class="I">Courant I, en ampères (A)</td></tr>
+ <tr class="k"><td class="R">Tuyau étroit</td><td>↔</td><td class="R">Résistance R, en ohms (Ω)</td></tr>
+ <tr><td>Turbine</td><td>↔</td><td>Ampoule (récepteur)</td></tr>
+ <tr><td>Vanne</td><td>↔</td><td>Interrupteur</td></tr>
+ <tr><td>Manomètre</td><td>↔</td><td>Voltmètre (en parallèle)</td></tr>
+ <tr><td>Débitmètre</td><td>↔</td><td>Ampèremètre (en série)</td></tr>
+ </tbody>
+</table>
+<div class="retenir">
+ <p><b>Plus de tension</b> → plus de courant.</p>
+ <p><b>Plus de résistance</b> → moins de courant.</p>
+ <p><b>Circuit ouvert</b> → plus de courant du tout.</p>
+</div>
+</section>
+
+<section class="card circ sim" data-t="ohm">
+<h2>Le circuit électrique</h2>
+<p class="sub">L'<b class="U">alimentation</b> pousse les charges, la <b class="R">résistance</b> les freine, le <b class="I">courant</b> allume l'ampoule.</p>
+<svg class="stage" id="ele" viewBox="-75 40 585 335" role="img" aria-label="Circuit électrique animé"></svg>
+</section>
+
+<section class="card ctl sim" data-t="ohm">
+ <div class="sl"><label for="u"><span class="U">Tension U (pression)</span><output id="uo" class="U"></output></label><input type="range" id="u" min="0" max="24" step="1" value="12"></div>
+ <div class="sl"><label for="r"><span class="R">Résistance R (tuyau étroit)</span><output id="ro" class="R"></output></label><input type="range" id="r" min="10" max="120" step="5" value="40"></div>
+ <button class="btn" id="sw" aria-pressed="true">Interrupteur fermé</button>
+ <label class="chk"><input type="checkbox" id="real"> Sens réel des électrons</label>
+ <button class="btn s" id="reset">Réinitialiser</button>
+ <p class="note" style="flex-basis:100%">Les points jaunes suivent le sens conventionnel du courant (du + vers le −). Les électrons, eux, vont dans l'autre sens : cochez la case pour le voir. Pour simplifier, R est la résistance totale du circuit, ampoule comprise.</p>
+</section>
+
+
+<!-- ===== continu / alternatif ===== -->
+<section class="card wide sim" data-t="acdc" hidden>
+<h2 id="acTitle"></h2>
+<p class="sub" id="acSub"></p>
+<svg class="stage" id="acdc" viewBox="0 0 900 360" role="img" aria-label="Circuit et oscilloscope"></svg>
+</section>
+<aside class="card fiche sim" data-t="acdc" hidden>
+<h2>À retenir</h2>
+<table class="map"><thead><tr><th></th><th class="c">Continu (DC)</th><th class="c">Alternatif (AC)</th></tr></thead><tbody>
+<tr><td>Symbole</td><td class="c"><b>=</b></td><td class="c"><b>~</b></td></tr>
+<tr><td>Sens du courant</td><td class="c">toujours le même</td><td class="c">change de sens sans arrêt</td></tr>
+<tr><td>Sur l'oscilloscope</td><td class="c">ligne droite</td><td class="c">sinusoïde</td></tr>
+<tr><td>D'où il vient</td><td class="c">pile, batterie, alimentation 24 V</td><td class="c">réseau électrique, prise</td></tr>
+<tr><td>En automatisme</td><td class="c">automate, capteurs, bobines de distributeurs, voyants</td><td class="c">moteurs asynchrones, éclairage, prises de l'armoire</td></tr>
+</tbody></table>
+<div class="retenir">
+<p><b>50 Hz</b> : 50 aller-retour (périodes) par seconde, une période dure 20 ms.</p>
+<p><b>230 V</b> est la valeur <b>efficace</b> lue au multimètre ; la tension monte en fait jusqu'à <b>325 V</b> (crête).</p>
+<p>Dans l'armoire, une <b>alimentation 230 V AC → 24 V DC</b> fabrique le continu pour l'automate.</p>
+</div>
+</aside>
+<section class="card ctl sim" data-t="acdc" hidden>
+ <div class="seg" role="group" aria-label="Type de courant"><button class="btn" id="mDC" aria-pressed="true">Continu 24 V DC</button><button class="btn" id="mAC" aria-pressed="false">Alternatif 230 V AC</button></div>
+ <div class="sl"><label for="slow"><span>Ralenti</span><output id="slowo"></output></label><input type="range" id="slow" min="50" max="400" step="50" value="100"></div>
+ <button class="btn s" id="acPause" aria-pressed="false">Pause</button>
+ <p class="note" style="flex-basis:100%">En vrai, à 50 Hz, tout va trop vite pour l'œil : l'ampoule semble allumée en continu. Le ralenti permet de voir le courant changer de sens et l'ampoule faiblir à chaque passage par 0 V.</p>
+</section>
+
+<!-- ===== PNP / NPN ===== -->
+<section class="card wide sim" data-t="pnp" hidden>
+<h2 id="pnTitle"></h2>
+<p class="sub" id="pnSub"></p>
+<svg class="stage" id="pnp" viewBox="0 0 900 380" role="img" aria-label="Câblage d'un capteur 3 fils"></svg>
+</section>
+<aside class="card fiche sim" data-t="pnp" hidden>
+<h2>À retenir</h2>
+<table class="map"><thead><tr><th>Fil</th><th></th><th>Rôle</th></tr></thead><tbody>
+<tr><td><b style="color:#8b4513">Marron</b> (BN)</td><td></td><td>+24 V</td></tr>
+<tr><td><b style="color:#1f6fb2">Bleu</b> (BU)</td><td></td><td>0 V</td></tr>
+<tr><td><b>Noir</b> (BK)</td><td></td><td>sortie (signal vers l'automate)</td></tr>
+</tbody></table>
+<table class="map" style="margin-top:8px"><thead><tr><th></th><th class="c">PNP</th><th class="c">NPN</th></tr></thead><tbody>
+<tr><td>Ce qu'il commute</td><td class="c">le <b class="U">+24 V</b></td><td class="c">le <b class="I">0 V</b></td></tr>
+<tr><td>La charge se branche</td><td class="c">entre noir et 0 V</td><td class="c">entre +24 V et noir</td></tr>
+<tr><td>Pièce détectée : fil noir à</td><td class="c">+24 V</td><td class="c">0 V</td></tr>
+<tr><td>Où on le trouve</td><td class="c">le plus courant en Europe</td><td class="c">Asie, Amérique</td></tr>
+</tbody></table>
+<div class="retenir"><p><b>Moyen mnémotechnique</b> : <b>P</b>NP = il envoie le <b>P</b>lus sur la sortie. <b>N</b>PN = il envoie le <b>N</b>égatif (0 V).</p>
+<p>Le courant va toujours du <b>+24 V</b> vers le <b>0 V</b> en passant par la charge.</p></div>
+</aside>
+<section class="card ctl sim" data-t="pnp" hidden>
+ <div class="seg" role="group" aria-label="Type de capteur"><button class="btn" id="tPNP" aria-pressed="true">Capteur PNP</button><button class="btn" id="tNPN" aria-pressed="false">Capteur NPN</button></div>
+ <button class="btn" id="piece" aria-pressed="false">Approcher la pièce métallique</button>
+ <p class="note" style="flex:1 1 300px">Les points jaunes montrent le courant (sens conventionnel, du + vers le −). La charge est ici l'entrée %I0.0 de l'automate.</p>
+</section>
+
+<!-- ===== puissance ===== -->
+<section class="card wide sim" data-t="pw" hidden>
+<h2>Choisir l'alimentation 24 V DC d'une armoire</h2>
+<p class="sub">Ajoutez les appareils branchés sur le 24 V. On additionne leurs puissances, on calcule le courant I = P ÷ U, puis on choisit une alimentation avec de la marge.</p>
+<div class="pwrap">
+<table class="cons"><thead><tr><th>Appareil (24 V DC)</th><th class="n">Puissance</th><th class="n">Nombre</th><th class="n">Total</th></tr></thead><tbody id="cons"></tbody>
+<tfoot><tr><td>Total</td><td></td><td></td><td class="n"><b id="pTot"></b></td></tr></tfoot></table>
+<div class="pres">
+ <div class="formula"><div class="big"><span class="P">P</span> = <span class="U">U</span> × <span class="I">I</span></div>
+ <div class="live" id="pLive"></div><div class="calc" id="pCalc"></div></div>
+ <p class="lbl">Alimentation 24 V DC choisie :</p>
+ <div class="seg" id="alims" role="group" aria-label="Alimentation"></div>
+ <div class="gauge"><div id="gBar"></div><span id="gTxt"></span></div>
+ <p id="pVerdict" class="verdict"></p>
+</div>
+</div>
+</section>
+<aside class="card fiche sim" data-t="pw" hidden>
+<h2>Lire une plaque</h2>
+<svg viewBox="0 0 320 150" class="plate" role="img" aria-label="Plaque d'une alimentation 24 V DC 5 A">
+<rect x="2" y="2" width="316" height="146" rx="8" fill="#eef1f3" stroke="#2a2f34" stroke-width="2.5"/>
+<text x="16" y="28" font-size="17" font-weight="700" fill="#15181b">Alimentation à découpage</text>
+<text x="16" y="56" font-size="15" fill="#15181b">Entrée (Input) : 100-240 V ~ 50/60 Hz</text>
+<text x="16" y="84" font-size="15" fill="#15181b">Sortie (Output) : <tspan font-weight="700" fill="#c1121f">24 V =</tspan>  <tspan font-weight="700" fill="#1f6fb2">5 A</tspan></text>
+<text x="16" y="112" font-size="15" fill="#15181b">Puissance : <tspan font-weight="700" fill="#6a1b9a">120 W</tspan></text>
+<text x="16" y="136" font-size="13" fill="#59626a">IP20 · montage sur rail DIN</text>
+</svg>
+<p><b class="U">24 V</b> × <b class="I">5 A</b> = <b class="P">120 W</b> : la plaque donne la tension et le courant maxi, la puissance s'en déduit.</p>
+<div class="retenir">
+<p><b>Puissance P</b> en <b>watts (W)</b> : ce que l'appareil consomme ou peut fournir.</p>
+<p><b>P = U × I</b>, donc <b>I = P ÷ U</b>.</p>
+<p>Exemple : une bobine de 4,8 W en 24 V consomme 4,8 ÷ 24 = <b>0,2 A</b>.</p>
+<p>On garde au moins <b>20 % de marge</b> : alimentation chargée à 80 % maxi.</p>
+</div>
+</aside>
+
+<section class="card" id="quiz" hidden>
+<h2>QCM global : les bases de l'électricité (15 questions)</h2>
+<p class="sub">Cliquez sur une réponse : elle devient verte si elle est juste, rouge si elle est fausse (essayez alors une autre réponse). Une fois trouvée, vérifiez-la dans la simulation. <span id="qscore" aria-live="polite"></span></p>
+<div class="qwrap"><div id="qlist"></div><aside class="memo"><h3>Aide-mémoire</h3><ul id="qmemo"></ul></aside></div>
+</section>
+</main>
+
+<script>
+const $=s=>document.querySelector(s);
+const NS='http://www.w3.org/2000/svg';
+const st={U:12,R:40,closed:true,real:false};
+const fr=(v,d)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const cur=()=>st.closed?st.U/st.R:0;
+
+/* boucle commune aux deux circuits */
+const X0=60,X1=460,Y0=90,Y1=310,W=X1-X0,H=Y1-Y0,PER=2*(W+H),YM=(Y0+Y1)/2;
+function at(s){s=((s%PER)+PER)%PER;
+ if(s<H)return[X0,Y1-s];s-=H;if(s<W)return[X0+s,Y0];s-=W;if(s<H)return[X1,Y0+s];s-=H;return[X1-s,Y1];}
+const LOOP=`M${X0} ${Y1}V${Y0}H${X1}V${Y1}Z`;
+function el(p,tag,a={},txt){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;p.appendChild(e);return e;}
+function gauge(p,cx,cy,r,lbl){const g=el(p,'g');el(g,'circle',{cx,cy,r,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ for(let k=0;k<=6;k++){const a=(-120+k*40)*Math.PI/180;el(g,'line',{x1:cx+Math.sin(a)*(r-6),y1:cy-Math.cos(a)*(r-6),x2:cx+Math.sin(a)*(r-2),y2:cy-Math.cos(a)*(r-2),stroke:'#59626a','stroke-width':1.5});}
+ el(g,'text',{x:cx,y:cy+r*.55,'text-anchor':'middle','font-size':r*.55,'font-weight':700,fill:'#59626a'},lbl);
+ const n=el(g,'line',{x1:cx,y1:cy,x2:cx,y2:cy-r+7,stroke:'#c1121f','stroke-width':3,'stroke-linecap':'round'});
+ el(g,'circle',{cx,cy,r:3.5,fill:'#2a2f34'});return n;}
+function setNeedle(n,cx,cy,f){n.setAttribute('transform',`rotate(${-120+240*Math.max(0,Math.min(1,f))} ${cx} ${cy})`);}
+
+/* ---------- circuit d'eau ---------- */
+const H_=$('#hyd');const hy={};
+(function(){
+ // tubes du manomètre différentiel (pression aux bornes de la pompe)
+ el(H_,'path',{d:`M${X0} 140H150V178M150 222V260H${X0}`,fill:'none',stroke:'#7d8891','stroke-width':5});
+ el(H_,'path',{d:LOOP,fill:'none',stroke:'#7d8891','stroke-width':30,'stroke-linejoin':'round'});
+ el(H_,'path',{d:LOOP,fill:'none',stroke:'#8cc3ea','stroke-width':22,'stroke-linejoin':'round'});
+ // tuyau étroit
+ el(H_,'rect',{x:225,y:Y0-17,width:110,height:34,fill:'#fff'});
+ hy.nOut=el(H_,'rect',{x:225,y:Y0,width:110,height:10,fill:'#7d8891',rx:2});
+ hy.nIn=el(H_,'rect',{x:225,y:Y0,width:110,height:6,fill:'#8cc3ea'});
+ hy.taper=el(H_,'path',{fill:'#7d8891'});
+ el(H_,'text',{x:280,y:Y0-26,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--R)'},'Tuyau étroit');
+ hy.rTxt=el(H_,'text',{x:280,y:Y0+40,'text-anchor':'middle','font-size':14,fill:'var(--R)'});
+ // particules d'eau
+ hy.dots=[];const gd=el(H_,'g');for(let i=0;i<56;i++)hy.dots.push(el(gd,'circle',{r:3.2,fill:'#1b5e94'}));
+ // pompe
+ el(H_,'circle',{cx:X0,cy:YM,r:30,fill:'#dfe5ea',stroke:'#2a2f34','stroke-width':3});
+ hy.imp=el(H_,'g');for(let k=0;k<4;k++)el(hy.imp,'path',{d:`M${X0} ${YM}q10 -6 4 -24`,fill:'none',stroke:'#2a2f34','stroke-width':4,'stroke-linecap':'round',transform:`rotate(${k*90} ${X0} ${YM})`});
+ el(H_,'circle',{cx:X0,cy:YM,r:5,fill:'#2a2f34'});
+ el(H_,'path',{d:`M${X0+42} ${YM+14}l-6 -12h12z`,fill:'#2a2f34'});
+ el(H_,'text',{x:X0-38,y:YM+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'var(--U)'},'Pompe');
+ // manomètre
+ hy.man=gauge(H_,150,200,24,'bar');
+ el(H_,'text',{x:182,y:196,'font-size':14,'font-weight':700,fill:'var(--U)'},'Manomètre');
+ el(H_,'text',{x:182,y:213,'font-size':13,fill:'#59626a'},'(pression)');
+ // turbine
+ el(H_,'circle',{cx:X1,cy:YM,r:32,fill:'#dfe5ea',stroke:'#2a2f34','stroke-width':3});
+ hy.tur=el(H_,'g');for(let k=0;k<6;k++)el(hy.tur,'rect',{x:X1-3,y:YM-28,width:6,height:22,rx:2,fill:'#f2b705',stroke:'#2a2f34','stroke-width':1.5,transform:`rotate(${k*60} ${X1} ${YM})`});
+ el(H_,'circle',{cx:X1,cy:YM,r:6,fill:'#2a2f34'});
+ el(H_,'text',{x:X1-42,y:YM+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'#15181b'},'Turbine');
+ // vanne
+ hy.valve=el(H_,'g');
+ // débitmètre
+ el(H_,'rect',{x:236,y:Y1-16,width:48,height:32,fill:'#fff'});
+ hy.deb=gauge(H_,260,Y1,22,'L/s');
+ el(H_,'text',{x:260,y:Y1+40,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'var(--I)'},'Débitmètre');el(H_,'text',{x:260,y:Y1+56,'text-anchor':'middle','font-size':13,fill:'var(--I)'},'(débit)');
+ el(H_,'text',{x:150,y:Y1+40,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#15181b'},'Vanne');
+})();
+function drawValve(){const g=hy.valve;g.innerHTML='';const x=150,y=Y1;
+ el(g,'path',{d:`M${x-16} ${y-14}L${x+16} ${y+14}V${y-14}L${x-16} ${y+14}Z`,fill:st.closed?'#fff':'#f6d2d5',stroke:'#2a2f34','stroke-width':3,'stroke-linejoin':'round'});
+ el(g,'line',{x1:x,y1:y,x2:x,y2:y-26,stroke:'#2a2f34','stroke-width':3});
+ el(g,'line',{x1:st.closed?x-14:x,y1:st.closed?y-26:y-40,x2:st.closed?x+14:x,y2:st.closed?y-26:y-12,stroke:st.closed?'#138a3f':'#c1121f','stroke-width':6,'stroke-linecap':'round'});
+ el(g,'text',{x,y:y+56,'text-anchor':'middle','font-size':12,'font-weight':700,fill:st.closed?'#138a3f':'#c1121f'},st.closed?'(ouverte)':'(fermée)');}
+
+/* ---------- circuit électrique ---------- */
+const E_=$('#ele');const ee={};
+(function(){
+ const def=el(E_,'defs');const rg=el(def,'radialGradient',{id:'glow'});
+ el(rg,'stop',{offset:'0','stop-color':'#ffe680','stop-opacity':'1'});el(rg,'stop',{offset:'1','stop-color':'#ffe680','stop-opacity':'0'});
+ el(E_,'path',{d:`M${X0} 140H150V178M150 222V260H${X0}`,fill:'none',stroke:'#59626a','stroke-width':2.5});
+ el(E_,'circle',{cx:X0,cy:140,r:4,fill:'#2a2f34'});el(E_,'circle',{cx:X0,cy:260,r:4,fill:'#2a2f34'});
+ ee.halo=el(E_,'circle',{cx:X1,cy:YM-6,r:90,fill:'url(#glow)',opacity:0});
+ el(E_,'path',{d:LOOP,fill:'none',stroke:'#2a2f34','stroke-width':5,'stroke-linejoin':'round'});
+ ee.dots=[];const gd=el(E_,'g');for(let i=0;i<56;i++)ee.dots.push(el(gd,'circle',{r:4.2,fill:'#f2b705',stroke:'#7a5a00','stroke-width':1}));
+ // alimentation
+ el(E_,'rect',{x:X0-24,y:YM-42,width:48,height:84,rx:6,fill:'#2a2f34'});
+ el(E_,'rect',{x:X0-10,y:YM-50,width:20,height:8,rx:2,fill:'#2a2f34'});
+ el(E_,'rect',{x:X0-24,y:YM-42,width:48,height:16,rx:6,fill:'#c1121f'});
+ el(E_,'text',{x:X0,y:YM-30,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'},'+');
+ el(E_,'text',{x:X0,y:YM+36,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'#fff'},'−');
+ ee.uIn=el(E_,'text',{x:X0,y:YM+8,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#fff'});
+ el(E_,'text',{x:X0-32,y:YM+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'var(--U)'},'Alimentation');
+ // voltmètre
+ el(E_,'circle',{cx:150,cy:200,r:24,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(E_,'text',{x:150,y:208,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'var(--U)'},'V');
+ el(E_,'text',{x:182,y:196,'font-size':14,'font-weight':700,fill:'var(--U)'},'Voltmètre');
+ ee.vTxt=el(E_,'text',{x:182,y:214,'font-size':16,'font-weight':700,fill:'var(--U)'});
+ // résistance
+ el(E_,'rect',{x:235,y:Y0-12,width:90,height:24,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ ee.rFill=el(E_,'rect',{x:237,y:Y0-10,width:86,height:20,fill:'#8a5200',opacity:.3});
+ el(E_,'text',{x:280,y:Y0-26,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--R)'},'Résistance');
+ ee.rTxt=el(E_,'text',{x:280,y:Y0+36,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'var(--R)'});
+ // ampoule
+ el(E_,'rect',{x:X1-11,y:YM+18,width:22,height:18,rx:3,fill:'#9aa4ad',stroke:'#2a2f34','stroke-width':2});
+ ee.bulb=el(E_,'circle',{cx:X1,cy:YM-6,r:27,fill:'#fff',stroke:'#2a2f34','stroke-width':2.5});
+ ee.fil=el(E_,'path',{d:`M${X1-8} ${YM+18}V${YM-2}l4 -8l4 8l4 -8l4 8V${YM+18}`,fill:'none',stroke:'#59626a','stroke-width':2.2,'stroke-linejoin':'round'});
+ el(E_,'text',{x:X1-42,y:YM+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'#15181b'},'Ampoule');
+ ee.lum=el(E_,'text',{x:X1-42,y:YM+23,'text-anchor':'end','font-size':13,fill:'#59626a'});
+ // interrupteur
+ el(E_,'rect',{x:130,y:Y1-8,width:40,height:16,fill:'#fff'});
+ ee.sw=el(E_,'line',{x1:130,y1:Y1,x2:170,y2:Y1,stroke:'#2a2f34','stroke-width':5,'stroke-linecap':'round'});
+ el(E_,'circle',{cx:130,cy:Y1,r:5,fill:'#2a2f34'});el(E_,'circle',{cx:170,cy:Y1,r:5,fill:'#fff',stroke:'#2a2f34','stroke-width':2.5});
+ el(E_,'text',{x:150,y:Y1+40,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#15181b'},'Interrupteur');ee.swTxt=el(E_,'text',{x:150,y:Y1+56,'text-anchor':'middle','font-size':13,'font-weight':700});
+ // ampèremètre
+ el(E_,'rect',{x:236,y:Y1-16,width:48,height:32,fill:'#fff'});
+ el(E_,'circle',{cx:260,cy:Y1,r:22,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(E_,'text',{x:260,y:Y1+8,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'var(--I)'},'A');
+ el(E_,'text',{x:260,y:Y1+40,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'var(--I)'},'Ampèremètre');ee.aTxt=el(E_,'text',{x:260,y:Y1+57,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--I)'});
+ // flèche du courant
+ ee.arrow=el(E_,'path',{fill:'var(--I)'});
+ ee.arrowT=el(E_,'text',{x:395,y:Y0+28,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'var(--I)'});
+})();
+
+/* ---------- mise à jour des valeurs ---------- */
+function update(){
+ const I=cur(),b=Math.min(1,Math.sqrt(I/1.5)); // la luminosité ne dépend que du courant qui traverse l'ampoule
+ $('#uo').textContent=st.U+' V';$('#ro').textContent=st.R+' Ω';
+ $('#live').innerHTML=`<span class="U">${st.U} V</span> = <span class="R">${st.R} Ω</span> × <span class="I">${fr(st.U/st.R,2)} A</span>`;
+ $('#calc').innerHTML=st.closed?`I = U ÷ R = ${st.U} ÷ ${st.R} = <b class="I">${fr(I,2)} A</b> (${fr(I*1000,0)} mA) · P = U × I = <b class="P">${fr(st.U*I,1)} W</b>`:`<b style="color:var(--bad)">Circuit ouvert : I = 0 A</b>`;
+ // eau : largeur du tuyau étroit
+ const w=Math.round(3+19*Math.pow(10/st.R,.7));
+ hy.nOut.setAttribute('y',Y0-w/2-4);hy.nOut.setAttribute('height',w+8);hy.nIn.setAttribute('y',Y0-w/2);hy.nIn.setAttribute('height',w);
+ hy.taper.setAttribute('d',`M215 ${Y0-15}L225 ${Y0-w/2-4}V${Y0-w/2}L215 ${Y0-11}ZM215 ${Y0+15}L225 ${Y0+w/2+4}V${Y0+w/2}L215 ${Y0+11}ZM345 ${Y0-15}L335 ${Y0-w/2-4}V${Y0-w/2}L345 ${Y0-11}ZM345 ${Y0+15}L335 ${Y0+w/2+4}V${Y0+w/2}L345 ${Y0+11}Z`);
+ hy.rTxt.textContent=st.R<=20?'large : freine peu':st.R<=60?'moyen':'très étroit : freine beaucoup';
+ setNeedle(hy.man,150,200,st.U/24);setNeedle(hy.deb,260,Y1,I/2.4);drawValve();
+ // électricité
+ ee.uIn.textContent=st.U+' V';ee.vTxt.textContent=st.U+' V';ee.rTxt.textContent=st.R+' Ω';
+ ee.rFill.setAttribute('opacity',(0.12+0.8*(st.R-10)/110).toFixed(2));
+ ee.aTxt.textContent=fr(I,2)+' A';
+ ee.halo.setAttribute('opacity',b.toFixed(2));
+ ee.bulb.setAttribute('fill',b<0.02?'#fff':`hsl(50 100% ${(97-35*b).toFixed(0)}%)`);
+ ee.fil.setAttribute('stroke',b<0.02?'#59626a':`hsl(${30+20*b} 100% ${(35+25*b).toFixed(0)}%)`);
+ ee.lum.textContent=b<0.02?'éteinte':b<0.35?'faible':b<0.7?'moyenne':'forte';
+ ee.sw.setAttribute('transform',st.closed?'':`rotate(-32 130 ${Y1})`);
+ ee.swTxt.textContent=st.closed?'(fermé)':'(ouvert)';ee.swTxt.setAttribute('fill',st.closed?'#138a3f':'#c1121f');
+ const sw=$('#sw');sw.setAttribute('aria-pressed',st.closed);sw.textContent=st.closed?'Interrupteur fermé (vanne ouverte)':'Interrupteur ouvert (vanne fermée)';
+ if(I>0){const d=st.real?-1:1,x=395,y=Y0+20;ee.arrow.setAttribute('d',`M${x-30*d} ${y-6}h${44*d}v-6l${16*d} 12l${-16*d} 12v-6h${-44*d}z`);
+  ee.arrowT.setAttribute('y',Y0+52);ee.arrowT.textContent=st.real?'électrons':'courant I';}
+ else{ee.arrow.setAttribute('d','');ee.arrowT.textContent='';}
+}
+
+/* ---------- animation ---------- */
+let sW=0,sE=0,aP=0,aT=0,last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;const I=cur();
+ const v=140*I;sW+=v*dt;sE+=(st.real?-1:1)*v*dt;aP+=(st.U*25)*dt;aT+=I*300*dt;
+ const sp=PER/hy.dots.length;
+ hy.dots.forEach((c,i)=>{const[x,y]=at(sW+i*sp);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));});
+ ee.dots.forEach((c,i)=>{const[x,y]=at(sE+i*sp+sp/2);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));});
+ hy.imp.setAttribute('transform',`rotate(${(-aP)%360} ${X0} ${YM})`);
+ hy.tur.setAttribute('transform',`rotate(${aT%360} ${X1} ${YM})`);
+ acFrame(dt);pnFrame(dt);
+ requestAnimationFrame(loop);}
+
+/* ---------- réglages ---------- */
+function set(o){Object.assign(st,o);$('#u').value=st.U;$('#r').value=st.R;$('#real').checked=st.real;update();}
+$('#u').oninput=e=>set({U:+e.target.value});
+$('#r').oninput=e=>set({R:+e.target.value});
+$('#sw').onclick=()=>set({closed:!st.closed});
+$('#real').onchange=e=>set({real:e.target.checked});
+$('#reset').onclick=()=>set({U:12,R:40,closed:true,real:false});
+
+/* ---------- onglets ---------- */
+function tab(k){document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.k===k));
+ document.querySelectorAll('.sim').forEach(s=>s.hidden=s.dataset.t!==k);$('#quiz').hidden=k!=='quiz';}
+document.querySelectorAll('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.k));
+
+/* ---------- outils : points le long d'un chemin ---------- */
+function poly(pts){const L=[0];for(let i=1;i<pts.length;i++)L.push(L[i-1]+Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+ const T=L[L.length-1];return{T,at(s){s=((s%T)+T)%T;let i=1;while(L[i]<s)i++;const f=(s-L[i-1])/(L[i]-L[i-1]||1);return[pts[i-1][0]+f*(pts[i][0]-pts[i-1][0]),pts[i-1][1]+f*(pts[i][1]-pts[i-1][1])];}};}
+function dotsIn(g,n){const a=[];for(let i=0;i<n;i++)a.push(el(g,'circle',{r:4.2,fill:'#f2b705',stroke:'#7a5a00','stroke-width':1}));return a;}
+function place(dots,path,s){const sp=path.T/dots.length;dots.forEach((c,i)=>{const[x,y]=path.at(s+i*sp);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));});}
+
+/* ---------- continu / alternatif ---------- */
+const ac={mode:'dc',slow:100,pause:false,t:0,s:0};const A_=$('#acdc');const aw={};
+const AX0=90,AX1=330,AY0=60,AY1=300,ACM=(AY0+AY1)/2;
+const acPath=poly([[AX0,AY1],[AX0,AY0],[AX1,AY0],[AX1,AY1],[AX0,AY1]]);
+const OX0=410,OX1=880,OY0=30,OY1=310,OYM=(OY0+OY1)/2,OHH=125;
+(function(){
+ const def=el(A_,'defs');const rg=el(def,'radialGradient',{id:'glow2'});
+ el(rg,'stop',{offset:'0','stop-color':'#ffe680','stop-opacity':'1'});el(rg,'stop',{offset:'1','stop-color':'#ffe680','stop-opacity':'0'});
+ aw.halo=el(A_,'circle',{cx:AX1,cy:ACM-6,r:90,fill:'url(#glow2)',opacity:0});
+ el(A_,'path',{d:`M${AX0} ${AY1}V${AY0}H${AX1}V${AY1}Z`,fill:'none',stroke:'#2a2f34','stroke-width':5,'stroke-linejoin':'round'});
+ aw.dots=dotsIn(el(A_,'g'),40);
+ el(A_,'circle',{cx:AX0,cy:ACM,r:36,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ aw.sym=el(A_,'text',{x:AX0,y:ACM+15,'text-anchor':'middle','font-size':50,'font-weight':700,fill:'#c1121f'});
+ aw.src=el(A_,'text',{x:AX0+48,y:ACM-4,'font-size':15,'font-weight':700,fill:'var(--U)'});
+ aw.src2=el(A_,'text',{x:AX0+48,y:ACM+14,'font-size':13,fill:'#59626a'});
+ el(A_,'rect',{x:AX1-11,y:ACM+18,width:22,height:18,rx:3,fill:'#9aa4ad',stroke:'#2a2f34','stroke-width':2});
+ aw.bulb=el(A_,'circle',{cx:AX1,cy:ACM-6,r:27,fill:'#fff',stroke:'#2a2f34','stroke-width':2.5});
+ el(A_,'path',{d:`M${AX1-8} ${ACM+18}V${ACM-2}l4 -8l4 8l4 -8l4 8V${ACM+18}`,fill:'none',stroke:'#59626a','stroke-width':2.2,'stroke-linejoin':'round'});
+ aw.arrow=el(A_,'path',{fill:'var(--I)'});
+ el(A_,'text',{x:(AX0+AX1)/2,y:AY0-14,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'var(--I)'},'sens du courant');
+ aw.u=el(A_,'text',{x:(AX0+AX1)/2,y:AY1+32,'text-anchor':'middle','font-size':17,'font-weight':700,fill:'var(--U)'});
+ aw.mm=el(A_,'text',{x:(AX0+AX1)/2,y:AY1+52,'text-anchor':'middle','font-size':14,fill:'#59626a'});
+ // oscilloscope
+ el(A_,'rect',{x:OX0,y:OY0,width:OX1-OX0,height:OY1-OY0,fill:'#fbfcfd',stroke:'#2a2f34','stroke-width':2,rx:4});
+ for(let k=1;k<10;k++){const x=OX0+k*(OX1-OX0)/10;el(A_,'line',{x1:x,y1:OY0,x2:x,y2:OY1,stroke:'#e1e5e8'});}
+ for(let k=1;k<8;k++){const y=OY0+k*(OY1-OY0)/8;el(A_,'line',{x1:OX0,y1:y,x2:OX1,y2:y,stroke:'#e1e5e8'});}
+ el(A_,'line',{x1:OX0,y1:OYM,x2:OX1,y2:OYM,stroke:'#59626a','stroke-width':1.5});
+ el(A_,'text',{x:OX0-6,y:OYM+5,'text-anchor':'end','font-size':13,fill:'#59626a'},'0 V');
+ el(A_,'text',{x:OX0,y:OY1+20,'font-size':13,fill:'#59626a'},'0 ms');
+ el(A_,'text',{x:(OX0+OX1)/2,y:OY1+20,'text-anchor':'middle','font-size':13,fill:'#59626a'},'20 ms');
+ el(A_,'text',{x:OX1,y:OY1+20,'text-anchor':'end','font-size':13,fill:'#59626a'},'40 ms');
+ el(A_,'text',{x:(OX0+OX1)/2,y:OY1+40,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#15181b'},'Oscilloscope : la tension en fonction du temps');
+ aw.refs=el(A_,'g');
+ aw.trace=el(A_,'path',{fill:'none',stroke:'#c1121f','stroke-width':3,'stroke-linejoin':'round'});
+ aw.cur=el(A_,'circle',{r:6,fill:'#c1121f'});
+})();
+const acPk=()=>ac.mode==='dc'?24:325, acScale=()=>ac.mode==='dc'?30:400;
+const acY=u=>OYM-u/acScale()*OHH;
+function acU(tr){return ac.mode==='dc'?24:325*Math.sin(2*Math.PI*50*tr);}
+function acUpd(){
+ const dc=ac.mode==='dc';$('#mDC').setAttribute('aria-pressed',dc);$('#mAC').setAttribute('aria-pressed',!dc);
+ $('#slowo').textContent='× '+ac.slow;$('#slow').value=ac.slow;$('#acPause').setAttribute('aria-pressed',ac.pause);$('#acPause').textContent=ac.pause?'Reprendre':'Pause';
+ $('#acTitle').textContent=dc?'Courant continu : 24 V DC':'Courant alternatif : 230 V AC, 50 Hz';
+ $('#acSub').textContent=dc?'La tension reste toujours à +24 V : le courant va toujours dans le même sens, l\'ampoule brille sans varier.':'La tension monte, redescend, passe en négatif et recommence : le courant fait des aller-retour, 50 fois par seconde.';
+ aw.sym.textContent=dc?'=':'~';aw.src.textContent=dc?'24 V DC':'230 V AC';aw.src2.textContent=dc?'alimentation, batterie':'réseau, prise';
+ aw.mm.textContent=dc?'Multimètre (position V =) : 24 V':'Multimètre (position V ~) : 230 V (valeur efficace)';
+ const g=aw.refs;g.innerHTML='';
+ const ref=(u,t,c)=>{el(g,'line',{x1:OX0,y1:acY(u),x2:OX1,y2:acY(u),stroke:c,'stroke-width':1.5,'stroke-dasharray':'6 5'});el(g,'text',{x:OX0-6,y:acY(u)+5,'text-anchor':'end','font-size':13,fill:c,'font-weight':700},t);};
+ if(dc)ref(24,'+24 V','#c1121f');else{ref(325,'+325 V','#c1121f');ref(-325,'−325 V','#c1121f');ref(230,'+230 V','#59626a');ref(-230,'−230 V','#59626a');
+  el(g,'text',{x:OX1-6,y:acY(325)-6,'text-anchor':'end','font-size':12,fill:'#c1121f'},'crête');el(g,'text',{x:OX1-6,y:acY(230)-6,'text-anchor':'end','font-size':12,fill:'#59626a'},'efficace');
+  const y=OY0+14;el(g,'path',{d:`M${OX0} ${y}h${(OX1-OX0)/2}`,stroke:'#1f6fb2','stroke-width':2});el(g,'text',{x:OX0+(OX1-OX0)/4,y:y-3,'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#1f6fb2'},'1 période = 20 ms');}
+}
+function acFrame(dt){if(!ac.pause)ac.t+=dt;const tr=ac.t/ac.slow,u=acU(tr),f=u/acPk();
+ if(!ac.pause)ac.s+=120*f*dt*(ac.mode==='dc'?1:Math.min(1,100/ac.slow)*1);
+ place(aw.dots,acPath,ac.s);
+ const b=ac.mode==='dc'?.85:Math.abs(f);aw.halo.setAttribute('opacity',b.toFixed(2));
+ aw.bulb.setAttribute('fill',b<0.03?'#fff':`hsl(50 100% ${(97-35*b).toFixed(0)}%)`);
+ const x=(AX0+AX1)/2,y=AY0+22;
+ if(Math.abs(f)>0.08){const d=f>0?1:-1;aw.arrow.setAttribute('d',`M${x-30*d} ${y-5}h${44*d}v-6l${16*d} 11l${-16*d} 11v-6h${-44*d}z`);}else aw.arrow.setAttribute('d','');
+ aw.u.textContent='u(t) = '+(u>=0.5?'+':'')+Math.round(u)+' V';
+ const w=(tr%0.04),n=Math.max(2,Math.ceil(w/0.04*200));let d='';
+ for(let i=0;i<=n;i++){const tt=w*i/n;d+=(i?'L':'M')+(OX0+tt/0.04*(OX1-OX0)).toFixed(1)+' '+acY(acU(tt)).toFixed(1);}
+ aw.trace.setAttribute('d',d);aw.cur.setAttribute('cx',OX0+w/0.04*(OX1-OX0));aw.cur.setAttribute('cy',acY(u));}
+function acSet(o){Object.assign(ac,o);acUpd();}
+$('#mDC').onclick=()=>acSet({mode:'dc'});$('#mAC').onclick=()=>acSet({mode:'ac'});
+$('#slow').oninput=e=>acSet({slow:+e.target.value});$('#acPause').onclick=()=>acSet({pause:!ac.pause});
+
+/* ---------- PNP / NPN ---------- */
+const pn={type:'pnp',near:false,px:-60,s:0};const P_=$('#pnp');const pw={};
+const RT=50,RB=330,SX=820,LX=600,TX=300;
+const PATHS={pnp:poly([[SX,150],[SX,RT],[TX,RT],[TX,160],[232,160],[232,200],[LX,200],[LX,RB],[SX,RB],[SX,250],[SX,150]]),
+ npn:poly([[SX,150],[SX,RT],[LX,RT],[LX,200],[232,200],[232,240],[TX,240],[TX,RB],[SX,RB],[SX,250],[SX,150]])};
+(function(){
+ el(P_,'line',{x1:TX-40,y1:RT,x2:SX,y2:RT,stroke:'#c1121f','stroke-width':5});
+ el(P_,'line',{x1:TX-40,y1:RB,x2:SX,y2:RB,stroke:'#1f6fb2','stroke-width':5});
+ el(P_,'text',{x:TX-46,y:RT+5,'text-anchor':'end','font-size':16,'font-weight':700,fill:'#c1121f'},'+24 V');
+ el(P_,'text',{x:TX-46,y:RB+5,'text-anchor':'end','font-size':16,'font-weight':700,fill:'#1f6fb2'},'0 V');
+ pw.wires=el(P_,'g');pw.dots=dotsIn(el(P_,'g'),46);
+ // alimentation
+ el(P_,'rect',{x:SX-34,y:140,width:68,height:120,rx:6,fill:'#2a2f34'});
+ el(P_,'text',{x:SX,y:172,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'},'+');
+ el(P_,'text',{x:SX,y:206,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#fff'},'24 V');
+ el(P_,'text',{x:SX,y:226,'text-anchor':'middle','font-size':18,'font-weight':700,fill:'#fff'},'=');
+ el(P_,'text',{x:SX,y:252,'text-anchor':'middle','font-size':16,'font-weight':700,fill:'#fff'},'−');
+ el(P_,'text',{x:SX-42,y:204,'text-anchor':'end','font-size':13,'font-weight':700,fill:'#15181b'},'Alimentation');
+ // capteur
+ el(P_,'rect',{x:110,y:125,width:150,height:150,rx:10,fill:'#dfe5ea',stroke:'#2a2f34','stroke-width':3});
+ el(P_,'rect',{x:100,y:150,width:12,height:100,rx:3,fill:'#f2b705',stroke:'#2a2f34','stroke-width':2});
+ el(P_,'text',{x:185,y:292,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'#15181b'},'Capteur inductif');
+ pw.type=el(P_,'text',{x:185,y:310,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#59626a'});
+ el(P_,'rect',{x:122,y:236,width:78,height:32,rx:4,fill:'#fff',stroke:'#59626a'});
+ el(P_,'text',{x:161,y:250,'text-anchor':'middle','font-size':11,fill:'#59626a'},'détection');
+ el(P_,'text',{x:161,y:263,'text-anchor':'middle','font-size':11,fill:'#59626a'},'(électronique)');
+ pw.led=el(P_,'circle',{cx:132,cy:140,r:6,stroke:'#2a2f34','stroke-width':1.5});
+ pw.sw=el(P_,'g');
+ pw.sens=el(P_,'path',{d:'M98 150 Q70 200 98 250',fill:'none',stroke:'#f2b705','stroke-width':2,'stroke-dasharray':'4 4'});
+ pw.piece=el(P_,'g');el(pw.piece,'rect',{x:0,y:165,width:44,height:70,rx:3,fill:'#9aa4ad',stroke:'#2a2f34','stroke-width':2});
+ el(pw.piece,'text',{x:22,y:205,'text-anchor':'middle','font-size':11,'font-weight':700,fill:'#15181b'},'métal');
+ // charge
+ pw.load=el(P_,'g');
+ pw.out=el(P_,'text',{x:(TX+LX)/2-20,y:188,'text-anchor':'middle','font-size':15,'font-weight':700});
+})();
+function wire(g,d,c,w=4){el(g,'path',{d,fill:'none',stroke:c,'stroke-width':w,'stroke-linejoin':'round'});}
+function pnUpd(){
+ const P=pn.type==='pnp',det=pn.px>34;
+ $('#tPNP').setAttribute('aria-pressed',P);$('#tNPN').setAttribute('aria-pressed',!P);
+ const pb=$('#piece');pb.setAttribute('aria-pressed',pn.near);pb.textContent=pn.near?'Éloigner la pièce':'Approcher la pièce métallique';
+ $('#pnTitle').textContent=P?'Capteur PNP : il envoie le +24 V sur sa sortie':'Capteur NPN : il relie sa sortie au 0 V';
+ $('#pnSub').textContent=P?'La charge (entrée automate) est branchée entre le fil noir et le 0 V.':'La charge (entrée automate) est branchée entre le +24 V et le fil noir.';
+ pw.type.textContent='3 fils, sortie '+(P?'PNP':'NPN');
+ const g=pw.wires;g.innerHTML='';
+ wire(g,`M260 160H${TX}V${RT}`,'#8b4513');wire(g,`M260 240H${TX}V${RB}`,'#1f6fb2');wire(g,`M260 200H${LX}`,'#15181b');
+ wire(g,`M${SX} ${RT}V140M${SX} 260V${RB}`,'#2a2f34');
+ el(g,'text',{x:TX+8,y:120,'font-size':13,'font-weight':700,fill:'#8b4513'},'marron BN');
+ el(g,'text',{x:TX+8,y:290,'font-size':13,'font-weight':700,fill:'#1f6fb2'},'bleu BU');
+ el(g,'text',{x:TX+8,y:220,'font-size':13,'font-weight':700,fill:'#15181b'},'noir BK (sortie)');
+ if(P)wire(g,`M${LX} 200V240M${LX} 290V${RB}`,'#2a2f34');else wire(g,`M${LX} ${RT}V110M${LX} 160V200`,'#2a2f34');
+ // interrupteur interne (transistor)
+ const s=pw.sw;s.innerHTML='';const y0=P?160:200,y1=P?200:240;
+ wire(s,`M260 160H232M260 200H232M260 240H232`,'#2a2f34',2.5);
+ el(s,'circle',{cx:232,cy:y0,r:3.5,fill:'#2a2f34'});el(s,'circle',{cx:232,cy:y1,r:3.5,fill:'#2a2f34'});
+ el(s,'line',{x1:232,y1:y0,x2:det?232:248,y2:det?y1:y1-6,stroke:det?'#138a3f':'#c1121f','stroke-width':4,'stroke-linecap':'round'});
+ el(s,'text',{x:224,y:(y0+y1)/2+4,'text-anchor':'end','font-size':11,'font-weight':700,fill:'#59626a'},'transistor');
+ pw.led.setAttribute('fill',det?'#ff8c1a':'#fff');
+ // charge
+ const L=pw.load;L.innerHTML='';const ly=P?240:110;
+ el(L,'rect',{x:LX-70,y:ly,width:140,height:50,rx:6,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(L,'text',{x:LX-14,y:ly+21,'text-anchor':'middle','font-size':13,'font-weight':700,fill:'#15181b'},'Entrée automate');
+ el(L,'text',{x:LX-14,y:ly+38,'text-anchor':'middle','font-size':13,fill:'#59626a'},'%I0.0 = '+(det?'1':'0'));
+ el(L,'circle',{cx:LX+50,cy:ly+25,r:8,fill:det?'#30c06a':'#fff',stroke:'#2a2f34','stroke-width':1.5});
+ el(L,'text',{x:LX+78,y:ly+30,'font-size':13,'font-weight':700,fill:'#15181b'},'charge');
+ const v=P?(det?24:0):(det?0:24);
+ pw.out.textContent='Fil noir : '+v+' V';pw.out.setAttribute('fill',v?'#c1121f':'#1f6fb2');
+ pn._det=det;
+}
+function pnFrame(dt){const tgt=pn.near?52:-60;if(Math.abs(pn.px-tgt)>.5){pn.px+=Math.sign(tgt-pn.px)*Math.min(Math.abs(tgt-pn.px),160*dt);
+  pw.piece.setAttribute('transform',`translate(${pn.px.toFixed(1)} 0)`);if((pn.px>34)!==pn._det)pnUpd();}
+ const det=pn._det;if(det)pn.s+=110*dt;
+ pw.dots.forEach(c=>c.setAttribute('visibility',det?'visible':'hidden'));if(det)place(pw.dots,PATHS[pn.type],pn.s);}
+function pnSet(o){Object.assign(pn,o);if(o.px!=null)pw.piece.setAttribute('transform',`translate(${pn.px} 0)`);pnUpd();}
+$('#tPNP').onclick=()=>pnSet({type:'pnp'});$('#tNPN').onclick=()=>pnSet({type:'npn'});$('#piece').onclick=()=>pnSet({near:!pn.near});
+pw.piece.setAttribute('transform','translate(-60 0)');
+
+
+/* ---------- puissance ---------- */
+const CONS=[['Automate (CPU + cartes d\'E/S)',12,1],['Capteur inductif ou optique',0.8,6],['Bobine de distributeur',4.8,4],['Relais d\'interface',0.5,4],['Voyant à LED',0.5,3],['Écran tactile (IHM)',8,1]];
+const ALIMS=[2.5,5,10];const pws={q:CONS.map(c=>c[2]),a:5};
+const f1=v=>fr(v,v%1?1:0);
+function pwUpd(){
+ $('#cons').innerHTML=CONS.map((c,i)=>`<tr><td>${c[0]}</td><td class="n">${fr(c[1],1)} W</td><td class="n"><span class="step"><button data-i="${i}" data-d="-1" aria-label="Moins">−</button><span>${pws.q[i]}</span><button data-i="${i}" data-d="1" aria-label="Plus">+</button></span></td><td class="n">${fr(c[1]*pws.q[i],1)} W</td></tr>`).join('');
+ $('#cons').querySelectorAll('button').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;pws.q[i]=Math.max(0,Math.min(20,pws.q[i]+ +b.dataset.d));pwUpd();});
+ const P=CONS.reduce((t,c,i)=>t+c[1]*pws.q[i],0),I=P/24,Pa=24*pws.a,r=P/Pa;
+ $('#pTot').textContent=fr(P,1)+' W';
+ $('#pLive').innerHTML=`<span class="P">${fr(P,1)} W</span> = <span class="U">24 V</span> × <span class="I">${fr(I,2)} A</span>`;
+ $('#pCalc').innerHTML=`I = P ÷ U = ${fr(P,1)} ÷ 24 = <b class="I">${fr(I,2)} A</b>`;
+ $('#alims').innerHTML=ALIMS.map(a=>`<button class="btn" data-a="${a}" aria-pressed="${a===pws.a}">${f1(a)} A · ${24*a} W</button>`).join('');
+ $('#alims').querySelectorAll('button').forEach(b=>b.onclick=()=>{pws.a=+b.dataset.a;pwUpd();});
+ const c=r>1?'#c1121f':r>0.8?'#e08a00':'#138a3f';
+ $('#gBar').style.width=Math.min(100,r*100)+'%';$('#gBar').style.background=c;
+ $('#gTxt').textContent=`Charge : ${fr(P,1)} W sur ${Pa} W (${Math.round(r*100)} %)`;
+ const v=$('#pVerdict');v.style.color=c;
+ v.textContent=r>1?'Surcharge : l\'alimentation coupe ou chauffe. Prenez plus gros.':r>0.8?'Trop juste : moins de 20 % de marge.':r<0.3&&pws.a>ALIMS[0]?'Ça marche, mais elle est surdimensionnée : une plus petite suffirait.':'Bon choix : il reste au moins 20 % de marge.';}
+function pwSet(o){Object.assign(pws,o);pwUpd();}
+
+/* ---------- QCM ---------- */
+const goW=o=>()=>{pwSet(o);tab('pw');},goO=o=>()=>{set(o);tab('ohm');},goA=o=>()=>{acSet(o);tab('acdc');},goP=o=>()=>{pnSet(o);tab('pnp');};
+const QS=[
+ ['Que se passe-t-il si on <b>double la tension</b> (de 6 V à 12 V) sans toucher à la résistance ?',['Le courant double','Le courant ne change pas','Le courant est divisé par deux'],'I = U ÷ R : si U double, I double. Avec l\'eau : plus de pression, plus de débit.',goO({U:12,R:30,closed:true})],
+ ['Que se passe-t-il si on <b>augmente la résistance</b> sans toucher à la tension ?',['L\'ampoule brille moins','L\'ampoule brille plus','Rien ne change'],'Un tuyau plus étroit laisse passer moins d\'eau : le courant baisse, l\'ampoule brille moins.',goO({U:12,R:120,closed:true})],
+ ['Que se passe-t-il si on <b>ouvre l\'interrupteur</b> ?',['Le courant s\'arrête partout et l\'ampoule s\'éteint','Le courant continue jusqu\'à l\'interrupteur','Seule la tension tombe à 0 V'],'Circuit ouvert = vanne fermée : plus rien ne circule, nulle part dans la boucle. La tension de l\'alimentation, elle, est toujours là.',goO({U:12,R:40,closed:false})],
+ ['Que se passe-t-il si on règle <b>U = 12 V</b> et <b>R = 40 Ω</b> ? Le courant vaut :',['0,3 A','480 A','3,3 A'],'I = U ÷ R = 12 ÷ 40 = 0,3 A, soit 300 mA. Attention : 480 = 12 × 40, c\'est une multiplication au lieu d\'une division.',goO({U:12,R:40,closed:true})],
+ ['Un automate et ses capteurs sont en général alimentés en :',['24 V continu (DC)','230 V alternatif (AC)','400 V alternatif (AC)'],'Le 24 V DC est la tension de commande standard : automate, capteurs, bobines de distributeurs, voyants.',goA({mode:'dc'})],
+ ['Sur un oscilloscope, une <b>tension continue</b> donne :',['Une ligne droite horizontale','Une sinusoïde','Une ligne qui monte sans arrêt'],'La tension continue ne change pas dans le temps : la courbe est plate.',goA({mode:'dc'})],
+ ['Que veut dire <b>50 Hz</b> pour le réseau électrique ?',['50 périodes (aller-retour) par seconde','50 volts','50 changements de sens par minute'],'Le hertz compte les périodes par seconde. À 50 Hz, une période dure 1 ÷ 50 = 0,02 s = 20 ms.',goA({mode:'ac',slow:100,pause:false})],
+ ['Le multimètre affiche <b>230 V</b> sur une prise. La tension monte en réalité jusqu\'à :',['325 V (valeur crête)','230 V, jamais plus','115 V'],'230 V est la valeur efficace. La valeur crête vaut 230 × 1,41 ≈ 325 V.',goA({mode:'ac'})],
+ ['Couleurs des fils d\'un <b>capteur 3 fils</b> :',['Marron +24 V, bleu 0 V, noir sortie','Marron 0 V, bleu +24 V, noir sortie','Noir +24 V, bleu 0 V, marron sortie'],'BN (brown) = +24 V, BU (blue) = 0 V, BK (black) = sortie.',goP({})],
+ ['Un capteur <b>PNP</b> détecte une pièce. Son fil noir passe à :',['+24 V','0 V','230 V'],'PNP = il envoie le Plus sur la sortie quand il détecte.',goP({type:'pnp',near:true})],
+ ['Avec un capteur <b>PNP</b>, la charge (entrée automate) se branche entre :',['Le fil noir et le 0 V','Le +24 V et le fil noir','Le fil marron et le fil bleu'],'Le capteur PNP fournit le +24 V sur le noir : il faut fermer le circuit vers le 0 V à travers la charge.',goP({type:'pnp',near:true})],
+ ['Avec un capteur <b>NPN</b>, la charge (entrée automate) se branche entre :',['Le +24 V et le fil noir','Le fil noir et le 0 V','Le fil noir et la terre'],'Le capteur NPN relie le noir au 0 V : la charge doit recevoir le +24 V de l\'autre côté.',goP({type:'npn',near:true})],
+ ['Une alimentation <b>24 V DC, 5 A</b> peut fournir au maximum :',['120 W','29 W','4,8 W'],'P = U × I = 24 × 5 = 120 W.',goW({a:5})],
+ ['Une bobine de distributeur <b>24 V</b> consomme <b>4,8 W</b>. Quel courant ?',['0,2 A','115 A','28,8 A'],'I = P ÷ U = 4,8 ÷ 24 = 0,2 A. 115 = 4,8 × 24 : multiplication au lieu de division.',goW({})],
+ ['Les appareils 24 V d\'une armoire consomment <b>100 W</b> au total. Quelle alimentation ?',['24 V DC, 5 A (120 W)','24 V DC, 2,5 A (60 W)','12 V DC, 10 A (120 W)'],'On choisit d\'abord la tension des appareils (24 V), puis une puissance suffisante : 100 W sur 120 W. La 12 V, 10 A fait aussi 120 W, mais sous 12 V les appareils 24 V ne fonctionnent pas (bobines qui ne collent pas, automate en défaut). La 60 W serait en surcharge.',goW({a:5})]];
+let found;
+function quiz(){
+ $('#qlist').innerHTML=QS.map((q,i)=>{const opts=q[1].map((k,j)=>[k,j]).sort(()=>Math.random()-.5);
+  return `<div class="qi" id="qi${i}"><p class="qtxt"><span class="qn">${i+1}</span>${q[0]}</p><div class="qch">${opts.map(([k,j])=>`<button class="qb" data-i="${i}" data-k="${j}">${k}</button>`).join('')}</div><p class="qfb" id="qf${i}" hidden></p></div>`;}).join('')+
+  `<div class="qbar"><button class="btn s" id="qreset">Recommencer</button><span id="qres" aria-live="polite"></span></div>`;
+ found=new Set();$('#qscore').textContent=`Trouvées : 0 / ${QS.length}`;
+ $('#qlist').querySelectorAll('.qb').forEach(b=>b.onclick=()=>{const i=+b.dataset.i,f=$('#qf'+i);if(found.has(i))return;
+  if(+b.dataset.k!==0){b.classList.add('bad');f.hidden=false;f.className='qfb no';f.textContent='Faux. Essayez une autre réponse.';return;}
+  found.add(i);$('#qi'+i).querySelectorAll('.qb').forEach(x=>{x.classList.remove('bad');x.disabled=true;});b.classList.add('good');
+  f.hidden=false;f.className='qfb ok';f.textContent='Juste. '+QS[i][2];
+  const go=document.createElement('button');go.className='btn s';go.textContent='Voir dans la simulation';go.onclick=()=>QS[i][3]();f.appendChild(go);
+  const t=`Trouvées : ${found.size} / ${QS.length}`;$('#qscore').textContent=t;$('#qres').textContent=t;});
+ $('#qreset').onclick=()=>{quiz();$('#quiz').scrollTop=0;};}
+$('#qmemo').innerHTML=[['Tension U (volt, V)','la « pression » qui pousse le courant'],['Courant I (ampère, A)','le « débit » : ce qui circule'],['Résistance R (ohm, Ω)','le « tuyau étroit » qui freine'],['Loi d\'Ohm','U = R × I, donc I = U ÷ R'],['Circuit ouvert','I = 0 A partout'],['Continu (DC, =)','sens constant : 24 V de l\'automate et des capteurs'],['Alternatif (AC, ~)','change de sens : réseau 230 V, 50 Hz'],['50 Hz','50 périodes par seconde, 1 période = 20 ms'],['Fils d\'un capteur 3 fils','marron +24 V · bleu 0 V · noir sortie'],['PNP','envoie le +24 V ; charge entre noir et 0 V'],['NPN','envoie le 0 V ; charge entre +24 V et noir'],['Puissance P (watt, W)','P = U × I, donc I = P ÷ U'],['Choisir une alimentation','bonne tension + puissance avec 20 % de marge']].map(([a,c])=>`<li><b>${a}</b><span>${c}</span></li>`).join('');
+quiz();update();acUpd();pnUpd();pwUpd();requestAnimationFrame(loop);
+</script>
+</body>
+</html>
