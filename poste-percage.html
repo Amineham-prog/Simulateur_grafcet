@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation poste de perçage</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+img{max-width:100%}[hidden]{display:none!important}
+.back{display:inline-block;margin-bottom:10px;color:var(--soft);font-size:14px;text-decoration:none}
+.back:hover{color:var(--ink);text-decoration:underline}
+:root{color-scheme:light dark;--bg:light-dark(#d5dbe0,#16191c);--panel:light-dark(#ffffff,#22272b);--ink:light-dark(#111417,#eef1f3);--soft:light-dark(#4f5a63,#a5b0b8);--line:light-dark(#b9c2c9,#3a4248);--metal:light-dark(#9aa5ae,#5f6a73);--metal2:light-dark(#c9d0d6,#7b868f);--on:#18a957;--onbg:light-dark(#dff5e8,#123826);--red:#e8251a;--redbg:light-dark(#fde3e1,#4a1714);--air:#2f7de1;--wood:light-dark(#e3b36b,#b98a48)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px);padding-right:max(4vw,16px);max-width:1400px;margin:0 auto}
+h1{font:700 clamp(28px,4vw,42px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 18px/1.2 "Inter Tight",Inter,sans-serif;margin:0 0 10px}
+.lead{color:var(--soft);margin:0 0 18px;max-width:70ch}
+.grid{display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+.scene{padding:0;overflow:hidden}
+.scene svg{display:block;width:100%;height:auto}
+.status{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:baseline;padding:12px 16px;border-top:1px solid var(--line)}
+.stepname{font:700 20px/1.2 "Inter Tight",sans-serif}
+.expl{color:var(--soft);margin:0;padding:0 16px 16px;min-height:4.5em}
+.ctrls{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-top:16px}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:8px 14px;border-radius:8px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--ink) 8%,var(--panel))}
+button:focus-visible,input:focus-visible{outline:3px solid var(--air);outline-offset:2px}
+button:disabled{opacity:.4;cursor:not-allowed}
+#bDep{background:var(--on);border-color:var(--on);color:#fff}
+#bAU{background:var(--red);border-color:#8a0f08;color:#fff;border-radius:999px}
+#bAU[aria-pressed=true]{box-shadow:inset 0 0 0 4px #8a0f08}
+.field{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--soft)}
+.field b{color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--air);height:28px}
+.check{display:flex;gap:8px;align-items:center;font-size:15px}
+.check input{width:20px;height:20px}
+.side{display:grid;gap:16px;align-content:start}
+.gwrap{overflow-x:auto}
+.io{width:100%;border-collapse:collapse;font-size:14px}
+.io td,.io th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+.io th{font-weight:600;color:var(--soft)}
+.io td.v{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.led{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid var(--metal);vertical-align:-2px}
+.led.on{background:var(--on);border-color:var(--on);box-shadow:0 0 6px var(--on)}
+.led.red.on{background:var(--red);border-color:var(--red);box-shadow:0 0 6px var(--red)}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--ink);color:var(--panel);font-size:12px;font-weight:600}
+.kpi{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--soft)}
+.kpi b{color:var(--ink);font-size:18px;font-variant-numeric:tabular-nums}
+.note{font-size:14px;color:var(--soft);margin:10px 0 0}
+.def{color:var(--red);font-weight:600}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="band">
+<a class="back" href="index.html">← Toutes les simulations</a>
+<h1>Poste de perçage : simulation du cycle</h1>
+<p class="lead">Posez une pièce, appuyez sur Départ et suivez le cycle : la machine bouge, les capteurs s'allument, le GRAFCET avance. Testez aussi l'arrêt d'urgence et une baisse de pression.</p>
+
+<div class="grid">
+ <div>
+  <div class="card scene">
+   <svg id="scene" viewBox="0 0 640 430" role="img" aria-label="Poste de perçage animé"></svg>
+   <div class="status"><span class="stepname" id="stepName">Étape 0</span><span id="defTxt" class="def"></span></div>
+   <p class="expl" id="expl"></p>
+  </div>
+  <div class="ctrls">
+   <button id="bDep" type="button">1 · Départ cycle</button>
+   <button id="bAU" type="button" aria-pressed="false">2 · Arrêt d'urgence</button>
+   <button id="bRea" type="button">Réarmer</button>
+   <button id="bPiece" type="button">Retirer la pièce</button>
+   <label class="field" for="pres">8 · Pression d'air : <b id="presVal">6,0 bar (6,0 V)</b><input id="pres" type="range" min="0" max="10" step="0.1" value="6"></label>
+   <label class="field" for="speed">Vitesse de simulation : <b id="speedVal">× 1</b><input id="speed" type="range" min="0.25" max="3" step="0.25" value="1"></label>
+   <label class="check" for="pap"><input id="pap" type="checkbox"> Mode pas à pas</label>
+   <button id="bStep" type="button" disabled>Franchir la transition</button>
+  </div>
+  <div class="card" style="margin-top:16px">
+   <div class="kpi"><span>Cycles réalisés <b id="kCyc">0</b></span><span>Dernier temps de cycle <b id="kLast">–</b></span><span>Cycle en cours <b id="kCur">–</b></span></div>
+   <p class="note">Temps simulés (vitesse × 1) : serrage 1,2 s, descente en perçage 3 s, remontée 1,2 s, desserrage 1,2 s. C'est la somme des étapes qui donne le temps de cycle, une donnée du cahier des charges.</p>
+  </div>
+ </div>
+
+ <div class="side">
+  <div class="card">
+   <h2>GRAFCET de niveau 1 (point de vue partie commande)</h2>
+   <div class="gwrap"><svg id="graf" viewBox="0 0 430 470" style="width:100%;min-width:330px;height:auto"></svg></div>
+  </div>
+  <div class="card">
+   <h2>Ce que voit et ordonne l'automate</h2>
+   <table class="io"><thead><tr><th>Entrées</th><th></th><th class="v">État</th></tr></thead><tbody id="tIn"></tbody></table>
+   <table class="io" style="margin-top:12px"><thead><tr><th>Sorties</th><th></th><th class="v">État</th></tr></thead><tbody id="tOut"></tbody></table>
+   <p class="note">Les actionneurs 9, 11 et 13 ne sont pas branchés sur l'automate : ils sont alimentés par les préactionneurs 10, 12 et 14.</p>
+  </div>
+ </div>
+</div>
+</div>
+<script>
+{
+const $=id=>document.getElementById(id);
+const S={step:0,c:0,z:0,v1:-1,piece:true,hole:0,au:false,pres:6,dep:false,defaut:false,recov:false,speed:1,pap:false,go:false,cyc:0,t0:null,last:null,now:0,drillA:0};
+const SEUIL=4;
+const steps=[
+ {n:0,name:'Étape 0 · Attente',act:[],txt:'Position initiale : vérin de serrage rentré (4), broche en haut (6). L\'automate attend la pièce (3) et l\'appui sur Départ (1). Aucune sortie active.'},
+ {n:1,name:'Étape 1 · Serrage',act:['YV1+','H1'],txt:'L\'automate alimente la bobine YV1+ du distributeur bistable 10 : le vérin 9 sort et serre la pièce. Le voyant vert H1 s\'allume. L\'étape se termine quand le capteur 5 (vérin sorti) détecte la tige.'},
+ {n:2,name:'Étape 2 · Perçage',act:['KM1','YV2','H1'],txt:'KM1 (14) ferme le circuit de puissance : le moteur 13 tourne. YV2 pilote le distributeur 12 : le vérin 11 fait descendre la broche. Fin quand le fin de course 7 (broche basse) est actionné.'},
+ {n:3,name:'Étape 3 · Remontée',act:['KM1','H1'],txt:'YV2 n\'est plus alimentée : le ressort du distributeur monostable 12 le ramène au repos et la broche remonte. Le moteur tourne encore pour dégager le foret. Fin quand 6 (broche haute) est actionné.'},
+ {n:4,name:'Étape 4 · Desserrage',act:['YV1−','H1'],txt:'La bobine YV1− bascule le distributeur 10 : le vérin 9 rentre et libère la pièce. Fin quand 4 (vérin rentré) est actionné : retour à l\'étape 0, H1 s\'éteint, l\'opérateur retire la pièce.'}
+];
+const rec=['1 · 3 · 4 · 6','5','7','6','4'];
+const recTxt=['Départ ET pièce présente ET vérin rentré ET broche haute','vérin sorti','broche basse','broche haute','vérin rentré'];
+const I=()=>({i1:S.dep,i2:S.au,i3:S.piece,i4:S.c<0.02,i5:S.c>0.98,i6:S.z<0.02,i7:S.z>0.98,i8:S.pres});
+function outs(){
+ if(S.defaut)return{yv1p:false,yv1m:false,yv2:false,km1:false,h1:false,h2:true};
+ const a=steps[S.step].act;
+ return{yv1p:a.includes('YV1+'),yv1m:a.includes('YV1−'),yv2:a.includes('YV2'),km1:a.includes('KM1')&&!S.recov,h1:a.includes('H1'),h2:false};
+}
+function recep(i){
+ switch(S.step){
+  case 0:return i.i1&&i.i3&&i.i4&&i.i6;
+  case 1:return i.i5;case 2:return i.i7;case 3:return i.i6;case 4:return i.i4;
+ }
+}
+/* ---------- scene ---------- */
+const sc=$('scene');
+const tag=(n,x,y,lx,ly)=>`<line x1="${x}" y1="${y}" x2="${lx}" y2="${ly}" stroke="var(--soft)"/><circle cx="${lx}" cy="${ly}" r="11" fill="var(--ink)"/><text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="12" font-weight="600" fill="var(--panel)">${n}</text>`;
+sc.innerHTML=`
+<defs><linearGradient id="gm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--metal2)"/><stop offset="1" stop-color="var(--metal)"/></linearGradient>
+<pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--line)" stroke-width="2"/></pattern></defs>
+<rect x="40" y="330" width="560" height="22" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/>
+<rect x="250" y="352" width="18" height="60" fill="url(#hat)" stroke="var(--ink)"/><rect x="562" y="352" width="18" height="60" fill="url(#hat)" stroke="var(--ink)"/>
+<rect x="470" y="40" width="34" height="290" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/>
+<rect x="270" y="30" width="234" height="22" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/>
+<rect x="282" y="52" width="36" height="54" rx="3" fill="var(--metal2)" stroke="var(--ink)" stroke-width="1.5"/>
+<text x="300" y="84" text-anchor="middle" font-size="11" fill="var(--ink)">2C</text>
+<rect x="355" y="310" width="16" height="20" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/>
+<g id="beam"><line x1="418" y1="300" x2="350" y2="300" stroke="var(--red)" stroke-width="2" stroke-dasharray="4 3"/></g>
+<rect x="418" y="291" width="28" height="18" rx="3" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><circle id="s3" cx="440" cy="300" r="4" fill="var(--line)"/>
+<g id="piece"><rect x="250" y="290" width="100" height="40" fill="var(--wood)" stroke="var(--ink)" stroke-width="1.5"/><rect id="hole" x="293" y="290" width="14" height="0" fill="var(--ink)"/></g>
+<rect x="60" y="292" width="84" height="28" rx="4" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/><text x="102" y="311" text-anchor="middle" font-size="11" fill="var(--ink)">1C</text>
+<rect id="s4" x="68" y="286" width="14" height="7" fill="var(--line)" stroke="var(--ink)"/><rect id="s5" x="122" y="286" width="14" height="7" fill="var(--line)" stroke="var(--ink)"/>
+<rect id="rod1" x="144" y="302" width="0" height="8" fill="var(--metal2)" stroke="var(--ink)"/>
+<rect id="jaw" x="144" y="296" width="14" height="34" fill="url(#gm)" stroke="var(--ink)" stroke-width="1.5"/>
+<g id="head">
+ <rect x="296" y="105" width="8" height="0" id="rod2" fill="var(--metal2)" stroke="var(--ink)"/>
+ <rect x="268" y="110" width="64" height="56" rx="6" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+ <circle cx="300" cy="138" r="17" fill="none" stroke="var(--ink)" stroke-width="1.5"/><text x="300" y="144" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">M</text>
+ <rect x="292" y="166" width="16" height="16" fill="var(--metal)" stroke="var(--ink)"/>
+ <g id="drill"><path d="M296 182 L304 182 L304 236 L300 250 L296 236 Z" fill="var(--metal2)" stroke="var(--ink)"/><path id="flute" d="M296 192 L304 200 M296 206 L304 214 M296 220 L304 228" stroke="var(--ink)"/></g>
+ <rect x="332" y="110" width="10" height="8" fill="var(--ink)"/>
+${tag(13,268,150,244,160)}
+ <path id="arrow" d="" fill="none" stroke="var(--on)" stroke-width="2.5"/>
+</g>
+<g><rect x="350" y="104" width="22" height="14" fill="var(--panel)" stroke="var(--ink)"/><line x1="350" y1="111" x2="342" y2="111" stroke="var(--ink)" stroke-width="2"/><circle id="s6" cx="361" cy="111" r="4" fill="var(--line)"/></g>
+<g><rect x="350" y="169" width="22" height="14" fill="var(--panel)" stroke="var(--ink)"/><line x1="350" y1="176" x2="342" y2="176" stroke="var(--ink)" stroke-width="2"/><circle id="s7" cx="361" cy="176" r="4" fill="var(--line)"/></g>
+<!-- distributeur 10 -->
+<rect x="70" y="372" width="34" height="26" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><rect x="104" y="372" width="34" height="26" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+<path id="v10a" d="" stroke="var(--ink)" stroke-width="1.5" fill="none"/>
+<rect id="c1p" x="54" y="377" width="16" height="16" fill="var(--panel)" stroke="var(--ink)"/><rect id="c1m" x="138" y="377" width="16" height="16" fill="var(--panel)" stroke="var(--ink)"/>
+<text x="62" y="420" text-anchor="middle" font-size="11" fill="var(--soft)">YV1+</text><text x="146" y="420" text-anchor="middle" font-size="11" fill="var(--soft)">YV1−</text>
+<path id="air1" d="M86 372 V330 M86 330 V320 M120 372 V330" stroke="var(--air)" stroke-width="2" stroke-dasharray="5 4" fill="none" opacity=".8"/>
+<!-- distributeur 12 -->
+<rect x="196" y="58" width="30" height="24" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><rect x="226" y="58" width="30" height="24" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/>
+<rect id="c2" x="180" y="62" width="16" height="16" fill="var(--panel)" stroke="var(--ink)"/>
+<path d="M256 70 l4 -6 l4 12 l4 -12 l4 12 l4 -6" stroke="var(--ink)" fill="none"/>
+<text x="188" y="98" text-anchor="middle" font-size="11" fill="var(--soft)">YV2</text>
+<path id="air2" d="M241 58 V44 H282" stroke="var(--air)" stroke-width="2" stroke-dasharray="5 4" fill="none"/>
+<!-- manomètre 8 -->
+<circle cx="200" cy="385" r="20" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><line id="needle" x1="200" y1="385" x2="200" y2="369" stroke="var(--red)" stroke-width="2.5"/><text id="presTxt" x="200" y="420" text-anchor="middle" font-size="11" fill="var(--soft)">6 bar</text>
+<line x1="180" y1="385" x2="154" y2="385" stroke="var(--air)" stroke-width="2"/>
+<!-- tags -->
+${tag(3,432,292,446,262)}${tag(4,75,286,70,262)}${tag(5,129,286,134,262)}${tag(6,372,111,394,100)}${tag(7,372,176,394,190)}
+${tag(8,218,376,236,360)}${tag(9,90,320,40,280)}${tag(10,104,398,104,420)}${tag(11,300,60,334,72)}${tag(12,226,82,226,112)}
+<text x="560" y="30" text-anchor="end" font-size="0"> </text>
+`;
+const el=k=>$(k);
+function drawScene(i,o){
+ const jx=144+S.c*92; el('rod1').setAttribute('width',Math.max(0,jx-144)); el('jaw').setAttribute('x',jx);
+ const dy=S.z*65; el('head').setAttribute('transform',`translate(0 ${dy})`); el('rod2').setAttribute('y',106-dy); el('rod2').setAttribute('height',4+dy);
+ const tip=250+dy; const depth=S.piece?Math.max(0,tip-290):0; if(S.piece&&o.km1)S.hole=Math.max(S.hole,depth);
+ el('hole').setAttribute('height',S.piece?S.hole:0);
+ el('piece').style.display=S.piece?'':'none';
+ el('beam').style.opacity=S.piece?1:.25; el('beam').firstElementChild.setAttribute('x1',418); el('beam').firstElementChild.setAttribute('x2',S.piece?350:60);
+ const L=(id,on,red)=>el(id).setAttribute('fill',on?(red?'var(--red)':'var(--on)'):(id.startsWith('c')?'var(--panel)':'var(--line)'));
+ L('s3',i.i3);L('s4',i.i4);L('s5',i.i5);L('s6',i.i6);L('s7',i.i7);
+ L('c1p',o.yv1p);L('c1m',o.yv1m);L('c2',o.yv2);
+ // position of valve 10 (bistable memory)
+ el('v10a').setAttribute('d',S.v1>0?'M78 395 L96 376 M118 376 V395':'M78 376 V395 M112 395 L130 376');
+ const ok=!S.defaut&&S.pres>=SEUIL;
+ el('air1').style.opacity=ok?.9:.2; el('air2').style.opacity=ok&&o.yv2?.9:.2;
+ el('needle').setAttribute('transform',`rotate(${-120+S.pres*24} 200 385)`);
+ el('presTxt').textContent=S.pres.toFixed(1).replace('.',',')+' bar';
+ el('presTxt').setAttribute('fill',S.pres<SEUIL?'var(--red)':'var(--soft)');
+ if(o.km1){S.drillA=(S.drillA+1)%3;el('flute').setAttribute('transform',`translate(0 ${S.drillA*4-4})`);el('arrow').setAttribute('d','M282 194 a20 6 0 1 0 36 0');}else el('arrow').setAttribute('d','');
+}
+/* ---------- grafcet ---------- */
+const gs=$('graf');
+function drawGraf(i){
+ const X=60,Y0=20,dy=88;let h='';
+ h+=`<line x1="${X}" y1="${Y0}" x2="${X}" y2="${Y0+4*dy+60}" stroke="var(--ink)" stroke-width="2"/>`;
+ h+=`<path d="M${X} ${Y0+4*dy+60} H20 V${Y0-12} H${X} V${Y0}" fill="none" stroke="var(--ink)" stroke-width="2"/><path d="M15 ${Y0+150} l5 -9 l5 9" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+ steps.forEach((s,k)=>{
+  const y=Y0+k*dy,act=S.step===k&&!S.defaut,frz=S.step===k&&S.defaut;
+  const f=act?'var(--onbg)':frz?'var(--redbg)':'var(--panel)',st=act?'var(--on)':frz?'var(--red)':'var(--ink)';
+  h+=`<rect x="${X-18}" y="${y}" width="36" height="36" fill="${f}" stroke="${st}" stroke-width="${act||frz?3:2}"/>`;
+  if(k===0)h+=`<rect x="${X-14}" y="${y+4}" width="28" height="28" fill="none" stroke="${st}" stroke-width="1.5"/>`;
+  h+=`<text x="${X}" y="${y+24}" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">${k}</text>`;
+  if(act)h+=`<circle cx="${X}" cy="${y+30}" r="3.5" fill="var(--on)"/>`;
+  const a=s.act.length?s.act.join(', ')+(k===3?'':''):'';
+  if(a){h+=`<line x1="${X+18}" y1="${y+18}" x2="${X+34}" y2="${y+18}" stroke="var(--ink)" stroke-width="1.5"/><rect x="${X+34}" y="${y+4}" width="150" height="28" fill="var(--panel)" stroke="var(--ink)" stroke-width="1.5"/><text x="${X+109}" y="${y+23}" text-anchor="middle" font-size="13" fill="var(--ink)">${a}</text>`;}
+  h+=`<text x="${X+(a?194:30)}" y="${y+23}" font-size="12" fill="var(--soft)">${s.name.split('· ')[1]}</text>`;
+  const ty=y+60,tr=S.step===k&&!S.defaut&&recep(i);
+  h+=`<line x1="${X-14}" y1="${ty}" x2="${X+14}" y2="${ty}" stroke="${tr?'var(--on)':'var(--ink)'}" stroke-width="3"/>`;
+  h+=`<text x="${X+24}" y="${ty+5}" font-size="13" font-weight="600" fill="${tr?'var(--on)':'var(--ink)'}">${rec[k]}</text><text x="${X+24+rec[k].length*7.6+10}" y="${ty+5}" font-size="11.5" fill="var(--soft)">${k===0?'':'('+recTxt[k]+')'}</text>`;
+ });
+ h+=`<text x="20" y="${Y0+4*dy+84}" font-size="11.5" fill="var(--soft)">t0 : Départ ET pièce ET vérin rentré ET broche haute</text>`;
+ gs.innerHTML=h;
+}
+/* ---------- tables ---------- */
+const ins=[['1','Départ cycle','SB1','i1'],['2','Arrêt d\'urgence','AU','i2'],['3','Présence pièce','B1','i3'],['4','Vérin rentré','B2','i4'],['5','Vérin sorti','B3','i5'],['6','Broche haute','S2','i6'],['7','Broche basse','S3','i7'],['8','Pression d\'air (analogique)','B4','i8']];
+const ous=[['10','Serrage','YV1+','yv1p'],['10','Desserrage','YV1−','yv1m'],['12','Descente broche','YV2','yv2'],['14','Moteur broche','KM1','km1'],['15','Voyant vert','H1','h1'],['16','Voyant rouge défaut','H2','h2']];
+function drawIO(i,o){
+ $('tIn').innerHTML=ins.map(r=>{const v=i[r[3]];const cell=r[3]==='i8'?`<b>${v.toFixed(1).replace('.',',')} V</b>`:`<span class="led ${r[3]==='i2'?'red ':''}${v?'on':''}"></span>`;return`<tr><td><span class="num">${r[0]}</span> ${r[1]}</td><td>${r[2]}</td><td class="v">${cell}</td></tr>`}).join('');
+ $('tOut').innerHTML=ous.map(r=>`<tr><td><span class="num">${r[0]}</span> ${r[1]}</td><td>${r[2]}</td><td class="v"><span class="led ${r[3]==='h2'?'red ':''}${o[r[3]]?'on':''}"></span></td></tr>`).join('');
+}
+/* ---------- logic ---------- */
+function fmt(t){return (t/1000).toFixed(1).replace('.',',')+' s'}
+let prev=performance.now();
+function tick(now){
+ const dt=Math.min(.05,(now-prev)/1000)*S.speed;prev=now;S.now+=dt*1000;
+ S.defaut=S.defaut||S.au||S.pres<SEUIL;
+ let i=I(),o=outs();
+ // valves
+ if(o.yv1p)S.v1=1; if(o.yv1m)S.v1=-1;
+ const air=!S.defaut&&S.pres>=SEUIL;
+ if(air){S.c+=S.v1*dt/1.2;}
+ S.c=Math.max(0,Math.min(1,S.c));
+ if(o.yv2&&air)S.z+=dt/3; else if(!o.yv2)S.z-=dt/1.2;
+ S.z=Math.max(0,Math.min(1,S.z));
+ i=I();
+ // transitions
+ if(!S.defaut&&recep(i)&&(!S.pap||S.go)){
+  S.go=false;
+  if(S.step===0){S.t0=S.now;S.dep=false;}
+  S.step=(S.step+1)%5;
+  if(S.step===0){if(!S.recov&&S.t0!==null){S.cyc++;S.last=S.now-S.t0;}S.t0=null;S.recov=false;}
+ }
+ o=outs();i=I();
+ drawScene(i,o);drawGraf(i);drawIO(i,o);
+ $('stepName').textContent=steps[S.step].name+(S.recov?' (dégagement après réarmement)':'');
+ $('expl').textContent=S.defaut?'Défaut : toutes les sorties sont coupées sauf le voyant rouge H2. Le distributeur monostable 12 revient au repos, donc son ressort fait remonter la broche : position de sécurité. Le bistable 10 garde sa position, la pièce reste serrée. Supprimez la cause puis appuyez sur Réarmer.':(S.step===0&&!S.piece?'Pas de pièce : le capteur 3 ne la voit pas, la transition 0 → 1 ne peut pas être franchie. Posez une pièce.':steps[S.step].txt);
+ $('defTxt').textContent=S.defaut?(S.au?'Arrêt d\'urgence actionné':S.pres<SEUIL?'Pression trop basse (< 4 bar)':'Défaut mémorisé, réarmez'):'';
+ $('bPiece').disabled=!(S.step===0&&S.c<0.02&&!S.defaut);
+ $('bPiece').textContent=S.piece?'Retirer la pièce':'Poser une pièce';
+ $('bRea').disabled=!S.defaut||S.au||S.pres<SEUIL;
+ $('bStep').disabled=!S.pap||S.defaut||!recep(i);
+ $('kCyc').textContent=S.cyc;$('kLast').textContent=S.last?fmt(S.last):'–';$('kCur').textContent=S.t0!==null?fmt(S.now-S.t0):'–';
+ requestAnimationFrame(tick);
+}
+$('bDep').addEventListener('click',()=>{S.dep=true;if(!S.pap)setTimeout(()=>{S.dep=false},400)});
+$('bAU').addEventListener('click',()=>{S.au=!S.au;$('bAU').setAttribute('aria-pressed',S.au);$('bAU').textContent=S.au?'2 · AU enclenché (déverrouiller)':'2 · Arrêt d\'urgence'});
+$('bRea').addEventListener('click',()=>{if(S.au||S.pres<SEUIL)return;S.defaut=false;if(S.c>0.02||S.z>0.02){S.step=3;S.recov=true;S.t0=null;}else S.step=0;});
+$('bPiece').addEventListener('click',()=>{S.piece=!S.piece;S.hole=0;});
+$('pres').addEventListener('input',e=>{S.pres=+e.target.value;$('presVal').textContent=`${S.pres.toFixed(1).replace('.',',')} bar (${S.pres.toFixed(1).replace('.',',')} V)`});
+$('speed').addEventListener('input',e=>{S.speed=+e.target.value;$('speedVal').textContent='× '+String(S.speed).replace('.',',')});
+$('pap').addEventListener('change',e=>{S.pap=e.target.checked});
+$('bStep').addEventListener('click',()=>{S.go=true});
+requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
