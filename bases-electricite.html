@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Les bases de l'électricité</title>
-<meta name="claude:search" content="Simulation pour débutants en automatisme : loi d'Ohm avec l'analogie de l'eau (circuit d'eau et circuit électrique jumeaux, curseurs U et R, U = R × I en direct), courant continu et alternatif sur un oscilloscope (24 V DC, 230 V AC 50 Hz au ralenti), capteurs 3 fils PNP et NPN avec le chemin du courant et l'entrée automate, puissance P = U × I pour choisir l'alimentation 24 V d'une armoire. QCM global de 15 questions corrigé en vert ou rouge au clic.">
+<meta name="claude:search" content="Simulation pour débutants en automatisme : loi d'Ohm avec l'analogie de l'eau (circuit d'eau et circuit électrique jumeaux, curseurs U et R, U = R × I en direct), courant continu et alternatif sur un oscilloscope (24 V DC, 230 V AC 50 Hz au ralenti), capteurs 3 fils PNP et NPN avec le chemin du courant et l'entrée automate, puissance P = U × I pour choisir l'alimentation 24 V d'une armoire, diviseur de tension et potentiomètre de consigne 0-10 V. QCM global de 17 questions corrigé en vert ou rouge au clic.">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: premier cours d'électricité pour des débutants en automatisme, concret, rassurant.
@@ -124,7 +124,7 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
 <header>
 <a href="./">← Retour aux simulations</a>
 <h1>Les bases de l'électricité</h1>
-<p>Tension, courant et résistance avec l'analogie de l'eau, courant continu et alternatif, capteurs PNP et NPN, puissance, puis un QCM global.</p>
+<p>Tension, courant et résistance avec l'analogie de l'eau, courant continu et alternatif, capteurs PNP et NPN, puissance, diviseur de tension, puis un QCM global.</p>
 </header>
 <main>
 <nav class="tabs" role="tablist" aria-label="Parties" id="tabs">
@@ -132,7 +132,8 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
  <button role="tab" data-k="acdc" aria-selected="false">2. Continu et alternatif</button>
  <button role="tab" data-k="pnp" aria-selected="false">3. Capteurs PNP et NPN</button>
  <button role="tab" data-k="pw" aria-selected="false">4. La puissance P = U × I</button>
- <button role="tab" class="quiz" data-k="quiz" aria-selected="false">QCM global (15 questions)</button>
+ <button role="tab" data-k="div" aria-selected="false">5. Le diviseur de tension</button>
+ <button role="tab" class="quiz" data-k="quiz" aria-selected="false">QCM global (17 questions)</button>
 </nav>
 
 <section class="card circ sim" data-t="ohm">
@@ -275,8 +276,32 @@ h2{font-size:20px}.sub{margin:0 0 4px;font-size:14px}
 </div>
 </aside>
 
+<!-- ===== diviseur de tension ===== -->
+<section class="card wide sim" data-t="div" hidden>
+<h2 id="dvTitle"></h2>
+<p class="sub" id="dvSub"></p>
+<svg class="stage" id="div" viewBox="0 0 900 360" role="img" aria-label="Diviseur de tension"></svg>
+</section>
+<aside class="card fiche sim" data-t="div" hidden>
+<div class="formula"><div class="big" style="font-size:32px"><span class="U">Us</span> = <span class="U">Ue</span> × <span class="R">R2</span> ÷ (<span class="R">R1</span> + <span class="R">R2</span>)</div>
+<div class="calc" id="dvLive" style="margin-top:6px"></div></div>
+<div class="retenir">
+<p>Deux résistances en série se <b>partagent</b> la tension : la plus grande en prend le plus.</p>
+<p>Si <b>R1 = R2</b>, la sortie vaut la <b>moitié</b> de l'entrée : 24 V → 12 V.</p>
+<p>Le <b>potentiomètre</b> est un diviseur réglable : sur le 10 V d'un variateur, il donne une <b>consigne 0-10 V</b> (entrée AI1).</p>
+<p>Un diviseur sert pour un <b>signal</b> (mesure, consigne), <b>jamais pour alimenter</b> un moteur, une bobine ou un voyant : la tension s'écroulerait.</p>
+</div>
+</aside>
+<section class="card ctl sim" data-t="div" hidden>
+ <div class="seg" role="group" aria-label="Montage"><button class="btn" id="dR" aria-pressed="true">Deux résistances</button><button class="btn" id="dP" aria-pressed="false">Potentiomètre</button></div>
+ <div class="sl"><label for="ue"><span class="U">Tension d'entrée Ue</span><output id="ueo" class="U"></output></label><input type="range" id="ue" min="0" max="24" step="1" value="24"></div>
+ <div class="sl" id="r1w"><label for="r1"><span class="R">R1 (en haut)</span><output id="r1o" class="R"></output></label><input type="range" id="r1" min="1" max="20" step="1" value="10"></div>
+ <div class="sl" id="r2w"><label for="r2"><span class="R">R2 (en bas)</span><output id="r2o" class="R"></output></label><input type="range" id="r2" min="1" max="20" step="1" value="10"></div>
+ <div class="sl" id="posw" hidden><label for="pos"><span>Position du curseur</span><output id="poso"></output></label><input type="range" id="pos" min="0" max="100" step="5" value="50"></div>
+</section>
+
 <section class="card" id="quiz" hidden>
-<h2>QCM global : les bases de l'électricité (15 questions)</h2>
+<h2>QCM global : les bases de l'électricité (17 questions)</h2>
 <p class="sub">Cliquez sur une réponse : elle devient verte si elle est juste, rouge si elle est fausse (essayez alors une autre réponse). Une fois trouvée, vérifiez-la dans la simulation. <span id="qscore" aria-live="polite"></span></p>
 <div class="qwrap"><div id="qlist"></div><aside class="memo"><h3>Aide-mémoire</h3><ul id="qmemo"></ul></aside></div>
 </section>
@@ -433,7 +458,7 @@ function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;const I=cur();
  ee.dots.forEach((c,i)=>{const[x,y]=at(sE+i*sp+sp/2);c.setAttribute('cx',x.toFixed(1));c.setAttribute('cy',y.toFixed(1));});
  hy.imp.setAttribute('transform',`rotate(${(-aP)%360} ${X0} ${YM})`);
  hy.tur.setAttribute('transform',`rotate(${aT%360} ${X1} ${YM})`);
- acFrame(dt);pnFrame(dt);
+ acFrame(dt);pnFrame(dt);dvFrame(dt);
  requestAnimationFrame(loop);}
 
 /* ---------- réglages ---------- */
@@ -619,8 +644,74 @@ function pwUpd(){
  v.textContent=r>1?'Surcharge : l\'alimentation coupe ou chauffe. Prenez plus gros.':r>0.8?'Trop juste : moins de 20 % de marge.':r<0.3&&pws.a>ALIMS[0]?'Ça marche, mais elle est surdimensionnée : une plus petite suffirait.':'Bon choix : il reste au moins 20 % de marge.';}
 function pwSet(o){Object.assign(pws,o);pwUpd();}
 
+/* ---------- diviseur de tension ---------- */
+const dv={mode:'r',Ue:24,R1:10,R2:10,pos:50,s:0};const D_=$('#div');const dw={};
+const DX0=140,DX1=400,DY0=60,DY1=320,DM=190;
+const dvPath=poly([[DX0,DY1],[DX0,DY0],[DX1,DY0],[DX1,DY1],[DX0,DY1]]);
+const BX=700,BW=56;
+function dvR(){return dv.mode==='r'?[dv.R1,dv.R2]:[10*(100-dv.pos)/100,10*dv.pos/100];}
+(function(){
+ el(D_,'path',{d:`M${DX0} ${DY1}V${DY0}H${DX1}V${DY1}Z`,fill:'none',stroke:'#2a2f34','stroke-width':5,'stroke-linejoin':'round'});
+ dw.vw=el(D_,'g');
+ dw.dots=dotsIn(el(D_,'g'),34);
+ el(D_,'circle',{cx:DX0,cy:(DY0+DY1)/2,r:36,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(D_,'text',{x:DX0,y:(DY0+DY1)/2+15,'text-anchor':'middle','font-size':50,'font-weight':700,fill:'#c1121f'},'=');
+ dw.ue=el(D_,'text',{x:DX0-46,y:(DY0+DY1)/2+5,'text-anchor':'end','font-size':17,'font-weight':700,fill:'var(--U)'});
+ el(D_,'text',{x:DX0-46,y:(DY0+DY1)/2+23,'text-anchor':'end','font-size':13,fill:'#59626a'},'tension d\'entrée');
+ dw.res=el(D_,'g');
+ dw.i=el(D_,'text',{x:(DX0+DX1)/2,y:DY0-14,'text-anchor':'middle','font-size':15,'font-weight':700,fill:'var(--I)'});
+ // échelle
+ el(D_,'text',{x:BX+BW/2,y:DY0-14,'text-anchor':'middle','font-size':14,'font-weight':700,fill:'#15181b'},'Où passe la tension ?');
+ dw.b1=el(D_,'rect',{x:BX,width:BW,fill:'#e7c9a6',stroke:'#2a2f34','stroke-width':2});
+ dw.b2=el(D_,'rect',{x:BX,width:BW,fill:'#f2b705',stroke:'#2a2f34','stroke-width':2});
+ dw.t1=el(D_,'text',{x:BX+BW+10,'font-size':15,'font-weight':700,fill:'var(--R)'});
+ dw.t2=el(D_,'text',{x:BX+BW+10,'font-size':15,'font-weight':700,fill:'#9a6b00'});
+ el(D_,'text',{x:BX-8,y:DY1+5,'text-anchor':'end','font-size':13,fill:'#59626a'},'0 V');
+ dw.top=el(D_,'text',{x:BX-8,y:DY0+5,'text-anchor':'end','font-size':13,fill:'#59626a'});
+})();
+function dvRes(g,x,y0,y1,lbl,val,fill){el(g,'rect',{x:x-14,y:y0,width:28,height:y1-y0,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(g,'rect',{x:x-11,y:y0+3,width:22,height:y1-y0-6,fill,opacity:.55});
+ el(g,'text',{x:x-24,y:(y0+y1)/2-2,'text-anchor':'end','font-size':16,'font-weight':700,fill:'var(--R)'},lbl);
+ el(g,'text',{x:x-24,y:(y0+y1)/2+16,'text-anchor':'end','font-size':14,fill:'var(--R)'},val);}
+function dvUpd(){
+ const [R1,R2]=dvR(),Rt=R1+R2,I=dv.Ue/Rt,U2=dv.Ue*R2/Rt,U1=dv.Ue-U2,pot=dv.mode==='p';
+ $('#dR').setAttribute('aria-pressed',!pot);$('#dP').setAttribute('aria-pressed',pot);
+ $('#ueo').textContent=dv.Ue+' V';$('#ue').value=dv.Ue;
+ $('#r1w').hidden=pot;$('#r2w').hidden=pot;$('#posw').hidden=!pot;
+ $('#r1o').textContent=dv.R1+' kΩ';$('#r1').value=dv.R1;$('#r2o').textContent=dv.R2+' kΩ';$('#r2').value=dv.R2;$('#poso').textContent=dv.pos+' %';$('#pos').value=dv.pos;
+ $('#dvTitle').textContent=pot?'Le potentiomètre : un diviseur de tension réglable':'Deux résistances en série partagent la tension';
+ $('#dvSub').textContent=pot?'Le curseur glisse le long d\'une piste de 10 kΩ : il coupe la piste en R1 et R2. Câblé sur le 10 V d\'un variateur, il donne une consigne de 0 à 10 V.':'Le courant traverse R1 puis R2. Chaque résistance « prend » une part de la tension, proportionnelle à sa valeur.';
+ const g=dw.res;g.innerHTML='';
+ if(!pot){dvRes(g,DX1,80,DM-14,'R1',fr(R1,0)+' kΩ','#8a5200');dvRes(g,DX1,DM+14,300,'R2',fr(R2,0)+' kΩ','#f2b705');}
+ else{const yw=80+220*(100-dv.pos)/100;
+  el(g,'rect',{x:DX1-14,y:80,width:28,height:220,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+  el(g,'rect',{x:DX1-11,y:83,width:22,height:Math.max(0,yw-83),fill:'#8a5200',opacity:.45});
+  el(g,'rect',{x:DX1-11,y:yw,width:22,height:Math.max(0,297-yw),fill:'#f2b705',opacity:.55});
+  el(g,'path',{d:`M${DX1+60} ${yw}H${DX1+22}l10 -7v14l-10 -7`,fill:'#2a2f34',stroke:'#2a2f34','stroke-width':3});
+  el(g,'text',{x:DX1-24,y:(80+yw)/2+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'var(--R)'},'R1 = '+fr(R1,1)+' kΩ');
+  el(g,'text',{x:DX1-24,y:(yw+300)/2+5,'text-anchor':'end','font-size':15,'font-weight':700,fill:'#9a6b00'},'R2 = '+fr(R2,1)+' kΩ');
+  el(g,'text',{x:DX1+66,y:yw-10,'font-size':13,'font-weight':700,fill:'#15181b'},'curseur');}
+ // voltmètre de sortie
+ const v=dw.vw;v.innerHTML='';const ym=pot?80+220*(100-dv.pos)/100:DM,xm=pot?DX1+60:DX1;
+ wire(v,`M${xm} ${ym}H560V${(ym+DY1)/2-26}M560 ${(ym+DY1)/2+26}V${DY1}H${DX1}`,'#59626a',2.5);
+ el(v,'circle',{cx:xm,cy:ym,r:5,fill:'#2a2f34'});el(v,'circle',{cx:DX1+0.01,cy:DY1,r:4,fill:'#2a2f34'});
+ el(v,'circle',{cx:560,cy:(ym+DY1)/2,r:26,fill:'#fff',stroke:'#2a2f34','stroke-width':3});
+ el(v,'text',{x:560,y:(ym+DY1)/2+8,'text-anchor':'middle','font-size':22,'font-weight':700,fill:'var(--U)'},'V');
+ el(v,'text',{x:596,y:(ym+DY1)/2-4,'font-size':15,'font-weight':700,fill:'var(--U)'},'Us = '+fr(U2,1)+' V');
+ el(v,'text',{x:596,y:(ym+DY1)/2+14,'font-size':13,fill:'#59626a'},'tension de sortie');
+ dw.ue.textContent='Ue = '+dv.Ue+' V';dw.i.textContent='I = '+fr(I,2)+' mA (le même dans R1 et R2)';
+ const H=DY1-DY0,h1=dv.Ue?H*U1/dv.Ue:H/2;dw.b1.setAttribute('y',DY0);dw.b1.setAttribute('height',h1);dw.b2.setAttribute('y',DY0+h1);dw.b2.setAttribute('height',H-h1);
+ dw.t1.setAttribute('y',DY0+h1/2+5);dw.t1.textContent='U1 = '+fr(U1,1)+' V';dw.t2.setAttribute('y',DY0+h1+(H-h1)/2+5);dw.t2.textContent='Us = '+fr(U2,1)+' V';
+ dw.top.setAttribute('y',DY0+5);dw.top.textContent=dv.Ue+' V';
+ $('#dvLive').innerHTML=`<span class="U">Us</span> = ${dv.Ue} × ${fr(R2,1)} ÷ (${fr(R1,1)} + ${fr(R2,1)}) = <b class="U">${fr(U2,2)} V</b>`;
+ dv._I=I;}
+function dvFrame(dt){dv.s+=60*Math.min(dv._I||0,4)*dt;place(dw.dots,dvPath,dv.s);}
+function dvSet(o){Object.assign(dv,o);dvUpd();}
+$('#dR').onclick=()=>dvSet({mode:'r',Ue:24});$('#dP').onclick=()=>dvSet({mode:'p',Ue:10});
+$('#ue').oninput=e=>dvSet({Ue:+e.target.value});$('#r1').oninput=e=>dvSet({R1:+e.target.value});$('#r2').oninput=e=>dvSet({R2:+e.target.value});$('#pos').oninput=e=>dvSet({pos:+e.target.value});
+
 /* ---------- QCM ---------- */
-const goW=o=>()=>{pwSet(o);tab('pw');},goO=o=>()=>{set(o);tab('ohm');},goA=o=>()=>{acSet(o);tab('acdc');},goP=o=>()=>{pnSet(o);tab('pnp');};
+const goD=o=>()=>{dvSet(o);tab('div');},goW=o=>()=>{pwSet(o);tab('pw');},goO=o=>()=>{set(o);tab('ohm');},goA=o=>()=>{acSet(o);tab('acdc');},goP=o=>()=>{pnSet(o);tab('pnp');};
 const QS=[
  ['Que se passe-t-il si on <b>double la tension</b> (de 6 V à 12 V) sans toucher à la résistance ?',['Le courant double','Le courant ne change pas','Le courant est divisé par deux'],'I = U ÷ R : si U double, I double. Avec l\'eau : plus de pression, plus de débit.',goO({U:12,R:30,closed:true})],
  ['Que se passe-t-il si on <b>augmente la résistance</b> sans toucher à la tension ?',['L\'ampoule brille moins','L\'ampoule brille plus','Rien ne change'],'Un tuyau plus étroit laisse passer moins d\'eau : le courant baisse, l\'ampoule brille moins.',goO({U:12,R:120,closed:true})],
@@ -636,7 +727,9 @@ const QS=[
  ['Avec un capteur <b>NPN</b>, la charge (entrée automate) se branche entre :',['Le +24 V et le fil noir','Le fil noir et le 0 V','Le fil noir et la terre'],'Le capteur NPN relie le noir au 0 V : la charge doit recevoir le +24 V de l\'autre côté.',goP({type:'npn',near:true})],
  ['Une alimentation <b>24 V DC, 5 A</b> peut fournir au maximum :',['120 W','29 W','4,8 W'],'P = U × I = 24 × 5 = 120 W.',goW({a:5})],
  ['Une bobine de distributeur <b>24 V</b> consomme <b>4,8 W</b>. Quel courant ?',['0,2 A','115 A','28,8 A'],'I = P ÷ U = 4,8 ÷ 24 = 0,2 A. 115 = 4,8 × 24 : multiplication au lieu de division.',goW({})],
- ['Les appareils 24 V d\'une armoire consomment <b>100 W</b> au total. Quelle alimentation ?',['24 V DC, 5 A (120 W)','24 V DC, 2,5 A (60 W)','12 V DC, 10 A (120 W)'],'On choisit d\'abord la tension des appareils (24 V), puis une puissance suffisante : 100 W sur 120 W. La 12 V, 10 A fait aussi 120 W, mais sous 12 V les appareils 24 V ne fonctionnent pas (bobines qui ne collent pas, automate en défaut). La 60 W serait en surcharge.',goW({a:5})]];
+ ['Les appareils 24 V d\'une armoire consomment <b>100 W</b> au total. Quelle alimentation ?',['24 V DC, 5 A (120 W)','24 V DC, 2,5 A (60 W)','12 V DC, 10 A (120 W)'],'On choisit d\'abord la tension des appareils (24 V), puis une puissance suffisante : 100 W sur 120 W. La 12 V, 10 A fait aussi 120 W, mais sous 12 V les appareils 24 V ne fonctionnent pas (bobines qui ne collent pas, automate en défaut). La 60 W serait en surcharge.',goW({a:5})],
+ ['Diviseur de tension : <b>Ue = 24 V</b> et <b>R1 = R2</b>. La tension de sortie Us vaut :',['12 V','24 V','48 V'],'Us = 24 × R2 ÷ (R1 + R2) = 24 × ½ = 12 V : deux résistances égales se partagent la tension à parts égales.',goD({mode:'r',Ue:24,R1:10,R2:10})],
+ ['Un <b>potentiomètre</b> branché sur le 10 V d\'un variateur, curseur <b>au milieu</b>. La consigne vaut :',['5 V','10 V','0 V'],'Le curseur au milieu coupe la piste en deux moitiés égales : Us = 10 × ½ = 5 V, soit la moitié de la vitesse maxi.',goD({mode:'p',Ue:10,pos:50})]];
 let found;
 function quiz(){
  $('#qlist').innerHTML=QS.map((q,i)=>{const opts=q[1].map((k,j)=>[k,j]).sort(()=>Math.random()-.5);
@@ -650,8 +743,8 @@ function quiz(){
   const go=document.createElement('button');go.className='btn s';go.textContent='Voir dans la simulation';go.onclick=()=>QS[i][3]();f.appendChild(go);
   const t=`Trouvées : ${found.size} / ${QS.length}`;$('#qscore').textContent=t;$('#qres').textContent=t;});
  $('#qreset').onclick=()=>{quiz();$('#quiz').scrollTop=0;};}
-$('#qmemo').innerHTML=[['Tension U (volt, V)','la « pression » qui pousse le courant'],['Courant I (ampère, A)','le « débit » : ce qui circule'],['Résistance R (ohm, Ω)','le « tuyau étroit » qui freine'],['Loi d\'Ohm','U = R × I, donc I = U ÷ R'],['Circuit ouvert','I = 0 A partout'],['Continu (DC, =)','sens constant : 24 V de l\'automate et des capteurs'],['Alternatif (AC, ~)','change de sens : réseau 230 V, 50 Hz'],['50 Hz','50 périodes par seconde, 1 période = 20 ms'],['Fils d\'un capteur 3 fils','marron +24 V · bleu 0 V · noir sortie'],['PNP','envoie le +24 V ; charge entre noir et 0 V'],['NPN','envoie le 0 V ; charge entre +24 V et noir'],['Puissance P (watt, W)','P = U × I, donc I = P ÷ U'],['Choisir une alimentation','bonne tension + puissance avec 20 % de marge']].map(([a,c])=>`<li><b>${a}</b><span>${c}</span></li>`).join('');
-quiz();update();acUpd();pnUpd();pwUpd();requestAnimationFrame(loop);
+$('#qmemo').innerHTML=[['Tension U (volt, V)','la « pression » qui pousse le courant'],['Courant I (ampère, A)','le « débit » : ce qui circule'],['Résistance R (ohm, Ω)','le « tuyau étroit » qui freine'],['Loi d\'Ohm','U = R × I, donc I = U ÷ R'],['Circuit ouvert','I = 0 A partout'],['Continu (DC, =)','sens constant : 24 V de l\'automate et des capteurs'],['Alternatif (AC, ~)','change de sens : réseau 230 V, 50 Hz'],['50 Hz','50 périodes par seconde, 1 période = 20 ms'],['Fils d\'un capteur 3 fils','marron +24 V · bleu 0 V · noir sortie'],['PNP','envoie le +24 V ; charge entre noir et 0 V'],['NPN','envoie le 0 V ; charge entre +24 V et noir'],['Puissance P (watt, W)','P = U × I, donc I = P ÷ U'],['Choisir une alimentation','bonne tension + puissance avec 20 % de marge'],['Diviseur de tension','Us = Ue × R2 ÷ (R1 + R2) ; R1 = R2 → moitié'],['Potentiomètre','diviseur réglable : consigne 0-10 V']].map(([a,c])=>`<li><b>${a}</b><span>${c}</span></li>`).join('');
+quiz();update();acUpd();pnUpd();pwUpd();dvUpd();requestAnimationFrame(loop);
 </script>
 </body>
 </html>
