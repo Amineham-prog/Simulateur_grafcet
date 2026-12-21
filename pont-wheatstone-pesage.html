@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pont de Wheatstone et capteur de poids</title>
+<meta name="claude:search" content="Simulation interactive d'une cellule de charge (capteur de poids) : on pose une masse, la poutre plie, les quatre jauges de contrainte changent de résistance et le pont de Wheatstone donne une tension en millivolts. Le transmetteur la convertit en 4-20 mA puis l'automate l'affiche en kg. Avec tare, surcharge et QCM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151c);--card:light-dark(#f6f7f9,#18202a);--line:light-dark(#e2e5ea,#2b3542);--ink:light-dark(#1d2430,#e8ecf1);--mut:light-dark(#5b6472,#9aa6b4);--blue:#1c5fa8;--red:#d0342c;--cmp:#2f7fd6;--vio:#6a3fb5;--ok:#16a05a;--warn:#d98a00}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1280px;margin:0 auto;padding:18px 16px 40px}
+h1{font-size:clamp(26px,4vw,40px);line-height:1.08;margin:0 0 4px;font-weight:800}
+.sub{color:var(--mut);margin:0 0 16px}
+h2{font-size:19px;margin:0 0 8px}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:Inter,sans-serif}svg text:not([fill]){fill:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--blue)}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 14px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.big{font-size:30px;font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi{background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+.kpi small{display:block;color:var(--mut);font-size:13px}
+.kpi b{font-size:21px}
+.msg{margin-top:10px;padding:10px 14px;border-radius:10px;background:light-dark(#eaf2fb,#16273a);border:1.5px solid light-dark(#c9dcf1,#26415f);font-size:15px}
+.msg.w{background:light-dark(#fff4e0,#3a2a10);border-color:light-dark(#f3d39b,#6b4a12)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:16px}
+@media(max-width:800px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.step{border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;font-size:14.5px;background:var(--card)}
+.step b{display:block;font-size:15.5px;margin-bottom:2px}
+.n{display:inline-block;width:24px;height:24px;border-radius:12px;background:#1a7a5c;color:#fff;text-align:center;font:700 13px/24px Inter;margin-right:6px}
+.qcm{margin-top:18px}
+.form{margin-top:10px;background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px;line-height:1.7}
+.form .f{font-weight:800;color:var(--vio)}
+.form .c{color:var(--mut);font-size:13.5px}
+.q{border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:10px;background:var(--card)}
+.q p{margin:0 0 8px;font-weight:600}
+.q .opts{display:flex;flex-wrap:wrap;gap:8px}
+.q button.good{background:var(--ok);border-color:var(--ok);color:#fff}
+.q button.bad{background:var(--red);border-color:var(--red);color:#fff}
+.q .fb{font-size:14px;margin-top:6px;min-height:1.2em}
+.score{font-weight:700;margin:6px 0 10px}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<h1>Le pont de Wheatstone dans un capteur de poids</h1>
+<p class="sub">Posez une masse sur la cellule : le métal plie, les 4 jauges changent de résistance, le pont donne quelques millivolts.</p>
+
+<div class="grid">
+ <section class="card">
+  <h2>1. La cellule de charge et ses 4 jauges</h2>
+  <svg id="cell" viewBox="0 0 600 330" aria-label="Cellule de charge"></svg>
+  <div class="ctrl">
+   <label for="mass" style="font-weight:700">Masse posée</label>
+   <input id="mass" type="range" min="0" max="60" step="0.5" value="0">
+   <span class="big" id="massTxt">0 kg</span>
+  </div>
+  <div class="ctrl">
+   <button data-m="0">Vide</button><button data-m="5">Seau vide 5 kg</button><button data-m="25">25 kg</button><button data-m="50">50 kg (nominal)</button><button data-m="58">Surcharge 58 kg</button>
+  </div>
+  <div class="ctrl">
+   <button id="tare">Tare (mettre à zéro)</button><button id="add">+ 10 kg de produit</button><button id="untare">Annuler la tare</button><span id="tareTxt" hidden></span>
+   <button id="slow" class="on" aria-pressed="true">Courant animé</button>
+  </div>
+  <div class="kpis" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+   <div class="kpi"><small>Poids brut (sur la cellule)</small><b id="brut">0,00 kg</b></div>
+   <div class="kpi"><small>Tare (contenant vide)</small><b id="tareK" style="color:var(--blue)">0,00 kg</b></div>
+   <div class="kpi" style="background:#0f1720;border-color:#0f1720"><small style="color:#9fb3c8">Écran = poids net</small><b id="net" style="color:#5cff8f;font-family:monospace">0,00 kg</b></div>
+  </div>
+ </section>
+
+ <section class="card">
+  <h2>2. Le pont de Wheatstone</h2>
+  <svg id="bridge" viewBox="0 0 520 400" aria-label="Pont de Wheatstone"></svg>
+  <div class="kpis">
+   <div class="kpi"><small>Tension point A</small><b id="va">5,0000 V</b></div>
+   <div class="kpi"><small>Tension point B</small><b id="vb">5,0000 V</b></div>
+   <div class="kpi"><small>Sortie A − B</small><b id="vo" style="color:var(--vio)">0,00 mV</b></div>
+   <div class="kpi"><small>Variation ΔR</small><b id="dr">0,000 Ω</b></div>
+  </div>
+  <div id="form" class="form"></div>
+ </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+ <h2>3. Du pont à l'automate</h2>
+ <svg id="chain" viewBox="0 0 1200 190" aria-label="Chaîne de mesure"></svg>
+ <div id="msg" class="msg"></div>
+</section>
+
+<div class="steps">
+ <div class="step"><span class="n">1</span><b>À vide, le pont est équilibré</b>Les 4 jauges valent 350 Ω. A et B sont à 5 V : la sortie vaut 0 mV.</div>
+ <div class="step"><span class="n">2</span><b>La charge plie la poutre</b>Les jauges du dessus s'étirent (résistance ↑, en rouge), celles du dessous s'écrasent (résistance ↓, en bleu).</div>
+ <div class="step"><span class="n">3</span><b>Le pont se déséquilibre</b>A monte, B descend : une petite tension apparaît entre A et B, proportionnelle au poids.</div>
+ <div class="step"><span class="n">4</span><b>Le transmetteur amplifie</b>0 à 20 mV devient 4 à 20 mA. L'automate lit un nombre et l'affiche en kg.</div>
+</div>
+
+<section class="qcm">
+ <h2>QCM : avez-vous compris ?</h2>
+ <div class="score" id="score">Trouvées 0 / 6</div>
+ <div id="qs"></div>
+</section>
+<p class="sub" style="margin-top:12px;font-size:14px">Valeurs de l'exemple : jauges 350 Ω, alimentation 10 V, cellule 50 kg, sensibilité 2 mV/V. Les déformations sont très exagérées pour être visibles.</p>
+</main>
+
+<script>
+{
+const R0=350,VEX=10,CAP=50,SENS=0.002; // 2 mV/V à 50 kg
+const $=id=>document.getElementById(id);
+const fr=(x,d)=>{let v=+x.toFixed(d);if(Object.is(v,-0)||Math.abs(v)<Math.pow(10,-d)/2)v=0;return v.toFixed(d).replace('.',',').replace('-','−')};
+let m=0,tare=0,anim=true,t=0;
+
+function phys(){
+ const k=SENS*m/CAP;           // ΔR/R
+ const d=R0*k;
+ const R1=R0-d,R2=R0+d,R3=R0-d,R4=R0+d; // R1,R3 comprimées ; R2,R4 étirées
+ const VA=VEX*R4/(R1+R4), VB=VEX*R3/(R2+R3);
+ const vo=(VA-VB)*1000;        // mV
+ const ma=Math.min(20.5,4+16*vo/20);
+ const iw=Math.round(Math.max(0,(ma-4)/16*27648));
+ const kg=(ma-4)/16*CAP-tare; // l'automate ne voit que le courant
+ return {k,d,R1,R2,R3,R4,VA,VB,vo,ma,iw,kg};
+}
+function col(sign,k){ // rouge si étirée, bleu si comprimée
+ const a=Math.min(1,k/SENS);
+ if(a<0.02) return '#8b939d';
+ return sign>0?`rgb(${200+55*a|0},${110-70*a|0},${90-60*a|0})`:`rgb(${90-60*a|0},${130-20*a|0},${200+40*a|0})`;
+}
+
+function drawCell(p){
+ const sag=Math.min(m,60)/50*26; // pixels
+ const over=m>CAP;
+ const y=(x)=>sag*((x-90)/420)**2; // flèche vers le bas côté libre
+ const top=[],bot=[];
+ for(let i=0;i<=40;i++){const x=90+i*420/40;top.push(`${x},${120+y(x)}`);bot.push(`${x},${200+y(x)}`)}
+ const cT=col(1,p.k),cC=col(-1,p.k);
+ const g=(x,yy,c,lab)=>`<rect x="${x-24}" y="${yy}" width="48" height="12" rx="2" fill="${c}" stroke="#333"/><text x="${x}" y="${yy<150?yy-6:yy+28}" text-anchor="middle" font-size="14" font-weight="700">${lab}</text>`;
+ const holeY=160+y(270);
+ const fx=510,fy=120+y(510);
+ const boxes=m>0?`<rect x="${fx-85}" y="${fy-30-Math.min(70,20+m*1.4)}" width="110" height="${Math.min(70,20+m*1.4)}" rx="4" fill="#d9a566" stroke="#111" stroke-width="2"/><text x="${fx-30}" y="${fy-38}" text-anchor="middle" font-size="16" font-weight="800" fill="#4a2c0c">${fr(m,1)} kg</text>`:'';
+ $('cell').innerHTML=`
+ <rect x="20" y="280" width="560" height="22" fill="#6b7380"/>
+ <rect x="40" y="110" width="60" height="170" fill="#8b939d" stroke="#111" stroke-width="2"/>
+ <text x="70" y="320" text-anchor="middle" font-size="13" fill="var(--mut)">fixé au bâti</text>
+ <path d="M90,120 L${top.join(' L')} L${bot.slice().reverse().join(' L')} Z" fill="#cdd3d9" stroke="#111" stroke-width="2"/>
+ <ellipse cx="270" cy="${holeY}" rx="88" ry="22" fill="var(--card)" stroke="#111" stroke-width="2"/>
+ ${g(195,108+y(195),cT,'J2 étirée')}${g(345,108+y(345),cC,'J1 comprimée')}
+ ${g(195,200+y(195),cC,'J3 comprimée')}${g(345,200+y(345),cT,'J4 étirée')}
+ <rect x="${fx-58}" y="${fy-30}" width="54" height="30" fill="#8b939d" stroke="#111" stroke-width="2"/>
+ ${boxes}
+ ${m>0?`<line x1="560" y1="${fy-90}" x2="560" y2="${fy-36}" stroke="${over?'#d98a00':'#d0342c'}" stroke-width="4"/><polygon points="552,${fy-40} 568,${fy-40} 560,${fy-26}" fill="${over?'#d98a00':'#d0342c'}"/><text x="568" y="${fy-70}" font-size="14" font-weight="700" fill="${over?'#d98a00':'#d0342c'}">F</text>`:''}
+ <text x="300" y="260" text-anchor="middle" font-size="13" fill="var(--mut)">flèche réelle : quelques micromètres (ici exagérée)</text>`;
+}
+
+function drawBridge(p){
+ // nœuds
+ const T=[260,40],L=[90,200],Rr=[430,200],B=[260,360];
+ const res=(a,b,c,lab,val)=>{const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
+  return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="var(--ink)" stroke-width="2.5"/>
+  <g transform="translate(${mx},${my}) rotate(${ang})"><rect x="-38" y="-13" width="76" height="26" rx="4" fill="${c}" stroke="var(--ink)" stroke-width="2"/></g>
+  <text x="${mx+(mx<260?-70:70)}" y="${my-6}" text-anchor="middle" font-size="15" font-weight="800">${lab}</text>
+  <text x="${mx+(mx<260?-70:70)}" y="${my+13}" text-anchor="middle" font-size="13">${fr(val,3)} Ω</text>`};
+ const cT=col(1,p.k),cC=col(-1,p.k);
+ const vo=p.vo, needle=Math.max(-1,Math.min(1,vo/22))*70;
+ // points de courant
+ let dots='';
+ if(anim){for(let i=0;i<5;i++){const f=((t*0.25+i/5)%1);
+   const path=(a,b,c)=>{const q=f<0.5?[a[0]+(b[0]-a[0])*f*2,a[1]+(b[1]-a[1])*f*2]:[b[0]+(c[0]-b[0])*(f-0.5)*2,b[1]+(c[1]-b[1])*(f-0.5)*2];return `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#f0b400"/>`};
+   dots+=path(T,L,B)+path(T,Rr,B);}}
+ $('bridge').innerHTML=`
+ ${res(T,L,cC,'J1',p.R1)}${res(T,Rr,cT,'J2',p.R2)}${res(Rr,B,cC,'J3',p.R3)}${res(L,B,cT,'J4',p.R4)}
+ ${dots}
+ <line x1="260" y1="40" x2="260" y2="14" stroke="#d0342c" stroke-width="3"/><text x="272" y="20" font-size="14" font-weight="700" fill="#d0342c">+10 V</text>
+ <line x1="260" y1="360" x2="260" y2="388" stroke="#1c5fa8" stroke-width="3"/><text x="272" y="390" font-size="14" font-weight="700" fill="#1c5fa8">0 V</text>
+ <circle cx="90" cy="200" r="7" fill="var(--vio)"/><text x="62" y="205" text-anchor="end" font-size="16" font-weight="800" fill="var(--vio)">A</text>
+ <circle cx="430" cy="200" r="7" fill="var(--vio)"/><text x="458" y="205" font-size="16" font-weight="800" fill="var(--vio)">B</text>
+ <path d="M90,200 L90,250 L205,250" fill="none" stroke="var(--vio)" stroke-width="2" stroke-dasharray="5 4"/>
+ <path d="M430,200 L430,250 L315,250" fill="none" stroke="var(--vio)" stroke-width="2" stroke-dasharray="5 4"/>
+ <rect x="205" y="200" width="110" height="80" rx="10" fill="var(--bg)" stroke="var(--vio)" stroke-width="2.5"/>
+ <path d="M220,262 A45,45 0 0 1 300,262" fill="none" stroke="var(--line)" stroke-width="3"/>
+ <line x1="260" y1="266" x2="${260+Math.sin(needle*Math.PI/180)*40}" y2="${266-Math.cos(needle*Math.PI/180)*40}" stroke="var(--vio)" stroke-width="3"/>
+ <text x="260" y="218" text-anchor="middle" font-size="12" font-weight="700" fill="var(--vio)">mV</text>
+ <text x="260" y="298" text-anchor="middle" font-size="15" font-weight="800" fill="var(--vio)">${fr(vo,2)} mV</text>`;
+ $('form').innerHTML=`<div class="c">Chaque côté du pont est un diviseur de tension : la tension du point se lit sur la résistance du bas.</div>
+ <div><span class="f">VA = U × J4 / (J1 + J4)</span> = 10 × ${fr(p.R4,3)} / (${fr(p.R1,3)} + ${fr(p.R4,3)}) = <b>${fr(p.VA,4)} V</b></div>
+ <div><span class="f">VB = U × J3 / (J2 + J3)</span> = 10 × ${fr(p.R3,3)} / (${fr(p.R2,3)} + ${fr(p.R3,3)}) = <b>${fr(p.VB,4)} V</b></div>
+ <div><span class="f">Vs = VA − VB</span> = ${fr(p.VA,4)} − ${fr(p.VB,4)} = <b>${fr(p.vo,2)} mV</b></div>
+ <div class="c">Raccourci pour un pont complet (4 jauges actives) : Vs = U × ΔR / R = 10 × ${fr(p.d,3)} / 350 = ${fr(p.vo,2)} mV</div>`;
+ $('va').textContent=fr(p.VA,4)+' V';$('vb').textContent=fr(p.VB,4)+' V';
+ $('vo').textContent=fr(vo,2)+' mV';$('dr').textContent=(p.d>0?'± ':'')+fr(p.d,3)+' Ω';
+}
+
+function drawChain(p){
+ const over=m>CAP;
+ const box=(x,w,t1,t2,c,bg)=>`<rect x="${x}" y="40" width="${w}" height="100" rx="12" fill="${bg}" stroke="${c}" stroke-width="2.5"/><text x="${x+w/2}" y="74" text-anchor="middle" font-size="18" font-weight="800" fill="${c}">${t1}</text><text x="${x+w/2}" y="110" text-anchor="middle" font-size="22" font-weight="800">${t2}</text>`;
+ const arr=(x1,x2,lab,c)=>`<line x1="${x1}" y1="90" x2="${x2-12}" y2="90" stroke="${c}" stroke-width="3"/><polygon points="${x2-14},82 ${x2},90 ${x2-14},98" fill="${c}"/><text x="${(x1+x2)/2}" y="78" text-anchor="middle" font-size="14" font-weight="700" fill="${c}">${lab}</text>`;
+ $('chain').innerHTML=`
+ ${box(10,220,'Pont (cellule)',fr(p.vo,2)+' mV','#6a3fb5','light-dark(#f3f0fa,#231d33)')}
+ ${arr(230,300,'mV','#6a3fb5')}
+ ${box(300,250,'Transmetteur',fr(p.ma,2)+' mA','#1c5fa8','light-dark(#eaf2fb,#16273a)')}
+ ${arr(550,620,'4-20 mA','#1c5fa8')}
+ ${box(620,250,'Automate %IW',String(p.iw),'#1a7a5c','light-dark(#e7f5ed,#13281e)')}
+ ${arr(870,940,'échelle','#1a7a5c')}
+ <rect x="940" y="40" width="250" height="100" rx="12" fill="#0f1720" stroke="#555" stroke-width="2"/>
+ <text x="1065" y="70" text-anchor="middle" font-size="15" fill="#9fb3c8">IHM ${tare?'(tare active)':''}</text>
+ <text x="1065" y="115" text-anchor="middle" font-size="34" font-weight="800" fill="${over?'#ffb020':'#5cff8f'}" style="font-family:monospace">${fr(p.kg,2)} kg</text>
+ <text x="125" y="170" text-anchor="middle" font-size="13" fill="var(--mut)">0 à 20 mV pour 0 à 50 kg</text>
+ <text x="425" y="170" text-anchor="middle" font-size="13" fill="var(--mut)">4 mA = 0 kg ; 20 mA = 50 kg</text>
+ <text x="745" y="170" text-anchor="middle" font-size="13" fill="var(--mut)">0 à 27 648 (Siemens)</text>`;
+ const msg=$('msg');
+ msg.className='msg'+(over?' w':'');
+ msg.innerHTML=m===0?'<b>Pont équilibré :</b> les 4 jauges valent 350 Ω, A et B sont tous les deux à 5 V. La sortie vaut 0 mV et le transmetteur envoie 4 mA.'
+  :over?`<b>Surcharge :</b> ${fr(m,1)} kg dépasse la charge nominale de 50 kg. Le signal sature (20,5 mA maxi) : l'automate affiche une valeur fausse, et le métal risque de se déformer pour toujours : la cellule serait faussée.`
+  :`<b>${fr(m,1)} kg :</b> chaque jauge change de seulement ${fr(p.d,3)} Ω sur 350 Ω (${fr(p.k*100,3)} %). Le pont transforme cette minuscule variation en ${fr(p.vo,2)} mV, soit ${fr(p.ma,2)} mA.`+(tare?` La tare de ${fr(tare,1)} kg est retirée de l'affichage.`:'');
+}
+
+function render(){const p=phys();$('massTxt').textContent=fr(m,1)+' kg';$('brut').textContent=fr(m,2)+' kg';$('tareK').textContent=fr(tare,2)+' kg';$('net').textContent=fr(p.kg,2)+' kg';$('net').style.color=m>CAP?'#ffb020':'#5cff8f';$('tare').classList.toggle('on',!!tare);drawCell(p);drawBridge(p);drawChain(p)}
+$('mass').addEventListener('input',e=>{m=+e.target.value;render()});
+document.querySelectorAll('[data-m]').forEach(b=>b.addEventListener('click',()=>{m=+b.dataset.m;$('mass').value=m;render()}));
+$('tare').addEventListener('click',()=>{tare=Math.min(m,CAP);render()});
+$('add').addEventListener('click',()=>{m=Math.min(60,m+10);$('mass').value=m;render()});
+$('untare').addEventListener('click',()=>{tare=0;render()});
+$('slow').addEventListener('click',e=>{anim=!anim;e.target.classList.toggle('on',anim);e.target.setAttribute('aria-pressed',anim);render()});
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(reduce){anim=false;$('slow').classList.remove('on')}
+let last=0;
+function loop(ts){if(anim&&ts-last>50){t+=0.05;last=ts;drawBridge(phys())}requestAnimationFrame(loop)}
+render();requestAnimationFrame(loop);
+
+// QCM
+const Q=[
+ ["À vide, que vaut la tension de sortie du pont ?",["5 V","0 mV","20 mA"],1],
+ ["Quand la poutre plie, une jauge étirée voit sa résistance…",["augmenter","diminuer","rester à 350 Ω"],0],
+ ["Pour 50 kg, quelle tension donne le pont (2 mV/V, 10 V) ?",["2 mV","20 mV","10 V"],1],
+ ["Pourquoi faut-il un transmetteur entre la cellule et l'automate ?",["Le signal en mV est trop faible","La cellule donne déjà du 4-20 mA","Pour alimenter l'automate"],0],
+ ["À quoi sert la tare ?",["À retirer le poids du contenant de l'affichage","À augmenter la portée","À calibrer le transmetteur en usine"],0],
+ ["Que risque-t-on avec une surcharge à 58 kg sur une cellule de 50 kg ?",["Rien, la mesure reste juste","Une déformation définitive de la cellule","Une sortie à 0 mA"],1]];
+const found=new Set();
+$('qs').innerHTML=Q.map((q,i)=>`<div class="q"><p>${i+1}. ${q[0]}</p><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-o="${j}">${o}</button>`).join('')}</div><div class="fb" id="fb${i}"></div></div>`).join('');
+$('qs').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q,j=+b.dataset.o;
+ if(j===Q[i][2]){b.classList.add('good');$('fb'+i).textContent='Bonne réponse.';found.add(i);$('score').textContent=`Trouvées ${found.size} / ${Q.length}`}
+ else{b.classList.add('bad');$('fb'+i).textContent='Faux. Essayez une autre réponse.'}});
+}
+</script>
+</body>
+</html>
