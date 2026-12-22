@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moteur triphasé : deux sens de rotation</title>
+<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur asynchrone triphasé par permutation de deux phases avec deux contacteurs KM1 et KM2 commandés par un automate. On voit le courant dans les trois phases, le moteur tourner, le courant de démarrage, le verrouillage, la temporisation et le court-circuit. Quiz de 6 questions.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#1b2430,#e8edf5);--mut:light-dark(#5a6472,#a3adbb);--card:light-dark(#f3f6fb,#1a2232);--line:light-dark(#d6dde8,#2c3647);--blue:light-dark(#1f4e9c,#7fa8ec);--p1:#a0522d;--p2:light-dark(#111,#f0f0f0);--p3:#8e98a3;--red:#c0392b;--ok:#1e8449;--wire:light-dark(#2a2f38,#c9d1dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:#1f4e9c;color:#fff;padding:22px 20px 18px}
+header h1{margin:0 auto;max-width:1240px;font-size:clamp(26px,4vw,40px);line-height:1.1}
+header p{margin:8px auto 0;max-width:1240px;font-size:17px;opacity:.92}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Segoe UI",Arial,sans-serif}
+.w{stroke:var(--wire);stroke-width:3;stroke-linecap:round;fill:none}
+.w.P1{stroke:var(--p1);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+.w.P2{stroke:var(--p2);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+.w.P3{stroke:var(--p3);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+.w.V{stroke:var(--ok);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media(prefers-reduced-motion:reduce){.w.P1,.w.P2,.w.P3,.w.V{animation:none;stroke-dasharray:none}}
+.t{fill:var(--ink);font-weight:600}
+.tb{fill:var(--blue);font-weight:700}
+.tr{fill:var(--red);font-weight:700}
+.dot{fill:var(--wire)}
+.term{fill:var(--bg);stroke:var(--wire);stroke-width:3}
+.coil{fill:var(--bg);stroke:var(--wire);stroke-width:3;transition:fill .2s}
+.coil.on{fill:#6fa8ff}
+.api{fill:var(--card);stroke:var(--blue);stroke-width:3;transition:fill .2s}
+.api.on{fill:#7ddc9a}
+.box{fill:light-dark(#eef3fb,#172034);stroke:var(--blue);stroke-width:3}
+.q1{fill:var(--bg);stroke:var(--wire);stroke-width:3}
+.q1.trip{fill:#ffb3a8;stroke:var(--red)}
+h2{font-size:20px;margin:0 0 10px;color:var(--blue)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+button{font:inherit;font-weight:600;min-height:46px;border-radius:10px;border:2px solid var(--blue);background:var(--bg);color:var(--ink);cursor:pointer;padding:6px 10px}
+button:hover{background:light-dark(#e6eefb,#1d2a44)}
+button:focus-visible,input:focus-visible{outline:3px solid #f39c12;outline-offset:2px}
+button.s1{border-color:var(--ok)}button.s2{border-color:#8e44ad}
+button.stop{border-color:var(--wire)}
+button.bug{border-color:var(--red);color:var(--red)}
+button.reset{border-color:var(--red);background:#fdecea;color:#7b1d12;grid-column:1/-1}
+button.reset[hidden]{display:none}
+.cks{display:flex;flex-wrap:wrap;gap:0 28px}
+label.ck{display:flex;flex:1 1 320px;gap:10px;align-items:flex-start;margin-top:10px;font-size:15px;cursor:pointer}
+label.ck input{width:22px;height:22px;flex:none;margin-top:1px}
+#msg{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fff,#111a2a);border:2px solid var(--line);min-height:78px;font-size:15.5px}
+#msg.warn{border-color:#f39c12;background:light-dark(#fff6e5,#2c2412)}
+#msg.err{border-color:var(--red);background:light-dark(#fdecea,#341716)}
+#msg.ok{border-color:var(--ok)}
+.motor{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.mut{color:var(--mut);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:8px}
+.leg span::before{content:"";display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+section.quiz{margin-top:26px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.q p{margin:0 0 10px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border-width:2px;border-color:var(--line);font-weight:500;text-align:left}
+.opts button.good{background:#d4f5df;border-color:var(--ok);color:#0d4d24}
+.opts button.bad{background:#fde0dc;border-color:var(--red);color:#7b1d12}
+.ex{margin-top:8px;font-size:15px;color:var(--ok);font-weight:600}
+#score{font-size:18px;font-weight:700;color:var(--blue)}
+.ret{margin-top:18px}
+.ret ul{margin:6px 0 0;padding-left:20px}
+#amp{transition:fill .2s}
+header a{color:#fff}
+</style>
+</head>
+<body>
+<header>
+<h1>Moteur triphasé : deux sens de rotation</h1>
+<p>On inverse le sens en permutant deux phases. Pilotez KM1 et KM2 depuis l'automate et regardez le champ tournant changer de sens. <a href="moteur-mono-2-sens.html">Voir aussi le moteur monophasé</a></p>
+</header>
+<main>
+<div class="grid">
+  <div class="panel">
+    <svg id="sch" viewBox="20 20 1580 690" role="img" aria-label="Schéma de puissance et de commande"></svg>
+    <div class="leg"><span style="--c:var(--p1)">L1 (marron)</span><span style="--c:var(--p2)">L2 (noir)</span><span style="--c:var(--p3)">L3 (gris)</span><span style="--c:var(--ok)">commande 24 V</span></div>
+  </div>
+  <div class="panel">
+      <h2>Le programme de l'automate</h2>
+      <div class="btns">
+        <button class="s1" id="b1">Sens 1 (Q0.0)</button>
+        <button class="s2" id="b2">Sens 2 (Q0.1)</button>
+        <button class="stop" id="b0">Arrêt</button>
+        <button class="bug" id="bb">Bug : Q0.0 et Q0.1 ensemble</button>
+        <button class="reset" id="br" hidden>Réarmer le disjoncteur Q1</button>
+      </div>
+      <div class="cks"><label class="ck"><input type="checkbox" id="lock" checked> <span><b>Verrouillage électrique</b> : contact NF de l'autre contacteur avant chaque bobine</span></label>
+      <label class="ck"><input type="checkbox" id="tempo" checked> <span><b>Temporisation</b> : le programme attend l'arrêt du moteur avant d'inverser</span></label></div>
+      <div id="msg">Appuyez sur « Sens 1 » ou « Sens 2 ».</div>
+  </div>
+</div>
+
+<section class="quiz">
+  <h2>Quiz : 6 questions</h2>
+  <div id="score">Trouvées : 0 / 6</div>
+  <div id="qz"></div>
+  <div class="panel ret">
+    <h2>À retenir</h2>
+    <ul>
+      <li>On inverse un moteur triphasé en <b>permutant deux phases</b> (ici L1 et L3). L2 ne bouge pas.</li>
+      <li>KM1 et KM2 ne doivent <b>jamais</b> être fermés ensemble : court-circuit entre L1 et L3. D'où le <b>verrouillage</b> par contacts NF.</li>
+      <li>Inverser en marche, c'est un <b>freinage en contre-courant</b> : gros pic de courant et choc mécanique. On attend l'arrêt (temporisation).</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', svg=document.getElementById('sch');
+const el=(tag,a,txt,par)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;(par||svg).appendChild(e);return e};
+const W={};
+const wire=(g,x1,y1,x2,y2)=>{const e=el('line',{x1,y1,x2,y2,class:'w'});(W[g]=W[g]||[]).push(e);return e};
+const T=(x,y,t,cls='t',sz=20,anc='middle')=>el('text',{x,y,class:cls,'font-size':sz,'text-anchor':anc},t);
+const dot=(x,y)=>el('circle',{cx:x,cy:y,r:6,class:'dot'});
+const blades={};
+const PC={P1:'#a0522d',P2:'#333',P3:'#8e98a3'};
+// ---------- PUISSANCE ----------
+T(480,40,'Circuit de puissance (400 V triphasé)','tb',24);
+const RY={P1:60,P2:100,P3:140};
+[['P1','L1'],['P2','L2'],['P3','L3']].forEach(([p,n])=>{wire(p,150,RY[p],980,RY[p]);wire(p+'in',70,RY[p],92,RY[p]);T(48,RY[p]+8,n,'t',24)});
+const q1=el('rect',{x:92,y:40,width:58,height:120,class:'q1'}); T(121,108,'Q1','t',20);
+const YC=172,YU=290,YV=330,YW=370;
+const poles=[ // contactor, x, phase, dest y, group, label
+ ['km1',230,'P1',YU,'k1u','L1→U'],['km1',300,'P2',YV,'k1v','L2→V'],['km1',370,'P3',YW,'k1w','L3→W'],
+ ['km2',560,'P1',YW,'k2w','L1→W'],['km2',630,'P2',YV,'k2v','L2→V'],['km2',700,'P3',YU,'k2u','L3→U']];
+poles.forEach(([k,x,p,y1,g,lab])=>{
+  const y0=RY[p]; dot(x,y0); wire(g,x,y0,x,YC); wire(g,x,YC+48,x,y1); dot(x,y1);
+  const b=el('line',{x1:x,y1:YC+48,x2:x-22,y2:YC+4,class:'w'}); (blades[k]=blades[k]||[]).push([b,x]); W[g].push(b);
+  const lt=T(x+6,YC+76,lab,'t',15,'start'); lt.style.fill=PC[p]; lt.style.fontWeight='700';
+});
+el('line',{x1:208,y1:YC+26,x2:360,y2:YC+26,stroke:'#888','stroke-width':2,'stroke-dasharray':'6 5'});
+el('line',{x1:538,y1:YC+26,x2:690,y2:YC+26,stroke:'#888','stroke-width':2,'stroke-dasharray':'6 5'});
+T(392,YC+22,'KM1','tb',22,'start'); T(392,YC+46,'sens 1','tb',17,'start');
+T(712,YC+22,'KM2','tb',22,'start'); T(712,YC+46,'sens 2','tb',17,'start');
+const XU=800,XV=870,XW=940,YT=440;
+wire('U',230,YU,XU,YU); wire('U',XU,YU,XU,YT);
+wire('V',300,YV,XV,YV); wire('V',XV,YV,XV,YT);
+wire('W',370,YW,XW,YW); wire('W',XW,YW,XW,YT);
+T(470,YU-10,'U','t',18); T(470,YV-10,'V','t',18); T(470,YW-10,'W','t',18);
+el('rect',{x:740,y:418,width:260,height:282,rx:22,class:'box'});
+[XU,XV,XW].forEach(x=>el('circle',{cx:x,cy:YT,r:9,class:'term'}));
+T(XU+12,YT+30,'U','t',16,'start'); T(XV+12,YT+30,'V','t',16,'start'); T(XW+12,YT+30,'W','t',16,'start');
+// enroulements en étoile
+const SX=870,SY=620;
+const coilV=(x,y1,y2)=>{const n=4,h=(y2-y1)/n;let d=`M${x},${y1}`;for(let i=0;i<n;i++)d+=` a${h/2},${h/2} 0 0 1 0,${h}`;return d};
+['U','V','W'].forEach((g,i)=>{const x=[XU,XV,XW][i];wire(g,x,YT+9,x,480);const c=el('path',{d:coilV(x,480,560),class:'w'});W[g].push(c);wire(g,x,560,x,580);wire(g,x,580,SX,SY)});
+dot(SX,SY); T(SX+16,SY+6,'étoile','t',15,'start');
+T(870,688,'M 3~','tb',22);
+const rotT=T(870,658,'','tb',17);
+// ---------- MOTEUR (vue) ----------
+el('circle',{cx:250,cy:560,r:112,fill:'#d9e2ef',stroke:'#1f4e9c','stroke-width':6});
+el('circle',{cx:250,cy:560,r:84,fill:'#9fb3cf'});
+const rot=el('g',{});
+[['M250 560 L250 485 A75 75 0 0 1 302 506 Z','#1f4e9c'],['M250 560 L250 635 A75 75 0 0 1 198 614 Z','#1f4e9c'],['M250 560 L325 560 A75 75 0 0 1 304 612 Z','#a0522d'],['M250 560 L175 560 A75 75 0 0 1 196 508 Z','#a0522d']].forEach(([d,f])=>el('path',{d,fill:f},null,rot));
+el('circle',{cx:250,cy:560,r:14,fill:'#222'});
+const rpmT=T(390,540,'0 tr/min','t',40,'start'); rpmT.style.fontWeight='700';
+const dirT=T(390,578,"à l'arrêt",'t',22,'start'); dirT.style.fontWeight='500';
+const ampT=T(390,620,'Courant : 0 In','t',22,'start'); ampT.id='amp';
+// ---------- COMMANDE ----------
+T(1320,40,"Commande par l'automate (24 V DC)",'tb',24);
+wire('zero',1080,560,1520,560); T(1530,568,'0 V','t',22,'start');
+const ctl={};
+[[1200,'Q0.0','KM2','KM1','c1'],[1440,'Q0.1','KM1','KM2','c2']].forEach(([x,q,nc,cl,g])=>{
+  const api=el('rect',{x:x-60,y:60,width:120,height:56,rx:8,class:'api'}); T(x,96,'API '+q,'tb',22);
+  wire(g+'a',x,116,x,210);
+  el('line',{x1:x,y1:210,x2:x+24,y2:210,stroke:'var(--wire)','stroke-width':3});
+  const ncb=el('line',{x1:x,y1:258,x2:x+22,y2:206,class:'w'}); W[g+'a'].push(ncb);
+  const byp=el('line',{x1:x-30,y1:200,x2:x-30,y2:268,stroke:'#c0392b','stroke-width':3,'stroke-dasharray':'5 5',visibility:'hidden'});
+  const bypt=T(x-36,236,'shunté','tr',14,'end'); bypt.setAttribute('visibility','hidden');
+  wire(g+'b',x,258,x,350);
+  T(x+34,236,nc,'tr',22,'start'); T(x+34,260,'(NF)','tr',17,'start');
+  const coil=el('rect',{x:x-32,y:350,width:64,height:50,class:'coil'}); T(x+46,383,cl,'tb',22,'start');
+  wire(g+'c',x,400,x,560); dot(x,560);
+  ctl[g]={api,ncb,byp,bypt,coil,x};
+});
+// ---------- ÉTAT ----------
+const S={o0:false,o1:false,km1:false,km2:false,lock:true,tempo:true,speed:0,pending:0,trip:false,ang:0,warn:'',amp:0};
+const $=id=>document.getElementById(id);
+const msg=(t,c='')=>{const m=$('msg');m.innerHTML=t;m.className=c};
+const lockEl=$('lock'),tempoEl=$('tempo');
+lockEl.onchange=()=>{S.lock=lockEl.checked;msg(S.lock?'Verrouillage remis : chaque bobine passe par le contact NF de l\'autre contacteur.':'<b>Verrouillage retiré</b> : plus rien n\'empêche KM1 et KM2 de coller ensemble. Essayez le bouton « Bug ».','warn')};
+tempoEl.onchange=()=>{S.tempo=tempoEl.checked;msg(S.tempo?'Temporisation active : pour changer de sens, le programme coupe, attend l\'arrêt, puis relance.':'<b>Temporisation retirée</b> : le programme inverse tout de suite. Lancez un sens, puis demandez l\'autre pendant que le moteur tourne.','warn')};
+function request(d){
+  if(S.trip){msg('Le disjoncteur Q1 a déclenché : réarmez-le d\'abord.','err');return}
+  const running=Math.abs(S.speed)>0.03, opp=running&&Math.sign(S.speed)!==(d===1?1:-1);
+  if(S.tempo&&(opp||(d===1?S.o1:S.o0))){S.o0=S.o1=false;S.pending=d;msg(`Temporisation : le programme coupe ${d===1?'KM2':'KM1'}, attend l'arrêt du moteur, puis active ${d===1?'Q0.0 (KM1)':'Q0.1 (KM2)'}.`,'warn');return}
+  S.pending=0;S.warn='';
+  if(!S.tempo&&opp){S.warn='x';msg('<b>Inversion en marche</b> : le champ tournant change de sens alors que le rotor tourne encore. Le moteur <b>freine brutalement</b> (contre-courant) puis repart dans l\'autre sens. Pic de courant ≈ 7 In et choc mécanique : on préfère attendre l\'arrêt.','warn')}
+  else msg(d===1?'Q0.0 active <b>KM1</b> : L1→U, L2→V, L3→W. Le champ tourne dans l\'ordre U-V-W → <b>sens 1</b>.':'Q0.1 active <b>KM2</b> : L1→W, L2→V, L3→U. <b>L1 et L3 sont permutées</b>, le champ tourne dans l\'ordre W-V-U → <b>sens 2</b>.','ok');
+  S.o0=d===1;S.o1=d===2;
+}
+$('b1').onclick=()=>request(1);
+$('b2').onclick=()=>request(2);
+$('b0').onclick=()=>{S.o0=S.o1=false;S.pending=0;msg('Arrêt : les deux sorties sont à 0, le moteur ralentit en roue libre.')};
+$('bb').onclick=()=>{if(S.trip){msg('Réarmez d\'abord Q1.','err');return}S.pending=0;S.o0=S.o1=true;
+  msg(S.lock?'Le programme active <b>les deux sorties</b>… mais le verrouillage bloque : le contacteur déjà collé (ou KM1) ouvre son NF et l\'autre bobine reste sans courant. <b>Pas de court-circuit.</b>':'Le programme active les deux sorties et <b>sans verrouillage</b> les deux contacteurs collent…','warn')};
+$('br').onclick=()=>{S.trip=false;S.o0=S.o1=false;msg('Q1 réarmé. Les sorties sont à 0.');};
+function step(dt){
+  if(S.trip){S.km1=S.km2=false}
+  else if(S.lock){
+    if(S.km1&&S.o0){S.km2=false}else if(S.km2&&S.o1){S.km1=false}
+    else{S.km1=S.o0;S.km2=S.o1&&!S.km1}
+  }else{S.km1=S.o0;S.km2=S.o1}
+  if(S.km1&&S.km2){S.trip=true;S.km1=S.km2=false;S.o0=S.o1=false;
+    msg('<b>Court-circuit !</b> KM1 met L1 sur U et KM2 met L3 sur U : deux phases se touchent. Le disjoncteur <b>Q1 déclenche</b>. C\'est pour ça qu\'on met un verrouillage.','err')}
+  const on=S.km1||S.km2;
+  if(on){const d=S.km1?1:-1;S.speed+=(d-S.speed)*Math.min(1,dt*1.3);S.amp=1+6*Math.min(1,Math.abs(d-S.speed)*1.15)}
+  else{S.speed-=S.speed*Math.min(1,dt*0.9);if(Math.abs(S.speed)<0.004)S.speed=0;S.amp=0}
+  if(S.pending&&Math.abs(S.speed)<0.03){const d=S.pending;S.pending=0;S.o0=d===1;S.o1=d===2;S.warn='';
+    msg(`Moteur arrêté : le programme active ${d===1?'Q0.0 → KM1, sens 1':'Q0.1 → KM2, sens 2 (L1 et L3 permutées)'}. Le moteur repart dans l'autre sens.`,'ok')}
+  S.ang+=S.speed*dt*900;
+}
+function cls(g,c){(W[g]||[]).forEach(e=>e.setAttribute('class','w'+(c?' '+c:'')))}
+function draw(){
+  const live=!S.trip;
+  ['P1','P2','P3'].forEach(p=>{cls(p,live?p:'');cls(p+'in',live?p:'')});
+  ['km1','km2'].forEach(k=>blades[k].forEach(([b,x])=>{const c=S[k];b.setAttribute('x2',c?x:x-22);b.setAttribute('y2',c?YC:YC+4)}));
+  cls('k1u',S.km1?'P1':'');cls('k1v',S.km1?'P2':'');cls('k1w',S.km1?'P3':'');
+  cls('k2w',S.km2?'P1':'');cls('k2v',S.km2?'P2':'');cls('k2u',S.km2?'P3':'');
+  cls('U',S.km1?'P1':S.km2?'P3':''); cls('V',(S.km1||S.km2)?'P2':''); cls('W',S.km1?'P3':S.km2?'P1':'');
+  rotT.textContent=S.km1?'U = L1, V = L2, W = L3':S.km2?'U = L3, V = L2, W = L1':'';
+  q1.setAttribute('class','q1'+(S.trip?' trip':''));
+  [['c1',S.o0,S.km2,S.km1],['c2',S.o1,S.km1,S.km2]].forEach(([g,o,other,me])=>{
+    const c=ctl[g];c.api.setAttribute('class','api'+(o?' on':''));
+    const ncOpen=S.lock&&other;
+    c.ncb.setAttribute('x2',ncOpen?c.x-18:c.x+22);c.ncb.setAttribute('y2',ncOpen?214:206);
+    c.byp.setAttribute('visibility',S.lock?'hidden':'visible');c.bypt.setAttribute('visibility',S.lock?'hidden':'visible');
+    cls(g+'a',o?'V':''); const pass=o&&(!S.lock||!other); cls(g+'b',pass?'V':''); cls(g+'c',me?'V':'');
+    c.coil.setAttribute('class','coil'+(me?' on':''));
+  });
+  rot.setAttribute('transform',`rotate(${S.ang%360} 250 560)`);
+  const r=Math.round(Math.abs(S.speed)*1440);
+  rpmT.textContent=r+' tr/min';
+  dirT.textContent=r<5?'à l\'arrêt':(S.speed>0?'↻ sens 1 (horaire)':'↺ sens 2 (anti-horaire)');
+  ampT.textContent='Courant : '+S.amp.toFixed(1).replace('.',',')+' In'+(S.amp>3?'  ⚠ appel de courant':'');
+  ampT.style.fill=S.amp>3?'#c0392b':'';
+  $('br').hidden=!S.trip;
+}
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+// ---------- QUIZ ----------
+const Q=[
+ ['Pour inverser le sens d\'un moteur triphasé, on…',['permute deux phases','permute les trois phases','inverse le neutre'],0,'Permuter deux phases inverse l\'ordre des phases, donc le sens du champ tournant.'],
+ ['On branche L1→V, L2→W, L3→U (les trois phases décalées). Le moteur…',['tourne dans le même sens','tourne dans l\'autre sens','ne démarre pas'],0,'Décaler les trois phases garde le même ordre (L1, L2, L3 se suivent toujours) : le sens ne change pas.'],
+ ['Que se passe-t-il si KM1 et KM2 se ferment en même temps ?',['Court-circuit entre L1 et L3 : Q1 déclenche','Le moteur s\'arrête doucement','Le moteur tourne deux fois plus vite'],0,'KM1 met L1 sur U et KM2 met L3 sur U : deux phases se touchent.'],
+ ['Sans temporisation, on demande l\'autre sens moteur lancé. Il…',['freine brutalement puis repart dans l\'autre sens','continue dans son sens','s\'arrête et ne redémarre plus'],0,'C\'est le freinage en contre-courant : gros pic de courant et choc mécanique.'],
+ ['Au démarrage, un moteur asynchrone triphasé appelle environ…',['5 à 8 fois son courant nominal','son courant nominal','la moitié de son courant nominal'],0,'D\'où le choix des protections (disjoncteur moteur courbe D, relais thermique).'],
+ ['Et pour inverser un moteur monophasé ?',['On inverse l\'enroulement auxiliaire','On permute la phase et le neutre','On ajoute une troisième phase'],0,'En monophasé, c\'est l\'auxiliaire (avec son condensateur) qui donne le sens.']];
+const qz=$('qz');let found=0;
+Q.forEach(([q,opts,good,ex],i)=>{
+  const order=opts.map((o,j)=>j).sort(()=>Math.random()-.5);
+  const d=document.createElement('div');d.className='q';
+  const p=document.createElement('p');p.textContent=(i+1)+'. '+q;d.appendChild(p);
+  const o=document.createElement('div');o.className='opts';d.appendChild(o);
+  const e=document.createElement('div');e.className='ex';d.appendChild(e);
+  let done=false;
+  order.forEach(j=>{const b=document.createElement('button');b.textContent=opts[j];o.appendChild(b);
+    b.onclick=()=>{if(done)return;if(j===good){b.className='good';e.textContent='✓ '+ex;done=true;found++;$('score').textContent=`Trouvées : ${found} / ${Q.length}`}else{b.className='bad'}}});
+  qz.appendChild(d);
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
