@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moteur monophasé : deux sens de rotation</title>
-<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur monophasé à condensateur avec deux contacteurs KM1 et KM2 commandés par un automate. On active les sorties Q0.0 et Q0.1, on voit le courant circuler dans le schéma, le moteur tourner, le verrouillage électrique et la temporisation, et on peut provoquer un court-circuit. Quiz de 6 questions à la fin.">
+<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur monophasé à condensateur avec deux contacteurs KM1 et KM2 commandés par un automate. On active les sorties Q0.0 et Q0.1, on voit le courant circuler dans le schéma, le moteur tourner, le verrouillage électrique et la temporisation, et on peut provoquer un court-circuit. Quiz de 5 questions à la fin.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#1b2430,#e8edf5);--mut:light-dark(#5a6472,#a3adbb);--card:light-dark(#f3f6fb,#1a2232);--line:light-dark(#d6dde8,#2c3647);--blue:light-dark(#1f4e9c,#7fa8ec);--ph:#e67e22;--ne:#2e86de;--red:#c0392b;--ok:#1e8449;--wire:light-dark(#2a2f38,#c9d1dc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -100,8 +100,8 @@ header a{color:#fff}
 </div>
 
 <section class="quiz">
-  <h2>Quiz : 6 questions</h2>
-  <div id="score">Trouvées : 0 / 6</div>
+  <h2>Quiz : 5 questions</h2>
+  <div id="score">Trouvées : 0 / 5</div>
   <div id="qz"></div>
   <div class="panel ret">
     <h2>À retenir</h2>
@@ -268,8 +268,7 @@ const Q=[
  ['Que se passe-t-il si KM1 et KM2 se ferment en même temps ?',['Court-circuit entre L et N : Q1 déclenche','Le moteur s\'arrête doucement','Le moteur tourne deux fois plus vite'],0,'KM1 met L sur A et KM2 met N sur A : la phase touche le neutre.'],
  ['Le contact NF de KM2 placé avant la bobine de KM1 sert à…',['empêcher KM1 de coller quand KM2 est déjà collé','faire démarrer KM1 plus vite','protéger le moteur contre la surchauffe'],0,'C\'est le verrouillage électrique : il protège même si le programme se trompe.'],
  ['Sans temporisation, on demande l\'autre sens alors que le moteur tourne vite. Il…',['continue dans son sens','s\'inverse instantanément','s\'arrête et ne redémarre plus'],0,'Lancé, un moteur monophasé garde son sens : il faut attendre l\'arrêt avant d\'inverser.'],
- ['À quoi sert le condensateur ?',['À créer le décalage qui fait démarrer le moteur dans un sens','À augmenter la vitesse maximale','À protéger contre les courts-circuits'],0,'Sans condensateur, le champ est seulement pulsant : le moteur ne démarre pas tout seul.'],
- ['Et pour inverser un moteur triphasé ?',['On inverse deux phases à l\'arrivée','On inverse le neutre','On ajoute un condensateur'],0,'En triphasé, permuter deux phases inverse le champ tournant.']];
+ ['À quoi sert le condensateur ?',['À créer le décalage qui fait démarrer le moteur dans un sens','À augmenter la vitesse maximale','À protéger contre les courts-circuits'],0,'Sans condensateur, le champ est seulement pulsant : le moteur ne démarre pas tout seul.']];
 const qz=$('qz');let found=0;
 Q.forEach(([q,opts,good,ex],i)=>{
   const order=opts.map((o,j)=>j).sort(()=>Math.random()-.5);

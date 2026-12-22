@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Moteur triphasé : deux sens de rotation</title>
-<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur asynchrone triphasé par permutation de deux phases avec deux contacteurs KM1 et KM2 commandés par un automate. On voit le courant dans les trois phases, le moteur tourner, le courant de démarrage, le verrouillage, la temporisation et le court-circuit. Quiz de 6 questions.">
+<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur asynchrone triphasé par permutation de deux phases avec deux contacteurs KM1 et KM2 commandés par un automate. On voit le courant dans les trois phases, le moteur tourner, le courant de démarrage, le verrouillage, la temporisation et le court-circuit. Quiz de 5 questions.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#1b2430,#e8edf5);--mut:light-dark(#5a6472,#a3adbb);--card:light-dark(#f3f6fb,#1a2232);--line:light-dark(#d6dde8,#2c3647);--blue:light-dark(#1f4e9c,#7fa8ec);--p1:#a0522d;--p2:light-dark(#111,#f0f0f0);--p3:#8e98a3;--red:#c0392b;--ok:#1e8449;--wire:light-dark(#2a2f38,#c9d1dc)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -102,8 +102,8 @@ header a{color:#fff}
 </div>
 
 <section class="quiz">
-  <h2>Quiz : 6 questions</h2>
-  <div id="score">Trouvées : 0 / 6</div>
+  <h2>Quiz : 5 questions</h2>
+  <div id="score">Trouvées : 0 / 5</div>
   <div id="qz"></div>
   <div class="panel ret">
     <h2>À retenir</h2>
@@ -257,8 +257,7 @@ const Q=[
  ['On branche L1→V, L2→W, L3→U (les trois phases décalées). Le moteur…',['tourne dans le même sens','tourne dans l\'autre sens','ne démarre pas'],0,'Décaler les trois phases garde le même ordre (L1, L2, L3 se suivent toujours) : le sens ne change pas.'],
  ['Que se passe-t-il si KM1 et KM2 se ferment en même temps ?',['Court-circuit entre L1 et L3 : Q1 déclenche','Le moteur s\'arrête doucement','Le moteur tourne deux fois plus vite'],0,'KM1 met L1 sur U et KM2 met L3 sur U : deux phases se touchent.'],
  ['Sans temporisation, on demande l\'autre sens moteur lancé. Il…',['freine brutalement puis repart dans l\'autre sens','continue dans son sens','s\'arrête et ne redémarre plus'],0,'C\'est le freinage en contre-courant : gros pic de courant et choc mécanique.'],
- ['Au démarrage, un moteur asynchrone triphasé appelle environ…',['5 à 8 fois son courant nominal','son courant nominal','la moitié de son courant nominal'],0,'D\'où le choix des protections (disjoncteur moteur courbe D, relais thermique).'],
- ['Et pour inverser un moteur monophasé ?',['On inverse l\'enroulement auxiliaire','On permute la phase et le neutre','On ajoute une troisième phase'],0,'En monophasé, c\'est l\'auxiliaire (avec son condensateur) qui donne le sens.']];
+ ['Au démarrage, un moteur asynchrone triphasé appelle environ…',['5 à 8 fois son courant nominal','son courant nominal','la moitié de son courant nominal'],0,'D\'où le choix des protections (disjoncteur moteur courbe D, relais thermique).']];
 const qz=$('qz');let found=0;
 Q.forEach(([q,opts,good,ex],i)=>{
   const order=opts.map((o,j)=>j).sort(()=>Math.random()-.5);
