@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Moteur monophasé : deux sens de rotation</title>
+<meta name="claude:search" content="Simulation interactive de l'inversion du sens de rotation d'un moteur monophasé à condensateur avec deux contacteurs KM1 et KM2 commandés par un automate. On active les sorties Q0.0 et Q0.1, on voit le courant circuler dans le schéma, le moteur tourner, le verrouillage électrique et la temporisation, et on peut provoquer un court-circuit. Quiz de 6 questions à la fin.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#10151f);--ink:light-dark(#1b2430,#e8edf5);--mut:light-dark(#5a6472,#a3adbb);--card:light-dark(#f3f6fb,#1a2232);--line:light-dark(#d6dde8,#2c3647);--blue:light-dark(#1f4e9c,#7fa8ec);--ph:#e67e22;--ne:#2e86de;--red:#c0392b;--ok:#1e8449;--wire:light-dark(#2a2f38,#c9d1dc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Segoe UI",Arial,sans-serif;overflow-x:clip}
+header{background:#1f4e9c;color:#fff;padding:22px 20px 18px}
+header h1{margin:0 auto;max-width:1240px;font-size:clamp(26px,4vw,40px);line-height:1.1}
+header p{margin:8px auto 0;max-width:1240px;font-size:17px;opacity:.92}
+main{max-width:1240px;margin:0 auto;padding:18px 16px 40px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(max-width:820px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+svg{width:100%;height:auto;display:block}
+svg text{font-family:"Segoe UI",Arial,sans-serif}
+.w{stroke:var(--wire);stroke-width:3;stroke-linecap:round;fill:none}
+.w.L{stroke:var(--ph);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+.w.N{stroke:var(--ne);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite reverse}
+.w.V{stroke:var(--ok);stroke-width:5;stroke-dasharray:14 10;animation:flow .6s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-24}}
+@media(prefers-reduced-motion:reduce){.w.L,.w.N,.w.V{animation:none;stroke-dasharray:none}}
+.t{fill:var(--ink);font-weight:600}
+.tb{fill:var(--blue);font-weight:700}
+.tr{fill:var(--red);font-weight:700}
+.dot{fill:var(--wire)}
+.term{fill:var(--bg);stroke:var(--wire);stroke-width:3}
+.coil{fill:var(--bg);stroke:var(--wire);stroke-width:3;transition:fill .2s}
+.coil.on{fill:#6fa8ff}
+.api{fill:var(--card);stroke:var(--blue);stroke-width:3;transition:fill .2s}
+.api.on{fill:#7ddc9a}
+.box{fill:light-dark(#eef3fb,#172034);stroke:var(--blue);stroke-width:3}
+.q1{fill:var(--bg);stroke:var(--wire);stroke-width:3}
+.q1.trip{fill:#ffb3a8;stroke:var(--red)}
+h2{font-size:20px;margin:0 0 10px;color:var(--blue)}
+.btns{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+button{font:inherit;font-weight:600;min-height:46px;border-radius:10px;border:2px solid var(--blue);background:var(--bg);color:var(--ink);cursor:pointer;padding:6px 10px}
+button:hover{background:light-dark(#e6eefb,#1d2a44)}
+button:focus-visible,input:focus-visible{outline:3px solid #f39c12;outline-offset:2px}
+button.s1{border-color:var(--ok)}button.s2{border-color:#8e44ad}
+button.stop{border-color:var(--wire)}
+button.bug{border-color:var(--red);color:var(--red)}
+button.reset{border-color:var(--red);background:#fdecea;color:#7b1d12;grid-column:1/-1}
+button.reset[hidden]{display:none}
+.cks{display:flex;flex-wrap:wrap;gap:0 28px}
+label.ck{display:flex;flex:1 1 320px;gap:10px;align-items:flex-start;margin-top:10px;font-size:15px;cursor:pointer}
+label.ck input{width:22px;height:22px;flex:none;margin-top:1px}
+#msg{margin-top:12px;padding:12px;border-radius:10px;background:light-dark(#fff,#111a2a);border:2px solid var(--line);min-height:78px;font-size:15.5px}
+#msg.warn{border-color:#f39c12;background:light-dark(#fff6e5,#2c2412)}
+#msg.err{border-color:var(--red);background:light-dark(#fdecea,#341716)}
+#msg.ok{border-color:var(--ok)}
+.motor{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;align-items:center}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.mut{color:var(--mut);font-size:14px}
+.leg{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mut);margin-top:8px}
+.leg span::before{content:"";display:inline-block;width:22px;height:5px;border-radius:3px;margin-right:6px;vertical-align:middle;background:var(--c)}
+section.quiz{margin-top:26px}
+.q{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.q p{margin:0 0 10px;font-weight:600}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{border-width:2px;border-color:var(--line);font-weight:500;text-align:left}
+.opts button.good{background:#d4f5df;border-color:var(--ok);color:#0d4d24}
+.opts button.bad{background:#fde0dc;border-color:var(--red);color:#7b1d12}
+.ex{margin-top:8px;font-size:15px;color:var(--ok);font-weight:600}
+#score{font-size:18px;font-weight:700;color:var(--blue)}
+.ret{margin-top:18px}
+.ret ul{margin:6px 0 0;padding-left:20px}
+header a{color:#fff}
+</style>
+</head>
+<body>
+<header>
+<h1>Moteur monophasé : deux sens de rotation</h1>
+<p>Pilotez KM1 et KM2 depuis l'automate et regardez le courant traverser l'enroulement auxiliaire dans un sens ou dans l'autre. <a href="moteur-tri-2-sens.html">Voir aussi le moteur triphasé</a></p>
+</header>
+<main>
+<div class="grid">
+  <div class="panel">
+    <svg id="sch" viewBox="20 20 1580 690" role="img" aria-label="Schéma de puissance et de commande"></svg>
+    <div class="leg"><span style="--c:var(--ph)">phase L</span><span style="--c:var(--ne)">neutre N</span><span style="--c:var(--ok)">commande 24 V</span></div>
+  </div>
+  <div class="panel">
+      <h2>Le programme de l'automate</h2>
+      <div class="btns">
+        <button class="s1" id="b1">Sens 1 (Q0.0)</button>
+        <button class="s2" id="b2">Sens 2 (Q0.1)</button>
+        <button class="stop" id="b0">Arrêt</button>
+        <button class="bug" id="bb">Bug : Q0.0 et Q0.1 ensemble</button>
+        <button class="reset" id="br" hidden>Réarmer le disjoncteur Q1</button>
+      </div>
+      <div class="cks"><label class="ck"><input type="checkbox" id="lock" checked> <span><b>Verrouillage électrique</b> : contact NF de l'autre contacteur avant chaque bobine</span></label>
+      <label class="ck"><input type="checkbox" id="tempo" checked> <span><b>Temporisation</b> : le programme attend l'arrêt du moteur avant d'inverser</span></label></div>
+      <div id="msg">Appuyez sur « Sens 1 » ou « Sens 2 ».</div>
+  </div>
+</div>
+
+<section class="quiz">
+  <h2>Quiz : 6 questions</h2>
+  <div id="score">Trouvées : 0 / 6</div>
+  <div id="qz"></div>
+  <div class="panel ret">
+    <h2>À retenir</h2>
+    <ul>
+      <li>On inverse un moteur monophasé en <b>croisant l'enroulement auxiliaire</b> (avec son condensateur). Inverser L et N ne change rien.</li>
+      <li>KM1 et KM2 ne doivent <b>jamais</b> être fermés ensemble : court-circuit L-N. D'où le <b>verrouillage</b> par contacts NF.</li>
+      <li>On <b>attend l'arrêt</b> avant d'inverser : lancé, un moteur monophasé continue dans son sens.</li>
+    </ul>
+  </div>
+</section>
+</main>
+
+<script>
+{
+const NS='http://www.w3.org/2000/svg', svg=document.getElementById('sch');
+const el=(tag,a,txt)=>{const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.appendChild(e);return e};
+const W={};                       // wires by group name
+const wire=(g,x1,y1,x2,y2)=>{const e=el('line',{x1,y1,x2,y2,class:'w'});(W[g]=W[g]||[]).push(e);return e};
+const T=(x,y,t,cls='t',sz=20,anc='middle')=>el('text',{x,y,class:cls,'font-size':sz,'text-anchor':anc},t);
+const dot=(x,y)=>el('circle',{cx:x,cy:y,r:6,class:'dot'});
+const blades={};
+// ---------- PUISSANCE ----------
+T(480,40,'Circuit de puissance (230 V)','tb',24);
+wire('L',150,60,960,60); wire('N',150,100,960,100);
+wire('Lin',70,60,92,60); wire('Nin',70,100,92,100);
+T(48,68,'L','t',26); T(48,108,'N','t',26);
+const q1=el('rect',{x:92,y:42,width:58,height:76,class:'q1'}); T(121,88,'Q1','t',20);
+const YC=152,YU1=260,YA=300,YB=340;
+const poles=[ // [contactor, x, src rail y, dest bus y, group, label]
+ ['km1',230,60,YU1,'k1a','L→U1'],['km1',300,60,YA,'k1b','L→A'],['km1',370,100,YB,'k1c','N→B'],
+ ['km2',560,60,YU1,'k2a','L→U1'],['km2',630,60,YB,'k2b','L→B'],['km2',700,100,YA,'k2c','N→A']];
+poles.forEach(([k,x,y0,y1,g,lab])=>{
+  const lt=T(x+6,YC+76,lab,'t',15,'start'); lt.style.fill=lab[0]==='N'?'#2e86de':'#e67e22'; lt.style.fontWeight='700';
+  dot(x,y0); wire(g,x,y0,x,YC); wire(g,x,YC+48,x,y1); dot(x,y1);
+  const b=el('line',{x1:x,y1:YC+48,x2:x-22,y2:YC+4,class:'w'}); (blades[k]=blades[k]||[]).push([b,x]); (W[g]).push(b);
+});
+el('line',{x1:208,y1:YC+26,x2:360,y2:YC+26,stroke:'#888','stroke-width':2,'stroke-dasharray':'6 5'});
+el('line',{x1:538,y1:YC+26,x2:690,y2:YC+26,stroke:'#888','stroke-width':2,'stroke-dasharray':'6 5'});
+T(392,YC+22,'KM1','tb',22,'start'); T(392,YC+46,'sens 1','tb',17,'start');
+T(712,YC+22,'KM2','tb',22,'start'); T(712,YC+46,'sens 2','tb',17,'start');
+const XU1=760,XA=820,XB=900,XU2=960,YT=400;
+wire('U1',230,YU1,XU1,YU1); wire('U1',XU1,YU1,XU1,YT);
+wire('A',300,YA,XA,YA); wire('A',XA,YA,XA,YT);
+wire('B',370,YB,XB,YB); wire('B',XB,YB,XB,YT);
+wire('U2',XU2,100,XU2,YT); dot(XU2,100);
+T(470,YU1-10,'U1','t',18); T(470,YA-10,'A','tr',18); T(470,YB-10,'B','tr',18);
+el('rect',{x:720,y:378,width:280,height:322,rx:22,class:'box'});
+[XU1,XA,XB,XU2].forEach(x=>el('circle',{cx:x,cy:YT,r:9,class:'term'}));
+T(XU1+14,YT+34,'U1','t',16,'start'); T(XU2-14,YT+34,'U2','t',16,'end');
+// principal
+wire('U1',XU1,YT+9,XU1,645); wire('U2',XU2,YT+9,XU2,645);
+const coilPath=(x1,x2,y,n)=>{const w=(x2-x1)/n;let p=`M${x1},${y}`;for(let i=0;i<n;i++)p+=` a${w/2},${w/2} 0 0 1 ${w},0`;return p};
+const mainW=el('path',{d:coilPath(XU1,XU2,645,5),class:'w'}); W.main=[mainW];
+T(860,672,'enroulement principal','t',17);
+T(860,695,'M 1~','tb',20);
+// auxiliaire
+wire('A',XA,YT+9,XA,440);
+el('line',{x1:XA-20,y1:440,x2:XA+20,y2:440,stroke:'#c0392b','stroke-width':4});
+el('line',{x1:XA-20,y1:454,x2:XA+20,y2:454,stroke:'#c0392b','stroke-width':4});
+T(XA+28,456,'C','tr',20,'start');
+const auxA=wire('auxA',XA,454,XA,510); wire('B',XB,YT+9,XB,510);
+const auxW=el('path',{d:coilPath(XA,XB,510,3),class:'w'}); W.aux=[auxW];
+T(XA+4,536,'Z1','tr',16,'start'); T(XB-4,536,'Z2','tr',16,'end');
+T(860,560,'auxiliaire + C','tr',17);
+const auxDir=T(860,582,'','tr',16), auxDir2=T(860,602,'','tr',16);
+// ---------- COMMANDE ----------
+T(1320,40,"Commande par l'automate (24 V DC)",'tb',24);
+wire('zero',1080,560,1520,560); T(1530,568,'0 V','t',22,'start');
+const ctl={};
+[[1200,'Q0.0','KM2','KM1','c1'],[1440,'Q0.1','KM1','KM2','c2']].forEach(([x,q,nc,cl,g])=>{
+  const api=el('rect',{x:x-60,y:60,width:120,height:56,rx:8,class:'api'}); T(x,96,'API '+q,'tb',22);
+  wire(g+'a',x,116,x,210);
+  el('line',{x1:x,y1:210,x2:x+24,y2:210,stroke:'var(--wire)','stroke-width':3});
+  const ncb=el('line',{x1:x,y1:258,x2:x+22,y2:206,class:'w'}); W[g+'a'].push(ncb);
+  const byp=el('line',{x1:x-30,y1:200,x2:x-30,y2:268,stroke:'#c0392b','stroke-width':3,'stroke-dasharray':'5 5',visibility:'hidden'});
+  const bypt=T(x-36,236,'shunté','tr',14,'end'); bypt.setAttribute('visibility','hidden');
+  wire(g+'b',x,258,x,350);
+  T(x+34,236,nc,'tr',22,'start'); T(x+34,260,'(NF)','tr',17,'start');
+  const coil=el('rect',{x:x-32,y:350,width:64,height:50,class:'coil'}); T(x+46,383,cl,'tb',22,'start');
+  wire(g+'c',x,400,x,560); dot(x,560);
+  ctl[g]={api,ncb,byp,bypt,coil,x};
+});
+// ---------- MOTEUR (vue) ----------
+el('circle',{cx:250,cy:540,r:112,fill:'#d9e2ef',stroke:'#1f4e9c','stroke-width':6});
+el('circle',{cx:250,cy:540,r:84,fill:'#9fb3cf'});
+const rot=el('g',{id:'rotor'});
+[['M250 540 L250 465 A75 75 0 0 1 302 486 Z','#1f4e9c'],['M250 540 L250 615 A75 75 0 0 1 198 594 Z','#1f4e9c'],['M250 540 L325 540 A75 75 0 0 1 304 592 Z','#e67e22'],['M250 540 L175 540 A75 75 0 0 1 196 488 Z','#e67e22']].forEach(([d,f])=>{const q=document.createElementNS(NS,'path');q.setAttribute('d',d);q.setAttribute('fill',f);rot.appendChild(q)});
+el('circle',{cx:250,cy:540,r:14,fill:'#222'});
+const rpmT=T(390,530,'0 tr/min','t',40,'start'); rpmT.setAttribute('font-weight','700');
+const dirT=T(390,570,"à l'arrêt",'t',22,'start'); dirT.setAttribute('font-weight','500');
+// ---------- ÉTAT ----------
+const S={o0:false,o1:false,km1:false,km2:false,lock:true,tempo:true,speed:0,pending:0,trip:false,ang:0,warn:'',stopTimer:0};
+const $=id=>document.getElementById(id);
+const msg=(t,c='')=>{const m=$('msg');m.innerHTML=t;m.className=c};
+const lockEl=$('lock'),tempoEl=$('tempo');
+lockEl.onchange=()=>{S.lock=lockEl.checked;msg(S.lock?'Verrouillage remis : chaque bobine passe par le contact NF de l\'autre contacteur.':'<b>Verrouillage retiré</b> : plus rien n\'empêche KM1 et KM2 de coller ensemble. Essayez le bouton « Bug ».','warn')};
+tempoEl.onchange=()=>{S.tempo=tempoEl.checked;msg(S.tempo?'Temporisation active : pour changer de sens, le programme coupe, attend l\'arrêt, puis relance.':'<b>Temporisation retirée</b> : le programme inverse tout de suite. Lancez un sens, puis demandez l\'autre pendant que le moteur tourne.','warn')};
+function request(d){
+  if(S.trip){msg('Le disjoncteur Q1 a déclenché : réarmez-le d\'abord.','err');return}
+  const running=Math.abs(S.speed)>0.03, opp=running&&Math.sign(S.speed)!==(d===1?1:-1);
+  if(S.tempo&&(opp||(d===1?S.o1:S.o0))){S.o0=S.o1=false;S.pending=d;msg(`Temporisation : le programme coupe ${d===1?'KM2':'KM1'}, attend l'arrêt du moteur, puis active ${d===1?'Q0.0 (KM1)':'Q0.1 (KM2)'}.`,'warn');return}
+  S.pending=0;S.o0=d===1;S.o1=d===2;S.warn='';
+  msg(d===1?'Q0.0 active <b>KM1</b> : L arrive sur A, N sur B. Le courant traverse l\'auxiliaire de <b>A vers B</b> → sens 1.':'Q0.1 active <b>KM2</b> : L arrive sur B, N sur A. Le courant traverse l\'auxiliaire de <b>B vers A</b> → sens 2.','ok');
+}
+$('b1').onclick=()=>request(1);
+$('b2').onclick=()=>request(2);
+$('b0').onclick=()=>{S.o0=S.o1=false;S.pending=0;msg('Arrêt : les deux sorties sont à 0, le moteur ralentit en roue libre.')};
+$('bb').onclick=()=>{if(S.trip){msg('Réarmez d\'abord Q1.','err');return}S.pending=0;S.o0=S.o1=true;
+  msg(S.lock?'Le programme active <b>les deux sorties</b>… mais le verrouillage bloque : le contacteur déjà collé (ou KM1) ouvre son NF et l\'autre bobine reste sans courant. <b>Pas de court-circuit.</b>':'Le programme active les deux sorties et <b>sans verrouillage</b> les deux contacteurs collent…','warn')};
+$('br').onclick=()=>{S.trip=false;S.o0=S.o1=false;msg('Q1 réarmé. Les sorties sont à 0.');};
+function step(dt){
+  if(S.trip){S.km1=S.km2=false}
+  else if(S.lock){
+    if(S.km1&&S.o0){S.km2=false}else if(S.km2&&S.o1){S.km1=false}
+    else{S.km1=S.o0;S.km2=S.o1&&!S.km1}
+  }else{S.km1=S.o0;S.km2=S.o1}
+  if(S.km1&&S.km2){S.trip=true;S.km1=S.km2=false;S.o0=S.o1=false;
+    msg('<b>Court-circuit !</b> KM1 met L sur A et KM2 met N sur A : la phase et le neutre se touchent. Le disjoncteur <b>Q1 déclenche</b>. C\'est pour ça qu\'on met un verrouillage.','err')}
+  const on=S.km1||S.km2;
+  if(on){const d=S.km1?1:-1;let target=d;
+    if(Math.abs(S.speed)>0.3&&Math.sign(S.speed)!==d){target=Math.sign(S.speed);
+      if(!S.warn){S.warn='x';msg('Inversion sans attendre l\'arrêt : le moteur était lancé, <b>il continue dans son sens</b> malgré l\'auxiliaire inversé. Il faut couper, attendre l\'arrêt, puis relancer (temporisation).','warn')}}
+    S.speed+=(target-S.speed)*Math.min(1,dt*1.3);
+  }else{S.speed-=S.speed*Math.min(1,dt*0.9);if(Math.abs(S.speed)<0.004)S.speed=0}
+  if(S.pending&&Math.abs(S.speed)<0.03){const d=S.pending;S.pending=0;S.o0=d===1;S.o1=d===2;S.warn='';
+    msg(`Moteur arrêté : le programme active ${d===1?'Q0.0 → KM1, sens 1':'Q0.1 → KM2, sens 2'}. Le moteur repart dans l'autre sens.`,'ok')}
+  S.ang+=S.speed*dt*900;
+}
+function cls(g,c){(W[g]||[]).forEach(e=>e.setAttribute('class','w'+(c?' '+c:'')))}
+function draw(){
+  const live=!S.trip;
+  cls('Lin',live?'L':''); cls('Nin',live?'N':''); cls('L',live?'L':''); cls('N',live?'N':'');
+  ['km1','km2'].forEach(k=>blades[k].forEach(([b,x])=>{const c=S[k];b.setAttribute('x2',c?x:x-22);b.setAttribute('y2',c?YC:YC+4)}));
+  cls('k1a',S.km1?'L':'');cls('k1b',S.km1?'L':'');cls('k1c',S.km1?'N':'');
+  cls('k2a',S.km2?'L':'');cls('k2b',S.km2?'L':'');cls('k2c',S.km2?'N':'');
+  const on=S.km1||S.km2;
+  cls('U1',on?'L':''); cls('main',on?'L':''); cls('U2',on&&live?'N':'');
+  cls('A',S.km1?'L':S.km2?'N':''); cls('auxA',S.km1?'L':S.km2?'N':'');
+  cls('B',S.km1?'N':S.km2?'L':''); cls('aux',on?(S.km1?'L':'N'):'');
+  auxDir.textContent=S.km1?'A = L et B = N':S.km2?'B = L et A = N':'';auxDir2.textContent=S.km1?'courant A → B':S.km2?'courant B → A':'';
+  q1.setAttribute('class','q1'+(S.trip?' trip':''));
+  // commande
+  [['c1',S.o0,S.km2,S.km1],['c2',S.o1,S.km1,S.km2]].forEach(([g,o,other,me])=>{
+    const c=ctl[g];c.api.setAttribute('class','api'+(o?' on':''));
+    const ncOpen=S.lock&&other;
+    c.ncb.setAttribute('x2',ncOpen?c.x-18:c.x+22);c.ncb.setAttribute('y2',ncOpen?214:206);
+    c.byp.setAttribute('visibility',S.lock?'hidden':'visible');c.bypt.setAttribute('visibility',S.lock?'hidden':'visible');
+    cls(g+'a',o?'V':''); const pass=o&&(!S.lock||!other); cls(g+'b',pass?'V':''); cls(g+'c',me?'V':'');
+    c.coil.setAttribute('class','coil'+(me?' on':''));
+  });
+  rot.setAttribute('transform',`rotate(${S.ang%360} 250 540)`);
+  const r=Math.round(Math.abs(S.speed)*1440);
+  rpmT.textContent=r+' tr/min';
+  dirT.textContent=r<5?'à l\'arrêt':(S.speed>0?'↻ sens 1 (horaire)':'↺ sens 2 (anti-horaire)');
+  $('br').hidden=!S.trip;
+}
+let last=performance.now();
+function loop(t){const dt=Math.min(.05,(t-last)/1000);last=t;step(dt);draw();requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+
+// ---------- QUIZ ----------
+const Q=[
+ ['Pour inverser le sens d\'un moteur monophasé, on…',['inverse les deux fils de l\'enroulement auxiliaire','inverse la phase et le neutre à l\'arrivée','inverse l\'auxiliaire ET le principal en même temps'],0,'Seul l\'auxiliaire (avec son condensateur) donne le sens. Inverser L et N, ou les deux enroulements à la fois, ne change rien.'],
+ ['Que se passe-t-il si KM1 et KM2 se ferment en même temps ?',['Court-circuit entre L et N : Q1 déclenche','Le moteur s\'arrête doucement','Le moteur tourne deux fois plus vite'],0,'KM1 met L sur A et KM2 met N sur A : la phase touche le neutre.'],
+ ['Le contact NF de KM2 placé avant la bobine de KM1 sert à…',['empêcher KM1 de coller quand KM2 est déjà collé','faire démarrer KM1 plus vite','protéger le moteur contre la surchauffe'],0,'C\'est le verrouillage électrique : il protège même si le programme se trompe.'],
+ ['Sans temporisation, on demande l\'autre sens alors que le moteur tourne vite. Il…',['continue dans son sens','s\'inverse instantanément','s\'arrête et ne redémarre plus'],0,'Lancé, un moteur monophasé garde son sens : il faut attendre l\'arrêt avant d\'inverser.'],
+ ['À quoi sert le condensateur ?',['À créer le décalage qui fait démarrer le moteur dans un sens','À augmenter la vitesse maximale','À protéger contre les courts-circuits'],0,'Sans condensateur, le champ est seulement pulsant : le moteur ne démarre pas tout seul.'],
+ ['Et pour inverser un moteur triphasé ?',['On inverse deux phases à l\'arrivée','On inverse le neutre','On ajoute un condensateur'],0,'En triphasé, permuter deux phases inverse le champ tournant.']];
+const qz=$('qz');let found=0;
+Q.forEach(([q,opts,good,ex],i)=>{
+  const order=opts.map((o,j)=>j).sort(()=>Math.random()-.5);
+  const d=document.createElement('div');d.className='q';
+  const p=document.createElement('p');p.textContent=(i+1)+'. '+q;d.appendChild(p);
+  const o=document.createElement('div');o.className='opts';d.appendChild(o);
+  const e=document.createElement('div');e.className='ex';d.appendChild(e);
+  let done=false;
+  order.forEach(j=>{const b=document.createElement('button');b.textContent=opts[j];o.appendChild(b);
+    b.onclick=()=>{if(done)return;if(j===good){b.className='good';e.textContent='✓ '+ex;done=true;found++;$('score').textContent=`Trouvées : ${found} / ${Q.length}`}else{b.className='bad'}}});
+  qz.appendChild(d);
+});
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
