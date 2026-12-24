@@ -109,8 +109,9 @@ main{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr)}
 .chk{display:flex;gap:6px;align-items:center;font-size:15px;cursor:pointer}.chk input{width:18px;height:18px;min-height:0;margin:0}
 .sl.cap label{display:flex;justify-content:space-between;font-weight:600;font-size:15px}.sl.cap{display:flex;flex-direction:column;max-width:none;flex:none;accent-color:var(--host)}.sl.cap input{width:100%;height:22px;min-height:0;padding:0}.sl.cap output{font-size:15px}
 #mw{width:100%;display:block;flex:none}
-.tr{display:flex;gap:4px;flex-wrap:wrap}.tr div{flex:1 1 84px;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);border-radius:7px;padding:4px 7px;font-size:13px;color:var(--mute)}
-.tr b{display:block;font-size:16px;color:var(--ink)}.tr code{font:13px ui-monospace,Consolas,monospace;color:var(--ink)}
+.tr{display:flex;gap:4px;flex-wrap:wrap}.tr div{flex:var(--n) 1 auto;border:2px solid var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);border-radius:7px;padding:4px 6px;font-size:13px;color:var(--mute)}
+.tr code{display:flex;gap:2px;margin:2px 0;font:700 16px ui-monospace,Consolas,monospace;color:var(--ink)}.tr i{font-style:normal;padding:1px 3px;background:#fff;border:1px solid var(--c);border-radius:3px}
+.tr small{display:block;font-size:13px}.tr b{display:block;font-size:14px;color:var(--ink)}
 .hist{width:100%;border-collapse:collapse;font-size:14px;margin-top:auto}.hist caption{text-align:left;font-weight:600;color:var(--mute)}.hist td{border-top:1px solid var(--line);padding:3px 4px}
 .mem,.exo{width:100%;border-collapse:collapse;font-size:15px}.mem th,.exo th{text-align:left;font-size:14px;color:var(--mute);border-bottom:2px solid var(--line);padding:4px}
 .mem td,.exo td{border-bottom:1px solid var(--line);padding:5px 4px}.mem td:first-child{font-weight:700}.mem td:last-child{font-weight:700;text-align:right;font-variant-numeric:tabular-nums}.mem th:last-child{text-align:right}
@@ -190,7 +191,7 @@ main{grid-template-columns:minmax(0,1.75fr) minmax(330px,1fr)}
   <p class="code" id="cF"></p><button class="btn act" id="cGo">Envoyer la question</button></div>
  <div class="pan mid2"><svg id="mw" viewBox="0 0 584 124" aria-hidden="true"></svg>
   <div class="sl cap"><label for="pb4"><span>Pression sur le capteur B4 </span><output id="pbo"></output></label><input type="range" id="pb4" min="0" max="100" step="1" value="60"></div>
-  <div class="row" style="justify-content:space-between"><b id="trt"></b><label class="chk"><input type="checkbox" id="oct" checked> Voir les octets</label></div>
+  <div class="row" style="justify-content:space-between"><b id="trt"></b><label class="chk"><input type="checkbox" id="oct" checked> Voir la traduction</label></div>
   <div class="tr" id="tr"></div>
   <div id="mr" aria-live="polite"></div>
   <table class="hist"><caption>Derniers échanges</caption><tbody id="mh"></tbody></table></div>
@@ -471,11 +472,12 @@ const ROLE=[['M0','Départ à distance'],['M1','Moteur en marche'],['MW0','Press
 const hx=n=>n.toString(16).toUpperCase().padStart(2,'0'),h2=n=>hx(n>>8&255)+' '+hx(n&255);
 function crc(s){let c=0xFFFF;for(const x of s.split(' ')){c^=parseInt(x,16);for(let i=0;i<8;i++)c=c&1?c>>1^0xA001:c>>1;}return hx(c&255)+' '+hx(c>>8);}
 let nq=0;
-/* champs d'un message : [nom, valeur lisible, octets, couleur] */
-function trame(f,parts){const pdu=[["Fonction",(f>127?'erreur ':'')+String(f&127).padStart(2,'0'),hx(f),'--app'],...parts],raw=pdu.map(p=>p[2]).join(' '),n=raw.split(' ').length+1;
- return sup==='tcp'?[['Question n°',nq,h2(nq)+' 00 00 '+h2(n),'--tp'],['Appareil','1','01','--phy'],...pdu]:[['Esclave n°','1','01','--eth'],...pdu,["Contrôle d'erreur",'CRC',crc('01 '+raw),'--phy']];}
+/* champs d'un message : [nom, traduction, octets, couleur] */
+function trame(f,parts){const pdu=[["Fonction",f>127?'erreur sur '+String(f&127).padStart(2,'0'):FT[f],hx(f),'--app'],...parts],raw=pdu.map(p=>p[2]).join(' '),n=raw.split(' ').length+1;
+ return sup==='tcp'?[['Début de la trame','question n° '+nq,h2(nq)+' 00 00 '+h2(n),'--tp'],['Appareil','n° 1','01','--phy'],...pdu]:[['Esclave','n° 1','01','--eth'],...pdu,["Contrôle d'erreur",'calculé (CRC)',crc('01 '+raw),'--phy']];}
 const quest=()=>trame(fct(),[['Adresse',adr(),h2(Q.a),'--net'],Q.w?['Valeur',Q.v,Q.m?h2(Q.v):Q.v?'FF 00':'00 00','--on']:['Combien ?',Q.m?'1 mot':'1 bit','00 01','--on']]);
-function showT(t,f){shown=[t,f];$('#trt').textContent=t;$('#tr').innerHTML=f.map(x=>`<div style="--c:var(${x[3]})">${x[0]}<b>${x[1]}</b>${oct?`<code>${x[2]}</code>`:''}</div>`).join('');}
+const nb=n=>n+(n>1?' octets':' octet');
+function showT(t,f){shown=[t,f];let tot=0;$('#tr').innerHTML=f.map(x=>{const o=x[2].split(' ');tot+=o.length;return`<div style="--c:var(${x[3]});--n:${o.length}">${x[0]}<code>${o.map(v=>`<i>${v}</i>`).join('')}</code><small>${nb(o.length)}</small>${oct?`<b>${x[1]}</b>`:''}</div>`;}).join('');$('#trt').textContent=`${t} (${nb(tot)})`;}
 function mem(){const h=ROLE.map(([k,t])=>`<tr class="${hit==='%'+k?'hit':''}"><td>%${k}</td><td>${t}</td><td>${PLC[k]}</td></tr>`).join('');if(mem.h!==h){$('#mt').innerHTML=mem.h=h;capt();}}
 function pick(id,lab,arr,key){$(id).innerHTML=`<span>${lab}</span><div>${arr.map(([t,v])=>`<button class="btn act" data-v="${v}" aria-pressed="${Q[key]===v}">${t}</button>`).join('')}</div>`;
  $$(id+' button').forEach(x=>x.onclick=()=>{Q[key]=+x.dataset.v;if(key==='m'||key==='w')Q.v=Q.m?20:1;hit='';$('#mr').innerHTML=INTRO;compose();});}
@@ -491,14 +493,14 @@ function wireM(x,t,col){const r=sup==='rtu';$('#mw').innerHTML=`<path d="M100 62
 const flyM=(a,z,t,col)=>new Promise(res=>{let t0;const T=1100/NET.sp,f=n=>{t0??=n;const u=Math.min(1,(n-t0)/T);wireM(a+(z-a)*u,t,col);u<1?requestAnimationFrame(f):res();};requestAnimationFrame(f);});
 async function envoi(){await occupe(async()=>{nq++;hit='';const q={...Q},f=fct(),A=adr(),key=A.slice(1),qt=q.w?`${A} = ${q.v}`:`lis ${A}`;showT("La trame de question de l'IHM",quest());$('#mr').innerHTML='';
  await flyM(122,288,qt,'#f2b705');let w,ok=1,rt,fr;
- if(q.a===9){ok=0;rt='erreur 02';fr=trame(f+128,[['Erreur','02','02','--bad']]);w=`L'automate répond « erreur 02 » : l'adresse ${A} n'existe pas dans sa table. Il a bien reçu la question, mais elle est fausse.`;}
+ if(q.a===9){ok=0;rt='erreur 02';fr=trame(f+128,[['Erreur','adresse inconnue','02','--bad']]);w=`L'automate répond « erreur 02 » : l'adresse ${A} n'existe pas dans sa table. Il a bien reçu la question, mais elle est fausse.`;}
  else{hit=A;
   if(q.w){rt='bien reçu';fr=quest();
    if(key==='M0'){if(q.v){PLC.M0=1;m0t=.9;w=cyc?'Le bit est écrit, mais un cycle est déjà en cours : le programme ne relance rien.':"Le bit Départ passe à 1. Le programme de l'automate lance le cycle, puis remet le bit à 0.";cyc??={t:0};}else w='Le bit Départ est mis à 0. Rien ne démarre : il faut écrire 1.';}
    if(key==='M1'){ok=0;w="L'automate accepte l'écriture, mais son programme remet aussitôt la vraie valeur. Cette information se <b>lit</b> : pour démarrer, on écrit dans %M0.";}
    if(key==='MW0'){ok=0;w="L'automate accepte l'écriture, mais la mesure du capteur remplace aussitôt la valeur. Une pression se <b>lit</b>, elle ne s'écrit pas.";}
    if(key==='MW1'){PLC.MW1=q.v;w=`La consigne vaut maintenant ${q.v}, soit ${q.v/10} s. Envoyez un départ pour voir le tampon rester appuyé ${q.v/10} s.`;}}
-  else{const v=PLC[key];rt=`${A} = ${v}`;fr=trame(f,[['Octets',q.m?2:1,q.m?'02':'01','--net'],['Valeur',v,q.m?h2(v):hx(v),'--on']]);
+  else{const v=PLC[key];rt=`${A} = ${v}`;fr=trame(f,[["Nombre d'octets",q.m?'2 à suivre':'1 à suivre',q.m?'02':'01','--net'],['Valeur',v,q.m?h2(v):hx(v),'--on']]);
    w={M0:`Le bit Départ vaut ${v}. Le programme le remet à 0 après chaque départ.`,M1:v?'Le bit vaut 1 : le moteur tourne.':"Le bit vaut 0 : le moteur est arrêté. Envoyez un départ, puis relisez-le aussitôt.",MW0:`Le capteur B4 envoie ${(4+v*.16).toFixed(1).replace('.',',')} mA à l'automate, qui range la mesure dans %MW0 : ${v}. La trame transporte ce nombre${v>9?` (${h2(v)} en hexadécimal)`:''} et l'IHM affiche ${bar(v)}.`,MW1:`Le mot vaut ${v} dixièmes de seconde : le tampon reste appuyé ${v/10} s.`}[key];
    w+=`<br><small><b>Pas d'adresse dans la réponse ?</b> C'est normal : l'IHM connaît déjà l'adresse, c'est elle qui l'a demandée. ${sup==='tcp'?'Le numéro de question ('+nq+') relie la réponse à la question.':'En RTU, une seule question à la fois : la réponse suivante est forcément la bonne.'}</small>`;}}
  await wait(500);const cap=!q.w&&key==='MW0';showT(cap?'La trame de réponse : la mesure du capteur':"La trame de réponse de l'automate",fr);await flyM(288,122,rt,q.a===9?'#f3b3b8':'#bfe8cd');if(cap)vu=bar(+rt.split('= ')[1]);wireM();
