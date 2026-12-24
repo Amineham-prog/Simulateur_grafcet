@@ -74,8 +74,17 @@ section.quiz{margin-top:26px}
 #amp{transition:fill .2s}
 header a{color:#fff}
 </style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="contacteur-relais-thermique.html" rel="prev" title="Contacteur et relais thermique">← Précédent <small>Contacteur et relais thermique</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="moteur-mono-2-sens.html" rel="next" title="Inverser un moteur monophasé"><small>Inverser un moteur monophasé</small> Suivant →</a></div>
 <header>
 <h1>Moteur triphasé : deux sens de rotation</h1>
 <p>On inverse le sens en permutant deux phases. Pilotez KM1 et KM2 depuis l'automate et regardez le champ tournant changer de sens. <a href="moteur-mono-2-sens.html">Voir aussi le moteur monophasé</a></p>

@@ -63,9 +63,17 @@ th{background:var(--card)}
 .q .ex{font-size:14px;color:var(--mut);margin-top:6px}.q .ex.ko{color:#ff8a8a;font-weight:700}
 #score{font-weight:800}
 .home{display:inline-block;color:#8cc2ff;font-weight:700;text-decoration:none;margin-bottom:10px;padding:6px 0}.home:hover{text-decoration:underline}
-</style></head><body>
+</style><style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
+</head><body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="capteurs-inductif-capacitif-3d.html" rel="prev" title="Inductif et capacitif en 3D">← Précédent <small>Inductif et capacitif en 3D</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="codeur-incremental-3d.html" rel="next" title="Le codeur incrémental"><small>Le codeur incrémental</small> Suivant →</a></div>
 <div class="wrap">
-<a class="home" href="./">← Retour aux simulations</a><br>
 <span class="tag">CAPTEURS À DISTANCE · SIMULATION 3D</span>
 <h1>Photoélectrique ou ultrasons : lequel choisir ?</h1>
 <p class="sub">À gauche, les trois montages du capteur photoélectrique installés côte à côte sur le même convoyeur : barrage (I0.0), réflex (I0.1) et proximité (I0.2). L'objet passe devant les trois : comparez leurs réactions. À droite, un capteur à ultrasons qui mesure la distance d'une cible placée sous lui. Changez d'objet (transparent, noir, brillant, liquide, mousse…) et regardez lequel des deux capteurs se fait piéger. Faites tourner la vue à la souris, molette pour zoomer. Le QCM en bas vous entraîne à choisir le bon capteur.</p>

@@ -75,10 +75,18 @@ table{font-size:13px}th,td{padding:4px 6px}
 main>section:nth-of-type(1){grid-area:1/1/2/2}main>section:nth-of-type(2){grid-area:2/1/4/2}main>section:nth-of-type(3){grid-area:1/2/3/3}main>section:nth-of-type(4){grid-area:1/3/3/4}main>section:nth-of-type(5){grid-area:3/2/4/3}main>section:nth-of-type(6){grid-area:3/3/4/4}
 .prog{font-size:14px;line-height:1.6}.pup{gap:12px}}
 /* /LAPTOP */</style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="cuve.html" rel="prev" title="Remplissage d&#x27;une cuve">← Précédent <small>Remplissage d'une cuve</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="poste-percage.html" rel="next" title="Poste de perçage"><small>Poste de perçage</small> Suivant →</a></div>
 <header>
-<a href="./">← Retour aux simulations</a>
 <h1>Cuve pilotée par un automate</h1>
 <p>Le bouton et les deux capteurs sont câblés sur les entrées de l'automate, la pompe et la vanne sur ses sorties. Le programme exécute le GRAFCET à chaque cycle : lecture des entrées, traitement, écriture des sorties.</p>
 </header>

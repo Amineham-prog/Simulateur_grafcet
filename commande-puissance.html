@@ -74,10 +74,18 @@ table{font-size:13px}th,td{padding:4px 6px}
 main>section:nth-of-type(1){grid-column:1/-1}main>section:nth-of-type(2){grid-area:2/1/3/2}main>section:nth-of-type(3){grid-area:2/2/3/3}main>section:nth-of-type(4){grid-area:2/3/3/4}
 .pup{gap:12px}.eq{font-size:16px;margin:2px 0}}
 /* /LAPTOP */</style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="types-verins.html" rel="prev" title="Les familles de vérins">← Précédent <small>Les familles de vérins</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="contacteur-relais-thermique.html" rel="next" title="Contacteur et relais thermique"><small>Contacteur et relais thermique</small> Suivant →</a></div>
 <header>
-<a href="./">← Retour aux simulations</a>
 <h1>Marche / arrêt d'un moteur</h1>
 <p>Un moteur triphasé M1 commandé par le contacteur KM1, avec S1 pour la marche, S2 pour l'arrêt normal et S0 pour l'arrêt d'urgence. L'auto-maintien garde le moteur en marche quand on relâche S1.</p>
 </header>

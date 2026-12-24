@@ -132,10 +132,18 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 .log li b{color:#15181b}
 .small{font-size:14px;color:#59626a}
 </style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="poste-tamponnage.html" rel="prev" title="Projet : poste de tamponnage">← Précédent <small>Projet : poste de tamponnage</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="reseau-automate-ihm.html" rel="next" title="L&#x27;IHM ne répond plus"><small>L'IHM ne répond plus</small> Suivant →</a></div>
 <header>
-<a href="index.html" id="home" hidden>← Toutes les simulations</a>
 <h1>Poste de tamponnage : GEMMA et GRAFCET de sécurité</h1>
 <p>La machine, son GEMMA et ses deux GRAFCET évoluent en même temps. Provoquez un arrêt d’urgence, une surcharge ou une fuite d’air, et regardez qui réagit.</p>
 </header>
@@ -225,7 +233,6 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const fmt=(x,n=1)=>x.toFixed(n).replace('.',',');
-if(/github\.io$/.test(location.hostname))$('#home').hidden=false;
 
 /* ---------- la machine (échelle : 0,4 px par mm en hauteur) ---------- */
 const POSTE=500,ENTREE=190,SORTIE=800,TAPIS=440;

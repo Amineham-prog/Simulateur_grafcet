@@ -85,10 +85,18 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#15181b;filter:none;box-shadow:none}
 [hidden]{display:none!important}
 </style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="gemma-grafcet-securite.html" rel="prev" title="Arrêt d&#x27;urgence et GEMMA">← Précédent <small>Arrêt d'urgence et GEMMA</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="tamponnage-gemma-securite.html" rel="next" title="Projet : tamponnage en sécurité"><small>Projet : tamponnage en sécurité</small> Suivant →</a></div>
 <header>
-<a href="index.html" id="home" hidden>← Toutes les simulations</a>
 <h1>Poste de tamponnage de boîtes</h1>
 <p>Regardez d’abord la machine fonctionner. Complétez ensuite le GRAFCET, puis testez-le : c’est lui qui commandera la machine.</p>
 </header>
@@ -180,7 +188,6 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fmt=(x,n=1)=>x.toFixed(n).replace('.',',');
 const store={get(k){try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-if(/github\.io$/.test(location.hostname))$('#home').hidden=false;
 
 /* ---------- la machine (échelle : 0,4 px par mm en hauteur) ---------- */
 const POSTE=500,ENTREE=190,SORTIE=800,TAPIS=440;
