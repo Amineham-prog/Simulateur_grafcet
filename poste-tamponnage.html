@@ -80,7 +80,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .grp{margin-top:10px}.grp>b{display:block;font-size:15px;margin-bottom:2px}.grp .ctl{margin-top:2px}
 .rng{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:15px}.rng input{accent-color:var(--air);width:180px;height:32px}.rng output{font-weight:700;min-width:5em}
 .ana{font-weight:700;margin-left:auto;text-align:right;font-variant-numeric:tabular-nums}
-.led{fill:#aab2ba;stroke:#15181b;stroke-width:1.5}.led.on{fill:#22d165}
+.led{fill:#aab2ba;stroke:#15181b;stroke-width:1.5}.led.on{fill:#22d165}.led.f1.on{fill:#c8102e}
 #scene text{fill:#1a2230;font-size:16px;font-weight:600}#scene .s{font-size:14px;fill:#4b5563}#scene .w{fill:#fff}#scene .t{font-size:18px;font-weight:700}#scene .p{fill:#6a3fb5;font-weight:700}
 header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#15181b;filter:none;box-shadow:none}
 [hidden]{display:none!important}
@@ -95,15 +95,17 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 <main>
 <section class="card cdc">
 <div><h2>Le cycle demandé</h2><ol>
-<li>L’opérateur appuie sur Départ cycle (S1). Le convoyeur amène une boîte sous le tampon.</li>
-<li><b>Boîte conforme</b> : le tampon descend, appuie pendant 2 s, remonte, puis le convoyeur évacue la boîte.</li>
-<li><b>Boîte non conforme</b> : l’éjecteur la pousse dans le bac, puis rentre.</li>
-<li>La machine revient au repos et attend un nouveau départ.</li></ol></div>
-<div><h2>Le vocabulaire du GRAFCET</h2><ul>
-<li><b>Boîte conforme</b> : couvercle présent (B2) <b>et</b> hauteur entre 130 et 170 mm (B5).</li>
-<li><b>Machine prête</b> : tampon en haut (S2), éjecteur rentré (S4), arrêt d’urgence relâché (S0), relais thermique non déclenché (F1) et pression d’au moins 4 bar (B4).</li>
-<li>Le point « · » veut dire ET. La barre « / » veut dire NON.</li>
-<li>« 2 s/X3 » : 2 secondes après l’activation de l’étape 3.</li></ul></div>
+<li>L’opérateur appuie sur Départ cycle (S1). Le convoyeur (KM1) amène une boîte jusqu’au poste (B1).</li>
+<li><b>Boîte conforme</b> (couvercle B2 présent <b>et</b> hauteur h entre 130 et 170 mm) : le tampon (Y1) descend jusqu’en bas (S3), appuie 2 s, remonte (S2), puis le convoyeur évacue la boîte jusqu’à la sortie (B3).</li>
+<li><b>Boîte non conforme</b> : l’éjecteur (Y2) la pousse dans le bac jusqu’à S5, puis rentre (S4).</li>
+<li>La machine revient au repos. Le cycle ne repart que si elle est prête : arrêt d’urgence relâché (S0), tampon en haut (S2), éjecteur rentré (S4), pas de surcharge (/F1) et air à 4 bar au moins (B4).</li></ol></div>
+<div><h2>Les capteurs de la machine</h2><ul>
+<li><b>S1</b> Départ cycle · <b>S0</b> arrêt d’urgence (contact NF : S0 = 1 quand il est relâché)</li>
+<li><b>B1</b> boîte au poste (photoélectrique) · <b>B3</b> boîte à la sortie (barrage)</li>
+<li><b>B2</b> couvercle en métal (inductif) · <b>B5</b> hauteur h de la boîte (ultrasons, 4-20 mA)</li>
+<li><b>S2</b> / <b>S3</b> tampon en haut / en bas · <b>S4</b> / <b>S5</b> éjecteur rentré / sorti (magnétiques)</li>
+<li><b>B4</b> pression d’air p (4-20 mA) · <b>F1</b> relais thermique (F1 = 1 : moteur en surcharge)</li>
+<li>Notation : « · » = ET, « + » = OU, « / » = NON, [ ] = comparaison d’une mesure, « 2 s/X3 » = 2 s après l’activation de l’étape 3.</li></ul></div>
 </section>
 <div class="work" id="work"><div class="col">
 <section class="card">
@@ -121,7 +123,7 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 <line id="gNdl" x1="291" y1="121" x2="291" y2="86" stroke="#1a2230" stroke-width="4" stroke-linecap="round"/><circle cx="291" cy="121" r="6" fill="#1a2230"/>
 <text id="gBar" x="291" y="172" text-anchor="middle" class="p"></text><text id="gBmA" x="291" y="198" text-anchor="middle" class="s"></text>
 <g><rect x="40" y="440" width="905" height="34" rx="17" fill="#5a6270" stroke="#1a2230" stroke-width="2"/><g id="rol"></g></g>
-<rect x="70" y="480" width="80" height="48" rx="6" fill="#4a7fb5" stroke="#27496b" stroke-width="2"/><text x="110" y="511" text-anchor="middle" class="w t">M1</text><text id="gKM" x="162" y="511" class="s"></text>
+<rect x="70" y="480" width="80" height="48" rx="6" fill="#4a7fb5" stroke="#27496b" stroke-width="2"/><text x="110" y="511" text-anchor="middle" class="w t">M1</text><text id="gKM" x="162" y="511" class="s"></text><circle id="Lf1" class="led f1" cx="450" cy="506" r="7"/><text x="464" y="511">F1 relais thermique</text>
 <text x="205" y="511" class="s"></text>
 <path id="gFl" d="M330 500h60v-9l20 15-20 15v-9h-60z" fill="#aab2ba"/>
 <rect x="612" y="372" width="56" height="18" rx="4" fill="#2e9e4f" stroke="#1a5a2c" stroke-width="2"/><line x1="612" y1="381" x2="566" y2="381" stroke="#2e9e4f" stroke-width="2" stroke-dasharray="4 3"/><circle id="Lb2" class="led" cx="682" cy="381" r="7"/><text x="696" y="386">B2 couvercle</text>
@@ -225,7 +227,7 @@ function draw(S,O,I){
  const e=S.e*88;$('#epl').setAttribute('y',100+e);$('#erod').setAttribute('height',20+e);
  $('#gS1').setAttribute('fill',S.s1?'#5dfc9b':'#138a3f');$('#gS0').setAttribute('r',S.au?11:15);
  $('#gH1').setAttribute('fill',O.H1?'#22d165':'#335544');$('#gH2').setAttribute('fill',h2(S)?'#ff3b30':'#5b3030');
- for(const k of ['B1','B2','B3','S2','S3','S4','S5'])led('#L'+k.toLowerCase(),I[k]);
+ for(const k of ['B1','B2','B3','S2','S3','S4','S5','F1'])led('#L'+k.toLowerCase(),I[k]);
  $('#nok').textContent=S.ok;$('#nko').textContent=S.ko;
  $('#io-B4').textContent=`${fmt(S.p)} bar = ${fmt(4+1.6*S.p)} mA`;$('#io-B5').textContent=`${I.d} mm = ${fmt(4+16*(I.d-60)/740)} mA`;
  for(const [k] of INS)if(k!=='B4'&&k!=='B5')led('#io-'+k,I[k]);
