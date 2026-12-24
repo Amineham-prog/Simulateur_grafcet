@@ -94,17 +94,28 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 </header>
 <main>
 <section class="card cdc">
-<div><h2>Le cycle demandé</h2><ol>
-<li>L’opérateur appuie sur Départ cycle (S1). Le convoyeur (KM1) amène une boîte jusqu’au poste (B1).</li>
-<li><b>Boîte conforme</b> (couvercle B2 présent <b>et</b> hauteur h entre 130 et 170 mm) : le tampon (Y1) descend jusqu’en bas (S3), appuie 2 s, remonte (S2), puis le convoyeur évacue la boîte jusqu’à la sortie (B3).</li>
-<li><b>Boîte non conforme</b> : l’éjecteur (Y2) la pousse dans le bac jusqu’à S5, puis rentre (S4).</li>
-<li>La machine revient au repos. Le cycle ne repart que si elle est prête : arrêt d’urgence relâché (S0), tampon en haut (S2), éjecteur rentré (S4), pas de surcharge (/F1) et air à 4 bar au moins (B4).</li></ol></div>
+<div><h2>Le cycle demandé</h2>
+<p>Le poste reçoit des boîtes en carton sur un convoyeur. Il contrôle chaque boîte, imprime un tampon sur le couvercle des boîtes bonnes et sort les mauvaises dans un bac. Une boîte est traitée à chaque appui sur Départ cycle.</p><ol>
+<li><b>Départ</b> : l’opérateur pose une boîte et appuie sur Départ cycle (S1). Le cycle ne part que si la machine est prête (voir « Sécurités »). Le voyant H1 s’allume pendant tout le cycle.</li>
+<li><b>Amenée</b> : le moteur M1 du convoyeur tourne (contacteur KM1) jusqu’à ce que la boîte arrive au poste et soit vue par B1. Le convoyeur s’arrête.</li>
+<li><b>Contrôle</b> : la boîte est arrêtée sous les capteurs. B2 regarde si le couvercle (en métal) est présent. B5 mesure la hauteur h de la boîte. La boîte est <b>conforme</b> si le couvercle est là <b>et</b> si h est entre 130 et 170 mm.</li>
+<li><b>Boîte conforme, tamponnage</b> : le distributeur Y1 fait descendre le vérin C1 du tampon jusqu’en bas (S3). Le tampon reste appuyé 2 s, puis remonte jusqu’en haut (S2).</li>
+<li><b>Boîte conforme, évacuation</b> : le convoyeur repart (KM1) jusqu’à ce que la boîte arrive en sortie, vue par B3. Le compteur « Boîtes tamponnées » augmente de 1.</li>
+<li><b>Boîte non conforme, éjection</b> : le distributeur Y2 fait sortir le vérin C2 de l’éjecteur, qui pousse la boîte dans le bac jusqu’à S5. Il rentre ensuite jusqu’à S4.</li>
+<li><b>Retour au repos</b> : la machine s’arrête, H1 s’éteint, et elle attend un nouvel appui sur S1.</li></ol></div>
 <div><h2>Les capteurs de la machine</h2><ul>
 <li><b>S1</b> Départ cycle · <b>S0</b> arrêt d’urgence (contact NF : S0 = 1 quand il est relâché)</li>
 <li><b>B1</b> boîte au poste (photoélectrique) · <b>B3</b> boîte à la sortie (barrage)</li>
 <li><b>B2</b> couvercle en métal (inductif) · <b>B5</b> hauteur h de la boîte (ultrasons, 4-20 mA)</li>
 <li><b>S2</b> / <b>S3</b> tampon en haut / en bas · <b>S4</b> / <b>S5</b> éjecteur rentré / sorti (magnétiques)</li>
-<li><b>B4</b> pression d’air p (4-20 mA) · <b>F1</b> relais thermique (F1 = 1 : moteur en surcharge)</li>
+<li><b>B4</b> pression d’air p (4-20 mA) · <b>F1</b> relais thermique (F1 = 1 : moteur en surcharge)</li></ul>
+<h2 style="margin-top:14px">Les actionneurs</h2><ul>
+<li><b>KM1</b> contacteur du moteur M1 du convoyeur</li>
+<li><b>Y1</b> distributeur 5/2 du vérin C1 (tampon) · <b>Y2</b> distributeur 3/2 du vérin C2 (éjecteur)</li>
+<li><b>H1</b> voyant « cycle en cours » · <b>H2</b> voyant « défaut »</li></ul>
+<h2 style="margin-top:14px">Sécurités</h2><ul>
+<li>La machine est <b>prête</b> si : arrêt d’urgence relâché (S0), tampon en haut (S2), éjecteur rentré (S4), pas de surcharge (/F1) et air à 4 bar au moins (B4).</li>
+<li>Arrêt d’urgence, F1 ou pression sous 4 bar : H2 s’allume et le départ est refusé.</li>
 <li>Notation : « · » = ET, « + » = OU, « / » = NON, [ ] = comparaison d’une mesure, « 2 s/X3 » = 2 s après l’activation de l’étape 3.</li></ul></div>
 </section>
 <div class="work" id="work"><div class="col">
