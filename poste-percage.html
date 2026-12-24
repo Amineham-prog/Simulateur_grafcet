@@ -57,10 +57,18 @@ input[type=range]{width:100%;accent-color:var(--air);height:28px}
 @keyframes spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="cuve-automate.html" rel="prev" title="Cuve pilotée par un automate">← Précédent <small>Cuve pilotée par un automate</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="marquage.html" rel="next" title="Poste de marquage"><small>Poste de marquage</small> Suivant →</a></div>
 <div class="band">
-<a class="back" href="index.html">← Toutes les simulations</a>
 <h1>Poste de perçage : simulation du cycle</h1>
 <p class="lead">Posez une pièce, appuyez sur Départ et suivez le cycle : la machine bouge, les capteurs s'allument, le GRAFCET avance. Testez aussi l'arrêt d'urgence et une baisse de pression.</p>
 

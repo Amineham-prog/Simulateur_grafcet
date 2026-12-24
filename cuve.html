@@ -56,10 +56,18 @@ table{font-size:13px}th,td{padding:4px 6px}
 }
 @media (min-width:1000px) and (min-height:540px){.ctl{margin-top:6px}}
 /* /LAPTOP */</style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="distributeurs-pneumatiques.html" rel="prev" title="Les distributeurs pneumatiques">← Précédent <small>Les distributeurs pneumatiques</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="cuve-automate.html" rel="next" title="Cuve pilotée par un automate"><small>Cuve pilotée par un automate</small> Suivant →</a></div>
 <header>
-<a href="./" style="color:#f2b705;font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px">← Retour aux simulations</a>
 <h1>GRAFCET : remplissage d'une cuve</h1>
 <p>Appuyez sur « Départ cycle » : la pompe remplit la cuve jusqu'au capteur haut, puis la vanne la vide jusqu'au capteur bas.</p>
 </header>

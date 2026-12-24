@@ -91,10 +91,18 @@ main>section:nth-of-type(1){grid-area:1/1/2/3}main>section:nth-of-type(2){grid-a
 main>section:nth-of-type(4) thead,main>section:nth-of-type(4) td:nth-child(2){display:none}main>section:nth-of-type(4) td{padding:1px 6px;font-size:12px}main>section:nth-of-type(4) h2{margin-bottom:2px}
 /* /LAPTOP */</style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="poste-percage.html" rel="prev" title="Poste de perçage">← Précédent <small>Poste de perçage</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="exercices-grafcet.html" rel="next" title="Exercices GRAFCET"><small>Exercices GRAFCET</small> Suivant →</a></div>
 <header>
-<a href="./" style="color:#f2b705;font-weight:600;text-decoration:none;display:inline-block;margin-bottom:8px">← Retour aux simulations</a>
 <h1>Poste de marquage : simulateur GRAFCET</h1>
 <p>Une pièce arrive du magasin, le convoyeur l'amène sous le vérin, qui la marque puis remonte, et la pièce est évacuée vers le bac. Le GRAFCET évolue en direct.</p>
 </header>

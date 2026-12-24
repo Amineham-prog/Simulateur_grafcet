@@ -1,211 +1,49 @@
 <!DOCTYPE html>
-<html lang="fr">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Simulations GRAFCET</title>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulations d'automatisme</title>
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;600&family=Barlow+Condensed:wght@700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: sommaire d'atelier, direct.
-   IDEA: le panneau d'accueil d'un banc de TP, une carte par poste.
-   PICTURE: chaque carte porte le croquis de son système.
-   COLOUR and TYPE: gris acier, jaune sécurité, vert voyant ; Barlow.
-   LAYOUT: bandeau, deux cartes côte à côte, empilées sur mobile. */
 :root{color-scheme:light dark;--bg:light-dark(#e9ecee,#111417);--panel:light-dark(#fff,#1a1e22);--ink:light-dark(#15181b,#e7eaed);--mute:light-dark(#59626a,#9aa3ab);--line:light-dark(#c8cdd2,#30363c);--steel:light-dark(#b9c0c6,#3d444a);--on:light-dark(#138a3f,#30c06a);--yel:#f2b705;--water:#2f86c9}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif}
-header{background:#16191c;color:#f1f3f5;padding:28px max(5vw,16px) 34px;position:relative}
-header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
-h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
-h1{font-size:clamp(34px,6vw,52px)}h2{font-size:26px;margin:14px 0 6px}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:76px;scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Barlow,system-ui,sans-serif}
+header{background:#16191c;color:#f1f3f5;padding:28px max(4vw,16px,calc(50vw - 620px + 4vw)) 24px}
 header p{margin:8px 0 0;color:#b8c0c7;max-width:60ch}
-main{max-width:1000px;margin:0 auto;padding:24px max(4vw,12px) 40px;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
-a.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;color:inherit;text-decoration:none;transition:transform .15s,border-color .15s}
-a.card:hover,a.card:focus-visible{border-color:var(--yel);transform:translateY(-2px);outline:none}
-a.card p{margin:0;color:var(--mute)}
-.lvl{display:inline-block;font-size:14px;font-weight:600;padding:2px 10px;border-radius:12px;background:color-mix(in srgb,var(--on) 18%,var(--panel));color:var(--on);margin-top:12px}
-.go{display:block;margin-top:14px;font-weight:600}
+h1,h2{font-family:"Barlow Condensed",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,6vw,52px)}h2{font-size:32px}
+nav{position:sticky;top:0;z-index:2;background:#16191c;display:flex;gap:8px;overflow-x:auto;padding:0 max(4vw,16px,calc(50vw - 620px + 4vw)) 18px;scrollbar-width:none}
+nav a{flex:none;display:flex;align-items:center;min-height:44px;padding:0 16px;border-radius:22px;background:#2a3036;color:#f1f3f5;font-weight:600;font-size:16px;text-decoration:none}
+nav a:hover,nav a:focus-visible{background:var(--yel);color:#16191c;outline:none}
+.tape{height:8px;background:repeating-linear-gradient(-45deg,var(--yel) 0 14px,#16191c 14px 28px)}
+main{max-width:1240px;margin:0 auto;padding:8px max(4vw,16px,calc(50vw - 620px + 4vw)) 40px}
+section{padding-top:30px}section>p{margin:4px 0 14px;color:var(--mute)}
+section>div{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr))}
+.card{display:block;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;color:inherit;text-decoration:none}
+.card:hover,.card:focus-visible{border-color:var(--yel);outline:2px solid var(--yel)}
+.card b{display:block;font-size:19px;line-height:1.2;margin:12px 0 4px}.card small{display:block;font-size:16px;color:var(--mute)}
 svg{width:100%;height:auto;display:block;background:var(--bg);border-radius:8px}
 .s{fill:var(--steel);stroke:var(--ink);stroke-width:1.5}.l{fill:none;stroke:var(--ink);stroke-width:2.5}
-footer{text-align:center;color:var(--mute);font-size:14px;padding:0 16px 30px}
-@media(prefers-reduced-motion:reduce){a.card{transition:none}}
-
-/* LAPTOP */
-@media (min-width:1000px) and (min-height:540px){header{padding:10px 16px 16px}header::after{height:5px}h1{font-size:30px}header p{margin-top:2px;font-size:15px}
-main{max-width:1400px;grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 16px;gap:12px}
-a.card{padding:10px 12px}svg{height:84px}h2{font-size:20px;margin:6px 0 2px}.lvl{margin-top:6px;font-size:12px}
-a.card p{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.go{margin-top:4px;font-size:14px}footer{display:none}}
-/* /LAPTOP */</style>
-</head>
-<body>
-<header>
-<h1>Simulations GRAFCET</h1>
-<p>Deux systèmes à piloter dans le navigateur, pour voir un GRAFCET évoluer étape par étape.</p>
-</header>
-<main>
-<a class="card" href="presentation-systeme-automatise.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+footer{text-align:center;color:var(--mute);font-size:15px;padding:0 16px 30px}
+@media(max-width:620px){section>div{gap:10px}.card{display:grid;grid-template-columns:104px 1fr;gap:14px;align-items:center;padding:12px}.card b{margin:0 0 3px;font-size:18px}.card small{font-size:15px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body>
+<header><h1>Simulations d'automatisme</h1><p>28 simulations à ouvrir dans le navigateur, rangées dans l'ordre de la formation.</p></header>
+<nav aria-label="Rubriques"><a href="#decouvrir">Découvrir</a><a href="#capteurs">Capteurs</a><a href="#actionneurs">Actionneurs</a><a href="#preactionneurs">Préactionneurs</a><a href="#grafcet">GRAFCET et GEMMA</a><a href="#reseau">Réseau</a><a href="#electronique">Électronique</a></nav><div class="tape"></div>
+<main><section id="decouvrir"><h2>Découvrir</h2><p>Le système complet, l'électricité et les signaux.</p><div><a class="card" href="presentation-systeme-automatise.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="14" y="62" width="200" height="40" class="s"/><circle cx="80" cy="82" r="11" fill="#9aa5ae"/><circle cx="150" cy="82" r="11" fill="#e8772e"/>
     <rect x="128" y="14" width="26" height="40" rx="3" class="s"/><rect x="138" y="54" width="6" height="8" class="s"/>
     <rect x="120" y="112" width="46" height="30" class="s"/><rect x="224" y="58" width="56" height="48" class="s"/>
     <circle cx="246" cy="24" r="12" fill="#1f9d55"/><circle cx="276" cy="24" r="12" fill="#c62828" stroke="var(--yel)" stroke-width="4"/>
-  </svg>
-  <span class="lvl">Automatisme · Vue d'ensemble</span>
-  <h2>Présentation générale d'un système automatisé</h2>
-  <p>Le poste de tri animé : convoyeur, cellule, capteur inductif, vérin et bacs, piloté depuis son pupitre. On suit en direct le GRAFCET, le GEMMA, l'IHM et les E/S de l'API, et on provoque des défauts.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="bases-electricite.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Présentation d'un système automatisé</b><small>Le poste de tri animé, avec son pupitre, son IHM et ses défauts.</small></span></a>
+<a class="card" href="bases-electricite.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <path d="M30 30H150V120H30Z" class="l" stroke="var(--water)" stroke-width="8"/>
     <rect x="70" y="20" width="40" height="20" class="s"/>
     <circle cx="150" cy="75" r="14" fill="var(--yel)" stroke="var(--ink)" stroke-width="2"/>
     <path d="M180 75h110" class="l" stroke-width="1.5"/>
     <path d="M180 45h110" class="l" stroke="#c62828"/>
     <path d="M180 75c14-50 27-50 27 0s14 50 28 0s14-50 27 0s14 50 28 0" class="l" stroke="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · Bases électriques</span>
-  <h2>Les bases de l'électricité</h2>
-  <p>Tension, courant et résistance avec l'analogie de l'eau (U = R × I en direct), courant continu et alternatif à l'oscilloscope, capteurs PNP et NPN, puissance P = U × I pour choisir une alimentation 24 V, diviseur de tension et potentiomètre. QCM global de 17 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="poste-percage.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="118" width="260" height="14" class="s"/><rect x="220" y="14" width="18" height="104" class="s"/><rect x="120" y="10" width="118" height="12" class="s"/>
-    <rect x="128" y="40" width="40" height="34" rx="4" class="s"/><path d="M144 74h8v26l-4 8-4-8z" fill="var(--steel)" stroke="var(--ink)" stroke-width="2"/>
-    <rect x="118" y="100" width="64" height="18" fill="#e3b36b" stroke="var(--ink)" stroke-width="2"/><rect x="40" y="100" width="50" height="16" rx="3" class="s"/>
-    <circle cx="262" cy="40" r="8" fill="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · GRAFCET</span>
-  <h2>Poste de perçage : simulation du cycle</h2>
-  <p>Serrage, perçage, remontée, desserrage : la machine bouge, les capteurs s'allument et le GRAFCET avance. Arrêt d'urgence, pression basse, mode pas à pas et temps de cycle.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="cuve.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="30" y="34" width="60" height="12" class="s"/><circle cx="44" cy="40" r="14" class="s"/>
-    <rect x="112" y="80" width="86" height="56" fill="var(--water)" opacity=".85"/>
-    <path d="M110 30 V138 H200 V30" class="l"/>
-    <circle cx="214" cy="54" r="6" fill="var(--on)"/><circle cx="214" cy="124" r="6" fill="var(--on)"/>
-  </svg>
-  <span class="lvl">Débutant · 3 étapes</span>
-  <h2>Remplissage d'une cuve</h2>
-  <p>Une pompe remplit la cuve jusqu'au niveau haut, puis une vanne la vide jusqu'au niveau bas. Idéal pour découvrir étapes, transitions et réceptivités.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="marquage.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="112" width="260" height="16" rx="8" class="s"/>
-    <rect x="128" y="10" width="44" height="36" rx="4" class="s"/><rect x="146" y="46" width="8" height="28" class="s"/><rect x="134" y="72" width="32" height="10" rx="2" class="s"/>
-    <rect x="132" y="84" width="36" height="28" rx="3" fill="var(--water)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="150" cy="98" r="6" fill="var(--yel)"/>
-    <circle cx="60" cy="140" r="5" fill="var(--on)"/><circle cx="150" cy="140" r="5" fill="var(--on)"/><circle cx="250" cy="140" r="5" fill="var(--on)"/>
-  </svg>
-  <span class="lvl">Intermédiaire · 6 étapes</span>
-  <h2>Poste de marquage</h2>
-  <p>Convoyeur, vérin double effet et capteurs. Temporisation, front descendant, modes cycle par cycle / continu / pas à pas, arrêt d'urgence et chronogramme.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="poste-tamponnage.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M20 120h260" class="l"/><rect x="60" y="88" width="40" height="32" rx="3" class="s"/><rect x="190" y="88" width="40" height="32" rx="3" class="s"/>
-    <rect x="128" y="20" width="44" height="22" rx="3" class="s"/><path d="M150 42v30" class="l" stroke="var(--yel)" stroke-width="5"/><rect x="134" y="72" width="32" height="10" rx="2" fill="var(--water)"/>
-    <path d="M250 104h-14" class="l" stroke="var(--on)" stroke-width="4"/>
-  </svg>
-  <span class="lvl">Projet · GRAFCET</span>
-  <h2>Projet : poste de tamponnage</h2>
-  <p>Regardez le cycle (boîte conforme, sans couvercle, trop haute, trop basse), puis complétez le GRAFCET qui pilote la machine : capteurs, mesures 4-20 mA, défauts et vérification.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="tamponnage-gemma-securite.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="20" width="110" height="110" rx="8" class="s"/><rect x="170" y="20" width="110" height="45" rx="8" class="s"/><rect x="170" y="85" width="110" height="45" rx="8" class="s" stroke="var(--yel)" stroke-width="4"/>
-    <path d="M130 42h40M170 52h-40M225 65v20M170 108h-40" class="l"/>
-  </svg>
-  <span class="lvl">Projet · GEMMA</span>
-  <h2>Poste de tamponnage : GEMMA et GRAFCET de sécurité</h2>
-  <p>La machine, son GEMMA et ses deux GRAFCET (production et sécurité) évoluent en direct : arrêt d’urgence, surcharge, manque d’air, réarmement et remise en position. 4 démos guidées.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="exercices-grafcet.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M60 30V130M60 130H30V8H60V12" class="l"/>
-    <rect x="46" y="12" width="28" height="28" class="s"/><rect x="46" y="64" width="28" height="28" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/><rect x="46" y="112" width="28" height="18" class="s"/>
-    <path d="M50 52H70M50 104H70" stroke="var(--ink)" stroke-width="4"/>
-    <rect x="86" y="68" width="110" height="20" rx="3" fill="none" stroke="var(--ink)" stroke-dasharray="4 3"/><rect x="86" y="42" width="90" height="18" rx="3" fill="none" stroke="var(--on)" stroke-width="2"/><rect x="86" y="94" width="90" height="18" rx="3" fill="none" stroke="var(--ink)" stroke-dasharray="4 3"/>
-    <rect x="212" y="30" width="70" height="90" rx="6" class="s"/><rect x="226" y="80" width="42" height="34" fill="var(--water)" opacity=".85"/><circle cx="247" cy="50" r="10" fill="var(--on)"/>
-  </svg>
-  <span class="lvl">Exercices · 9 machines</span>
-  <h2>Exercices GRAFCET</h2>
-  <p>Identifier les composants, compléter le GRAFCET de niveau 1, puis le tester sur la machine animée : porte, perçage, feux, ascenseur, contrôle qualité, cuves, lavage, tri. Corrigé avec code formateur.</p>
-  <span class="go">Ouvrir les exercices →</span>
-</a>
-<a class="card" href="gemma-grafcet-securite.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="30" y="20" width="34" height="34" class="s"/><rect x="34" y="24" width="26" height="26" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/>
-    <path d="M47 54v20M37 74h20M47 74v20" class="l"/><rect x="33" y="94" width="28" height="28" class="s"/>
-    <path d="M90 70h70" class="l" stroke="#dc2626" stroke-width="5"/><path d="M156 58l20 12-20 12z" fill="#dc2626"/>
-    <rect x="200" y="20" width="34" height="34" class="s"/><path d="M217 54v20M207 74h20M217 74v20" class="l"/><rect x="203" y="94" width="28" height="28" class="s"/>
-    <circle cx="265" cy="40" r="14" fill="#dc2626" stroke="#facc15" stroke-width="4"/>
-  </svg>
-  <span class="lvl">GEMMA · GRAFCET</span>
-  <h2>Arrêt d'urgence : la sécurité commande la production</h2>
-  <p>GRAFCET de sécurité, de conduite et de production en direct : arrêt d'urgence, défaut, arrêt en fin de cycle, marche manuelle. GEMMA dessiné, 4 démos guidées, QCM de 12 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="reseau-automate-ihm.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M60 62v38h180V62M150 62v38" class="l" stroke="var(--water)" stroke-width="4"/>
-    <rect x="30" y="24" width="60" height="38" rx="4" class="s"/><rect x="120" y="24" width="60" height="38" rx="4" fill="var(--water)"/><rect x="210" y="24" width="60" height="38" rx="4" class="s"/>
-    <circle cx="256" cy="43" r="5" fill="var(--on)"/>
-    <rect x="115" y="90" width="70" height="26" rx="4" class="s"/><circle cx="131" cy="103" r="4" fill="var(--on)"/><circle cx="145" cy="103" r="4" fill="var(--on)"/><circle cx="159" cy="103" r="4" fill="var(--yel)"/>
-  </svg>
-  <span class="lvl">Réseau · Modbus</span>
-  <h2>L'IHM ne répond plus</h2>
-  <p>Adresses IP et MAC, masque, couches réseau, trames Modbus, accès par Internet : faites communiquer l'IHM et l'automate, puis dépannez 5 pannes. QCM de 12 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="commande-puissance.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M20 20H150M20 130H150" class="l"/>
-    <path d="M50 20V50M50 70V88M50 70l-10-16M130 20V50M130 70V88M130 70l0-20" class="l" stroke="#e8590c"/>
-    <rect x="36" y="88" width="28" height="20" fill="var(--on)" stroke="var(--ink)" stroke-width="2"/><circle cx="130" cy="98" r="10" fill="#30c06a" stroke="var(--ink)" stroke-width="2"/>
-    <path d="M50 108V130M130 108V130" class="l"/>
-    <circle cx="225" cy="75" r="40" class="s"/><text x="225" y="82" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">M 3~</text>
-  </svg>
-  <span class="lvl">Électrotechnique</span>
-  <h2>Marche / arrêt d'un moteur</h2>
-  <p>Circuit de commande et circuit de puissance d'un moteur triphasé : deux boutons, contacteur KM1 avec auto-maintien, relais thermique et voyant. Les conducteurs sous tension s'allument en direct.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="distributeurs-pneumatiques.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="30" y="40" width="34" height="30" class="s"/><rect x="64" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="114" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="164" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="214" y="40" width="34" height="30" class="s"/>
-    <path d="M80 72V40M74 47l6-7 6 7M98 40V72M92 65l6 7 6-7M128 38l25 32M128 70l25-32M180 35v8M174 43h12M198 35v8M192 43h12" class="l"/>
-    <rect x="162" y="33" width="54" height="44" fill="none" stroke="var(--yel)" stroke-width="2.5" stroke-dasharray="5 4"/>
-    <text x="150" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">3/2 · 5/2 · 5/3 · QCM</text>
-  </svg>
-  <span class="lvl">Pneumatique · débutant</span>
-  <h2>Les distributeurs pneumatiques</h2>
-  <p>Les 3 distributeurs à connaître (3/2, 5/2 monostable, 5/2 bistable), le 5/3 centre fermé qui arrête le vérin en cours de course et une vue 3D en coupe. QCM de 12 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="cuve-automate.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="40" width="150" height="70" rx="6" fill="var(--steel)" stroke="var(--ink)" stroke-width="2"/>
-    <circle cx="45" cy="60" r="6" fill="var(--on)"/><circle cx="70" cy="60" r="6" fill="var(--line)"/><circle cx="95" cy="60" r="6" fill="var(--on)"/>
-    <circle cx="60" cy="92" r="6" fill="var(--on)"/><circle cx="90" cy="92" r="6" fill="var(--line)"/>
-    <text x="135" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">API</text>
-    <rect x="200" y="70" width="70" height="66" fill="var(--water)" opacity=".85"/><path d="M198 30V138H272V30" class="l"/>
-  </svg>
-  <span class="lvl">Automatisme · API</span>
-  <h2>Cuve pilotée par un automate</h2>
-  <p>Câblage des entrées / sorties de l'automate, GRAFCET adressé (I0.x, Q0.x), table d'affectation et traduction du GRAFCET en programme (set / reset).</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="entrees-tor-analogique.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Les bases de l'électricité</b><small>Tension, courant, résistance, continu et alternatif, PNP et NPN.</small></span></a>
+<a class="card" href="entrees-tor-analogique.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="170" y="25" width="110" height="105" rx="6" fill="var(--steel)" stroke="var(--ink)" stroke-width="2"/>
     <text x="225" y="50" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">API</text>
     <circle cx="255" cy="70" r="6" fill="var(--on)"/>
@@ -214,14 +52,9 @@ a.card p{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:
     <path d="M80 120H170" class="l" stroke="#7048e8" stroke-width="4"/>
     <text x="125" y="62" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">0 / 1</text>
     <text x="125" y="112" text-anchor="middle" font-size="13" font-weight="700" fill="var(--ink)">0 … 27648</text>
-  </svg>
-  <span class="lvl">Automatisme · API</span>
-  <h2>Entrée TOR et entrée analogique</h2>
-  <p>Une cellule tout-ou-rien et un capteur de niveau 0-10 V câblés sur un S7-1200 : voyant d'entrée, valeur brute %IW64 et mise à l'échelle en %, avec courbes en direct.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="capteurs-convoyeur.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Entrée TOR et entrée analogique</b><small>Une cellule et un capteur de niveau câblés sur un automate.</small></span></a>
+</div></section>
+<section id="capteurs"><h2>Capteurs</h2><p>Comment la machine voit et mesure.</p><div><a class="card" href="capteurs-convoyeur.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="30" y="100" width="250" height="16" rx="8" fill="#2f3439"/>
     <rect x="70" y="72" width="44" height="28" rx="3" fill="#aab4bc" stroke="var(--ink)"/>
     <rect x="150" y="18" width="26" height="18" rx="3" class="s"/><path d="M163 40 q-10 12 0 22 M163 40 q10 12 0 22" class="l" stroke="#6a3fb5"/>
@@ -229,172 +62,159 @@ a.card p{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:
     <circle cx="125" cy="92" r="7" fill="#c2410c"/><circle cx="145" cy="92" r="7" fill="#0e7490"/>
     <rect x="252" y="66" width="16" height="26" rx="2" class="s"/><path d="M252 80 l-14 10" class="l"/>
     <path d="M40 132h8v-10h8v10h8v-10h8v10h8v-10h8v10h8" class="l" stroke="#0b4f8a" stroke-width="2"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Sept capteurs sur un convoyeur</h2>
-  <p>Cellule en barrage, inductif et capacitif (tri métal / plastique), codeur incrémental, ultrasons, transmetteur de pression 4-20 mA avec vérin éjecteur et fin de course : E/S de l'automate et chronogramme en direct.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="capteurs-inductif-capacitif-3d.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Sept capteurs sur un convoyeur</b><small>Tous les capteurs au travail sur la même ligne.</small></span></a>
+<a class="card" href="capteurs-inductif-capacitif-3d.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="20" y="30" width="90" height="30" rx="4" class="s"/><rect x="110" y="33" width="8" height="24" rx="2" fill="var(--water)"/>
     <path d="M118 38 q22 7 0 14 M118 34 q36 11 0 22" class="l" stroke="var(--water)"/><rect x="160" y="25" width="10" height="40" rx="2" fill="#8d949c"/>
     <rect x="20" y="95" width="90" height="30" rx="4" class="s"/><rect x="110" y="98" width="8" height="24" rx="2" fill="var(--yel)"/>
     <path d="M118 103 q22 7 0 14 M118 99 q36 11 0 22" class="l" stroke="var(--yel)"/><rect x="160" y="90" width="10" height="40" rx="2" fill="var(--on)"/>
     <circle cx="240" cy="45" r="10" fill="var(--on)"/><circle cx="240" cy="110" r="10" fill="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Capteurs inductif et capacitif en 3D</h2>
-  <p>Boîtier transparent : bobine, électrodes, champ, courants de Foucault. Matériaux, tailles M8 à M30, noyé / non noyé, niveau d’eau à travers une cuve, PNP / NPN et câblage vers l’automate. Quiz de 10 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="pt100-thermocouple-simple.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Inductif et capacitif en 3D</b><small>Champ, matériaux, tailles M8 à M30, noyé ou non noyé.</small></span></a>
+<a class="card" href="photoelectrique-ultrasons-3d.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="40" width="22" height="30" rx="3" class="s"/><path d="M42 55 H200" class="l" stroke="#e8453c"/><rect x="200" y="40" width="22" height="30" rx="3" class="s"/>
+    <rect x="110" y="62" width="30" height="40" rx="3" fill="#b98a55"/><rect x="20" y="105" width="210" height="8" rx="2" fill="#8d949c"/>
+    <rect x="255" y="10" width="20" height="22" rx="3" class="s"/><path d="M265 32 L245 100 H285 Z" fill="var(--water)" opacity=".35"/>
+    <path d="M252 60 q13 6 26 0 M249 75 q16 7 32 0" class="l" stroke="var(--water)"/><rect x="245" y="100" width="40" height="12" rx="2" fill="#b98a55"/>
+  </svg><span><b>Photoélectrique ou ultrasons</b><small>Barrage, réflex, proximité et écho : lequel choisir ?</small></span></a>
+<a class="card" href="codeur-incremental-3d.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <circle cx="90" cy="75" r="55" fill="#8d949c"/><circle cx="90" cy="75" r="12" class="s"/>
+    <g stroke="#1b2026" stroke-width="7"><path d="M134.0 75.0 L142.0 75.0"/><path d="M130.7 91.8 L138.0 94.9"/><path d="M121.1 106.1 L126.8 111.8"/><path d="M106.8 115.7 L109.9 123.0"/><path d="M90.0 119.0 L90.0 127.0"/><path d="M73.2 115.7 L70.1 123.0"/><path d="M58.9 106.1 L53.2 111.8"/><path d="M49.3 91.8 L42.0 94.9"/><path d="M46.0 75.0 L38.0 75.0"/><path d="M49.3 58.2 L42.0 55.1"/><path d="M58.9 43.9 L53.2 38.2"/><path d="M73.2 34.3 L70.1 27.0"/><path d="M90.0 31.0 L90.0 23.0"/><path d="M106.8 34.3 L109.9 27.0"/><path d="M121.1 43.9 L126.8 38.2"/><path d="M130.7 58.2 L138.0 55.1"/></g>
+    <path d="M170 45 h12 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h12 v15 h12" class="l" stroke="#e6b422"/>
+    <path d="M170 90 h6 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h6" class="l" stroke="#3d8fd9"/>
+    <path d="M170 130 h50 v-15 h8 v15 h56" class="l" stroke="#d94fb0"/>
+  </svg><span><b>Le codeur incrémental</b><small>Voies A, B et Z, sens de rotation et comptage.</small></span></a>
+<a class="card" href="pt100-thermocouple-simple.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="30" y="70" width="80" height="60" rx="4" fill="var(--water)" opacity=".35"/><rect x="30" y="70" width="80" height="60" rx="4" class="s" fill="none"/>
     <rect x="64" y="20" width="12" height="96" rx="6" class="s"/><rect x="58" y="12" width="24" height="14" rx="3" class="s"/>
     <rect x="170" y="62" width="100" height="70" rx="4" fill="#d9541e" opacity=".4"/><rect x="170" y="62" width="100" height="70" rx="4" class="s" fill="none"/>
     <path d="M216 20 V112 M224 20 V112" class="l" stroke="var(--on)"/><circle cx="220" cy="114" r="5" fill="var(--yel)"/>
     <path d="M195 130 l5 -12 l5 12 M235 130 l5 -12 l5 12" class="l" stroke="var(--yel)"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Sonde PT100 et thermocouple : l’essentiel</h2>
-  <p>Version simple : un curseur de température par capteur, ce que donne le capteur et ce que lit l’automate, un tableau « À retenir » et 5 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="pt100-thermocouple-3d.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>PT100 et thermocouple : l'essentiel</b><small>La version simple, un curseur par capteur.</small></span></a>
+<a class="card" href="pt100-thermocouple-3d.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="30" y="70" width="80" height="60" rx="4" fill="var(--water)" opacity=".35"/><rect x="30" y="70" width="80" height="60" rx="4" class="s" fill="none"/>
     <rect x="64" y="20" width="12" height="96" rx="6" class="s"/><rect x="58" y="12" width="24" height="14" rx="3" class="s"/>
     <rect x="170" y="62" width="100" height="70" rx="4" fill="#d9541e" opacity=".4"/><rect x="170" y="62" width="100" height="70" rx="4" class="s" fill="none"/>
     <path d="M216 20 V112 M224 20 V112" class="l" stroke="var(--on)"/><circle cx="220" cy="114" r="5" fill="var(--yel)"/>
     <path d="M195 130 l5 -12 l5 12 M235 130 l5 -12 l5 12" class="l" stroke="var(--yel)"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Sonde PT100 et thermocouple en 3D</h2>
-  <p>PT100 dans un bain d’huile, thermocouple K, J ou T dans un four. Montage 2, 3 ou 4 fils, soudure froide, câble de compensation, polarité, fil coupé, transmetteur 4-20 mA et valeur lue par l’automate. 10 questions guidées.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="pont-wheatstone-pesage.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>PT100 et thermocouple en 3D</b><small>Montages 2, 3 et 4 fils, soudure froide, 4-20 mA.</small></span></a>
+<a class="card" href="pont-wheatstone-pesage.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <path d="M150 15L230 75L150 135L70 75Z" class="l"/>
     <rect x="96" y="36" width="34" height="14" rx="3" fill="#2f7fd6" stroke="var(--ink)" stroke-width="2" transform="rotate(-37 113 43)"/>
     <rect x="170" y="36" width="34" height="14" rx="3" fill="#d0342c" stroke="var(--ink)" stroke-width="2" transform="rotate(37 187 43)"/>
     <rect x="96" y="100" width="34" height="14" rx="3" fill="#d0342c" stroke="var(--ink)" stroke-width="2" transform="rotate(37 113 107)"/>
     <rect x="170" y="100" width="34" height="14" rx="3" fill="#2f7fd6" stroke="var(--ink)" stroke-width="2" transform="rotate(-37 187 107)"/>
     <path d="M70 75H120M180 75H230" class="l" stroke="#6a3fb5" stroke-dasharray="5 4"/><circle cx="150" cy="75" r="18" fill="var(--yel)" stroke="var(--ink)" stroke-width="2"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Pont de Wheatstone et capteur de poids</h2>
-  <p>On pose une masse : la cellule de charge plie, les 4 jauges changent de résistance et le pont donne quelques mV. Formules de VA et VB en direct, transmetteur 4-20 mA, automate, tare, surcharge et QCM.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="photoelectrique-ultrasons-3d.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="40" width="22" height="30" rx="3" class="s"/><path d="M42 55 H200" class="l" stroke="#e8453c"/><rect x="200" y="40" width="22" height="30" rx="3" class="s"/>
-    <rect x="110" y="62" width="30" height="40" rx="3" fill="#b98a55"/><rect x="20" y="105" width="210" height="8" rx="2" fill="#8d949c"/>
-    <rect x="255" y="10" width="20" height="22" rx="3" class="s"/><path d="M265 32 L245 100 H285 Z" fill="var(--water)" opacity=".35"/>
-    <path d="M252 60 q13 6 26 0 M249 75 q16 7 32 0" class="l" stroke="var(--water)"/><rect x="245" y="100" width="40" height="12" rx="2" fill="#b98a55"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Photoélectrique ou ultrasons : lequel choisir ?</h2>
-  <p>Les 3 montages photoélectriques côte à côte (barrage, réflex polarisé, proximité avec effacement d’arrière-plan) et un capteur à ultrasons (cône, écho, zone morte, TOR et 4-20 mA). Objets transparents, noirs, brillants, mousse. QCM de 10 questions simples qui mène au tableau récapitulatif des 4 capteurs.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="codeur-incremental-3d.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <circle cx="90" cy="75" r="55" fill="#8d949c"/><circle cx="90" cy="75" r="12" class="s"/>
-    <g stroke="#1b2026" stroke-width="7"><path d="M134.0 75.0 L142.0 75.0"/><path d="M130.7 91.8 L138.0 94.9"/><path d="M121.1 106.1 L126.8 111.8"/><path d="M106.8 115.7 L109.9 123.0"/><path d="M90.0 119.0 L90.0 127.0"/><path d="M73.2 115.7 L70.1 123.0"/><path d="M58.9 106.1 L53.2 111.8"/><path d="M49.3 91.8 L42.0 94.9"/><path d="M46.0 75.0 L38.0 75.0"/><path d="M49.3 58.2 L42.0 55.1"/><path d="M58.9 43.9 L53.2 38.2"/><path d="M73.2 34.3 L70.1 27.0"/><path d="M90.0 31.0 L90.0 23.0"/><path d="M106.8 34.3 L109.9 27.0"/><path d="M121.1 43.9 L126.8 38.2"/><path d="M130.7 58.2 L138.0 55.1"/></g>
-    <path d="M170 45 h12 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h12 v15 h12" class="l" stroke="#e6b422"/>
-    <path d="M170 90 h6 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h12 v15 h12 v-15 h6" class="l" stroke="#3d8fd9"/>
-    <path d="M170 130 h50 v-15 h8 v15 h56" class="l" stroke="#d94fb0"/>
-  </svg>
-  <span class="lvl">Automatisme · Capteurs</span>
-  <h2>Le codeur incrémental : compter les tours</h2>
-  <p>Un moteur entraîne un convoyeur, un codeur à disque à fentes compte les tours. Vitesse réglable, pause et avance fente par fente, voies A et B (sens de rotation), top zéro Z, comptage ×1/×2/×4, entrée rapide de l’automate. QCM de 8 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="types-verins.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <rect x="20" y="22" width="120" height="44" class="s"/><rect x="24" y="28" width="60" height="32" fill="var(--water)" opacity=".7"/><rect x="84" y="26" width="10" height="36" fill="#4a5560"/><rect x="94" y="40" width="80" height="8" class="s"/>
-    <rect x="200" y="20" width="44" height="50" rx="4" class="s"/><rect x="244" y="38" width="20" height="14" class="s"/>
-    <rect x="20" y="100" width="140" height="18" class="s"/><rect x="66" y="84" width="42" height="16" rx="3" fill="#5b6670"/>
-    <circle cx="228" cy="112" r="24" class="s"/><path d="M228 112 L228 92" class="l" stroke="var(--yel)" stroke-width="5"/><path d="M258 98 a34 34 0 0 1 0 28" class="l"/>
-  </svg>
-  <span class="lvl">Automatisme · Actionneurs</span>
-  <h2>Les familles de vérins</h2>
-  <p>Simple effet, double effet, normalisé ISO 15552, compact, guidé, sans tige, rotatif et pince : chacun animé avec sa fiche, son distributeur, l'effort calculé et un quiz pour choisir le bon vérin.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="fonctionnement-moteurs.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Pont de Wheatstone et capteur de poids</b><small>Des jauges qui se déforment jusqu'à la valeur en kg.</small></span></a>
+</div></section>
+<section id="actionneurs"><h2>Actionneurs</h2><p>Ce qui fait bouger la machine.</p><div><a class="card" href="fonctionnement-moteurs.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <circle cx="80" cy="75" r="55" class="s"/><circle cx="80" cy="75" r="34" fill="none" class="l"/><path d="M80 75 L108 56" class="l" stroke="var(--yel)" stroke-width="5"/><circle cx="80" cy="75" r="6" fill="#5b6670"/>
     <rect x="160" y="30" width="44" height="26" rx="4" class="s"/><text x="182" y="48" font-size="13" text-anchor="middle" fill="currentColor">M 3~</text>
     <rect x="214" y="30" width="44" height="26" rx="4" class="s"/><text x="236" y="48" font-size="13" text-anchor="middle" fill="currentColor">M =</text>
     <path d="M160 120h12v-12h12v-12h12v-12h12" class="l" stroke="var(--water)"/><path d="M226 110 a22 22 0 1 1 22 22" class="l" stroke="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · Actionneurs</span>
-  <h2>Fonctionnement des moteurs</h2>
-  <p>Asynchrone triphasé et monophasé, courant continu, pas à pas et servomoteur : champ tournant, collecteur, impulsions, boucle fermée, avec contacteur, variateur, driver et codeur. Fiches et quiz de 17 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="moteur-mono-2-sens.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M30 40h240M30 110h240" class="l"/><text x="20" y="44" font-size="13" text-anchor="end" fill="currentColor">L</text>
-    <path d="M110 40v20M110 90v20" class="l" stroke="var(--yel)"/><rect x="96" y="60" width="28" height="30" rx="4" class="s"/>
-    <path d="M190 40l30 70M220 40l-30 70" class="l" stroke="var(--water)"/>
-    <path d="M150 75 a18 18 0 1 1 18 18" class="l" stroke="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · Actionneurs</span>
-  <h2>Inverser un moteur monophasé</h2>
-  <p>KM1 et KM2 pilotés par l'automate croisent l'enroulement auxiliaire : sens 1, sens 2, verrouillage, temporisation et court-circuit. Quiz de 5 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="moteur-tri-2-sens.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
-    <path d="M30 35h90l40 80h40M30 75h170M30 115h90l40 -80h40" class="l" stroke="var(--yel)"/>
-    <circle cx="240" cy="75" r="34" class="s"/><text x="240" y="80" font-size="15" text-anchor="middle" fill="currentColor">M 3~</text>
-  </svg>
-  <span class="lvl">Automatisme · Actionneurs</span>
-  <h2>Inverser un moteur triphasé</h2>
-  <p>On permute deux phases avec KM1 et KM2 : champ tournant, verrouillage, freinage à contre-courant et pic de courant. Quiz de 5 questions.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="contacteur-relais-thermique.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Fonctionnement des moteurs</b><small>Asynchrone, courant continu, pas à pas et servomoteur.</small></span></a>
+<a class="card" href="types-verins.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="22" width="120" height="44" class="s"/><rect x="24" y="28" width="60" height="32" fill="var(--water)" opacity=".7"/><rect x="84" y="26" width="10" height="36" fill="#4a5560"/><rect x="94" y="40" width="80" height="8" class="s"/>
+    <rect x="200" y="20" width="44" height="50" rx="4" class="s"/><rect x="244" y="38" width="20" height="14" class="s"/>
+    <rect x="20" y="100" width="140" height="18" class="s"/><rect x="66" y="84" width="42" height="16" rx="3" fill="#5b6670"/>
+    <circle cx="228" cy="112" r="24" class="s"/><path d="M228 112 L228 92" class="l" stroke="var(--yel)" stroke-width="5"/><path d="M258 98 a34 34 0 0 1 0 28" class="l"/>
+  </svg><span><b>Les familles de vérins</b><small>Huit types animés, avec leur fiche et un quiz.</small></span></a>
+</div></section>
+<section id="preactionneurs"><h2>Préactionneurs</h2><p>Ce qui commande les moteurs et les vérins.</p><div><a class="card" href="commande-puissance.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M20 20H150M20 130H150" class="l"/>
+    <path d="M50 20V50M50 70V88M50 70l-10-16M130 20V50M130 70V88M130 70l0-20" class="l" stroke="#e8590c"/>
+    <rect x="36" y="88" width="28" height="20" fill="var(--on)" stroke="var(--ink)" stroke-width="2"/><circle cx="130" cy="98" r="10" fill="#30c06a" stroke="var(--ink)" stroke-width="2"/>
+    <path d="M50 108V130M130 108V130" class="l"/>
+    <circle cx="225" cy="75" r="40" class="s"/><text x="225" y="82" text-anchor="middle" font-size="20" font-weight="700" fill="var(--ink)">M 3~</text>
+  </svg><span><b>Marche / arrêt d'un moteur</b><small>Circuit de commande et circuit de puissance.</small></span></a>
+<a class="card" href="contacteur-relais-thermique.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <rect x="40" y="18" width="110" height="70" rx="8" class="s"/><circle cx="62" cy="32" r="6" class="s"/><circle cx="84" cy="32" r="6" class="s"/><circle cx="106" cy="32" r="6" class="s"/><circle cx="128" cy="32" r="6" class="s"/>
     <rect x="52" y="96" width="86" height="40" rx="6" class="s"/><circle cx="80" cy="116" r="10" fill="none" class="l"/><rect x="104" y="108" width="18" height="12" rx="3" fill="var(--water)"/>
     <path d="M190 20v30M190 50l-14 -22M190 80v30M216 20v30M216 50l-14 -22M216 80v30M242 20v30M242 50l-14 -22M242 80v30" class="l" stroke="var(--yel)"/>
     <path d="M170 64h90" class="l" stroke-dasharray="6 5"/><circle cx="216" cy="128" r="16" class="s"/>
-  </svg>
-  <span class="lvl">Automatisme · Préactionneurs</span>
-  <h2>Contacteur et relais thermique</h2>
-  <p>Commande câblée avec auto-maintien et commande par automate côte à côte, contacteur réel et schéma de puissance, pièce coincée qui fait déclencher le thermique, vues 3D du contacteur et du relais, quiz.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="variateurs-drivers.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Contacteur et relais thermique</b><small>Auto-maintien, surcharge et vues 3D.</small></span></a>
+<a class="card" href="moteur-tri-2-sens.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M30 35h90l40 80h40M30 75h170M30 115h90l40 -80h40" class="l" stroke="var(--yel)"/>
+    <circle cx="240" cy="75" r="34" class="s"/><text x="240" y="80" font-size="15" text-anchor="middle" fill="currentColor">M 3~</text>
+  </svg><span><b>Inverser un moteur triphasé</b><small>Deux phases permutées avec KM1 et KM2.</small></span></a>
+<a class="card" href="moteur-mono-2-sens.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M30 40h240M30 110h240" class="l"/><text x="20" y="44" font-size="13" text-anchor="end" fill="currentColor">L</text>
+    <path d="M110 40v20M110 90v20" class="l" stroke="var(--yel)"/><rect x="96" y="60" width="28" height="30" rx="4" class="s"/>
+    <path d="M190 40l30 70M220 40l-30 70" class="l" stroke="var(--water)"/>
+    <path d="M150 75 a18 18 0 1 1 18 18" class="l" stroke="var(--on)"/>
+  </svg><span><b>Inverser un moteur monophasé</b><small>L'enroulement auxiliaire croisé avec KM1 et KM2.</small></span></a>
+<a class="card" href="variateurs-drivers.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <path d="M20 40h12V20h22v20h8V20h30v20h8V20h22v20h12" class="l" stroke="var(--yel)"/>
     <path d="M20 40c25-30 60-30 74 0s50 30 74 0" class="l" stroke="var(--water)" fill="none"/>
     <path d="M190 20v110M270 20v110M190 75h80" class="l"/><circle cx="230" cy="75" r="16" class="s"/>
     <path d="M30 110h20v-20h20v20h20v-20h20v20h20" class="l" stroke="var(--on)"/>
-  </svg>
-  <span class="lvl">Automatisme · Préactionneurs</span>
-  <h2>Variateurs et drivers : piloter un moteur</h2>
-  <p>Variateur de fréquence avec signaux MLI, pont H pour moteur à courant continu, driver pas à pas (STEP/DIR, pas perdus) et servo-variateur en boucle fermée. QCM de 7 questions : quel driver pour quel moteur ?</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-<a class="card" href="diviseur-horloge.html">
-  <svg viewBox="0 0 300 150" aria-hidden="true">
+  </svg><span><b>Variateurs et drivers</b><small>Variateur, pont H, driver pas à pas, servo-variateur.</small></span></a>
+<a class="card" href="distributeurs-pneumatiques.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="30" y="40" width="34" height="30" class="s"/><rect x="64" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="114" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="164" y="35" width="50" height="40" fill="var(--panel)" stroke="var(--ink)" stroke-width="2.5"/><rect x="214" y="40" width="34" height="30" class="s"/>
+    <path d="M80 72V40M74 47l6-7 6 7M98 40V72M92 65l6 7 6-7M128 38l25 32M128 70l25-32M180 35v8M174 43h12M198 35v8M192 43h12" class="l"/>
+    <rect x="162" y="33" width="54" height="44" fill="none" stroke="var(--yel)" stroke-width="2.5" stroke-dasharray="5 4"/>
+    <text x="150" y="120" text-anchor="middle" font-size="18" font-weight="700" fill="var(--ink)">3/2 · 5/2 · 5/3 · QCM</text>
+  </svg><span><b>Les distributeurs pneumatiques</b><small>3/2, 5/2 et 5/3, avec une vue en coupe.</small></span></a>
+</div></section>
+<section id="grafcet"><h2>GRAFCET et GEMMA</h2><p>Décrire le cycle, puis les modes de marche et d'arrêt.</p><div><a class="card" href="cuve.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="30" y="34" width="60" height="12" class="s"/><circle cx="44" cy="40" r="14" class="s"/>
+    <rect x="112" y="80" width="86" height="56" fill="var(--water)" opacity=".85"/>
+    <path d="M110 30 V138 H200 V30" class="l"/>
+    <circle cx="214" cy="54" r="6" fill="var(--on)"/><circle cx="214" cy="124" r="6" fill="var(--on)"/>
+  </svg><span><b>Remplissage d'une cuve</b><small>Le premier GRAFCET, en 3 étapes.</small></span></a>
+<a class="card" href="cuve-automate.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="40" width="150" height="70" rx="6" fill="var(--steel)" stroke="var(--ink)" stroke-width="2"/>
+    <circle cx="45" cy="60" r="6" fill="var(--on)"/><circle cx="70" cy="60" r="6" fill="var(--line)"/><circle cx="95" cy="60" r="6" fill="var(--on)"/>
+    <circle cx="60" cy="92" r="6" fill="var(--on)"/><circle cx="90" cy="92" r="6" fill="var(--line)"/>
+    <text x="135" y="80" text-anchor="middle" font-size="16" font-weight="700" fill="var(--ink)">API</text>
+    <rect x="200" y="70" width="70" height="66" fill="var(--water)" opacity=".85"/><path d="M198 30V138H272V30" class="l"/>
+  </svg><span><b>Cuve pilotée par un automate</b><small>Du GRAFCET adressé au programme.</small></span></a>
+<a class="card" href="poste-percage.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="118" width="260" height="14" class="s"/><rect x="220" y="14" width="18" height="104" class="s"/><rect x="120" y="10" width="118" height="12" class="s"/>
+    <rect x="128" y="40" width="40" height="34" rx="4" class="s"/><path d="M144 74h8v26l-4 8-4-8z" fill="var(--steel)" stroke="var(--ink)" stroke-width="2"/>
+    <rect x="118" y="100" width="64" height="18" fill="#e3b36b" stroke="var(--ink)" stroke-width="2"/><rect x="40" y="100" width="50" height="16" rx="3" class="s"/>
+    <circle cx="262" cy="40" r="8" fill="var(--on)"/>
+  </svg><span><b>Poste de perçage</b><small>Serrage, perçage, remontée, pas à pas.</small></span></a>
+<a class="card" href="marquage.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="112" width="260" height="16" rx="8" class="s"/>
+    <rect x="128" y="10" width="44" height="36" rx="4" class="s"/><rect x="146" y="46" width="8" height="28" class="s"/><rect x="134" y="72" width="32" height="10" rx="2" class="s"/>
+    <rect x="132" y="84" width="36" height="28" rx="3" fill="var(--water)" stroke="var(--ink)" stroke-width="1.5"/><circle cx="150" cy="98" r="6" fill="var(--yel)"/>
+    <circle cx="60" cy="140" r="5" fill="var(--on)"/><circle cx="150" cy="140" r="5" fill="var(--on)"/><circle cx="250" cy="140" r="5" fill="var(--on)"/>
+  </svg><span><b>Poste de marquage</b><small>Six étapes, temporisation et chronogramme.</small></span></a>
+<a class="card" href="exercices-grafcet.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M60 30V130M60 130H30V8H60V12" class="l"/>
+    <rect x="46" y="12" width="28" height="28" class="s"/><rect x="46" y="64" width="28" height="28" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/><rect x="46" y="112" width="28" height="18" class="s"/>
+    <path d="M50 52H70M50 104H70" stroke="var(--ink)" stroke-width="4"/>
+    <rect x="86" y="68" width="110" height="20" rx="3" fill="none" stroke="var(--ink)" stroke-dasharray="4 3"/><rect x="86" y="42" width="90" height="18" rx="3" fill="none" stroke="var(--on)" stroke-width="2"/><rect x="86" y="94" width="90" height="18" rx="3" fill="none" stroke="var(--ink)" stroke-dasharray="4 3"/>
+    <rect x="212" y="30" width="70" height="90" rx="6" class="s"/><rect x="226" y="80" width="42" height="34" fill="var(--water)" opacity=".85"/><circle cx="247" cy="50" r="10" fill="var(--on)"/>
+  </svg><span><b>Exercices GRAFCET</b><small>Neuf machines à compléter puis à tester.</small></span></a>
+<a class="card" href="gemma-grafcet-securite.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="30" y="20" width="34" height="34" class="s"/><rect x="34" y="24" width="26" height="26" fill="var(--yel)" stroke="var(--ink)" stroke-width="1.5"/>
+    <path d="M47 54v20M37 74h20M47 74v20" class="l"/><rect x="33" y="94" width="28" height="28" class="s"/>
+    <path d="M90 70h70" class="l" stroke="#dc2626" stroke-width="5"/><path d="M156 58l20 12-20 12z" fill="#dc2626"/>
+    <rect x="200" y="20" width="34" height="34" class="s"/><path d="M217 54v20M207 74h20M217 74v20" class="l"/><rect x="203" y="94" width="28" height="28" class="s"/>
+    <circle cx="265" cy="40" r="14" fill="#dc2626" stroke="#facc15" stroke-width="4"/>
+  </svg><span><b>Arrêt d'urgence et GEMMA</b><small>La sécurité commande la production.</small></span></a>
+<a class="card" href="poste-tamponnage.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M20 120h260" class="l"/><rect x="60" y="88" width="40" height="32" rx="3" class="s"/><rect x="190" y="88" width="40" height="32" rx="3" class="s"/>
+    <rect x="128" y="20" width="44" height="22" rx="3" class="s"/><path d="M150 42v30" class="l" stroke="var(--yel)" stroke-width="5"/><rect x="134" y="72" width="32" height="10" rx="2" fill="var(--water)"/>
+    <path d="M250 104h-14" class="l" stroke="var(--on)" stroke-width="4"/>
+  </svg><span><b>Projet : poste de tamponnage</b><small>Le cycle à observer et le GRAFCET à compléter.</small></span></a>
+<a class="card" href="tamponnage-gemma-securite.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <rect x="20" y="20" width="110" height="110" rx="8" class="s"/><rect x="170" y="20" width="110" height="45" rx="8" class="s"/><rect x="170" y="85" width="110" height="45" rx="8" class="s" stroke="var(--yel)" stroke-width="4"/>
+    <path d="M130 42h40M170 52h-40M225 65v20M170 108h-40" class="l"/>
+  </svg><span><b>Projet : tamponnage en sécurité</b><small>Son GEMMA et ses deux GRAFCET en direct.</small></span></a>
+</div></section>
+<section id="reseau"><h2>Réseau</h2><p>Faire communiquer l'automate et l'IHM.</p><div><a class="card" href="reseau-automate-ihm.html"><svg viewBox="0 0 300 150" aria-hidden="true">
+    <path d="M60 62v38h180V62M150 62v38" class="l" stroke="var(--water)" stroke-width="4"/>
+    <rect x="30" y="24" width="60" height="38" rx="4" class="s"/><rect x="120" y="24" width="60" height="38" rx="4" fill="var(--water)"/><rect x="210" y="24" width="60" height="38" rx="4" class="s"/>
+    <circle cx="256" cy="43" r="5" fill="var(--on)"/>
+    <rect x="115" y="90" width="70" height="26" rx="4" class="s"/><circle cx="131" cy="103" r="4" fill="var(--on)"/><circle cx="145" cy="103" r="4" fill="var(--on)"/><circle cx="159" cy="103" r="4" fill="var(--yel)"/>
+  </svg><span><b>L'IHM ne répond plus</b><small>Adresses IP, masque, trames Modbus et 5 pannes à trouver.</small></span></a>
+</div></section>
+<section id="electronique"><h2>Électronique</h2><p>À part du parcours d'automatisme.</p><div><a class="card" href="diviseur-horloge.html"><svg viewBox="0 0 300 150" aria-hidden="true">
     <path d="M20 40h10V20h10v20h10V20h10v20h10V20h10v20h10V20h10v20h10V20h10v20h10V20h10v20h10V20h10v20h10V20h10v20h10" class="l" stroke="var(--yel)"/>
     <path d="M20 85h10V65h20v20h20V65h20v20h20V65h20v20h20V65h20v20h20V65h20v20h20V65h20v20h10" class="l" stroke="var(--water)"/>
     <path d="M20 130h10V110h40v20h40V110h40v20h40V110h40v20h30" class="l" stroke="var(--on)"/>
-  </svg>
-  <span class="lvl">Électronique numérique · ESP32-S3</span>
-  <h2>Diviseur d’horloge</h2>
-  <p>PWM de l’ESP32-S3 divisée par 2, 4, 8, 16 avec un 74HC93, puis voie choisie par un multiplexeur 74HC151 vers un buzzer. Oscilloscope qui défile, bouton SELECT et potentiomètre.</p>
-  <span class="go">Ouvrir la simulation →</span>
-</a>
-</main>
-<footer>Supports de TP : automatisme et GRAFCET</footer>
-</body>
-</html>
+  </svg><span><b>Diviseur d'horloge</b><small>PWM d'un ESP32-S3, 74HC93 et multiplexeur 74HC151.</small></span></a>
+</div></section>
+</main><footer>Supports de TP : automatisme et GRAFCET</footer></body></html>

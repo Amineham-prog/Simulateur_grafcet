@@ -91,7 +91,7 @@ ol.try{margin:4px 0 0;padding-left:20px;font-size:15px}ol.try li{margin:3px 0}
 header{padding:8px 16px 13px;display:flex;align-items:baseline;gap:16px;height:56px;overflow:hidden}
 header::after{height:5px}h1{font-size:26px;white-space:nowrap}header p{margin:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 main{max-width:none;padding:8px 10px 30px;gap:10px}
-.stage{height:calc(100vh - 72px);min-height:560px;gap:10px;grid-template-columns:minmax(0,2.6fr) minmax(0,.8fr) minmax(0,1fr)}
+.stage{height:calc(100vh - 104px);min-height:560px;gap:10px;grid-template-columns:minmax(0,2.6fr) minmax(0,.8fr) minmax(0,1fr)}
 .lcol{grid-column:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
 .stage .card{padding:8px 12px;display:flex;flex-direction:column;min-height:0}
 .stage h2{font-size:19px}.stage .sub{font-size:13.5px;margin:0 0 4px}
@@ -122,10 +122,18 @@ ul.leg{font-size:13px;margin-top:4px}
 .q .ex .y{color:var(--on)}.q .ex .n{color:var(--bad)}
 
 </style>
+<style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
 </head>
 <body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><i></i><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="bases-electricite.html" rel="next" title="Les bases de l&#x27;électricité"><small>Les bases de l'électricité</small> Suivant →</a></div>
 <header>
-<a href="./">← Retour aux simulations</a>
 <h1>Présentation générale d'un système automatisé</h1>
 <p>Le poste de tri, fil rouge de la formation, vu de dessus. Pilotez-le depuis le pupitre, regardez ce que lit l'API et ce qu'affiche l'IHM, et suivez en direct l'étape du GRAFCET et l'état du GEMMA.</p>
 </header>

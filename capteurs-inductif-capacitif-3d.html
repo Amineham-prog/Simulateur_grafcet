@@ -82,9 +82,17 @@ button.act{background:#eef1f5;color:#000;border-color:#eef1f5}
 .q button.ok{background:#0f3321;border-color:#2ecc71;color:#bff0d3}.q button.ko{background:#3a1414;border-color:#ff6b6b;color:#ffc9c9}
 .q .ex b[style]{filter:brightness(1.6)}
 .home{display:inline-block;color:#8cc2ff;font-weight:700;text-decoration:none;margin-bottom:10px;padding:6px 0}.home:hover{text-decoration:underline}
-</style></head><body>
+</style><style>/* Navigation entre les simulations */
+.site-nav{flex:none;display:flex;gap:8px;align-items:center;justify-content:space-between;margin:0;padding:0 max(2vw,8px);background:#16191c;font:600 15px/1.2 Barlow,"Segoe UI",system-ui,sans-serif}
+.site-nav a{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 8px;color:#f1f3f5;text-decoration:none;white-space:nowrap}
+.site-nav a:hover,.site-nav a:focus-visible{color:#f2b705;text-decoration:underline;outline:none}
+.site-nav .sn-h{flex:none;color:#f2b705}.site-nav .sn-n{justify-content:flex-end}.site-nav i{flex:1 1 0}
+.site-nav small{font-size:14px;font-weight:400;color:#b8c0c7;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:760px){.site-nav small{display:none}}
+@media(min-width:1000px){.site-nav a{min-height:32px}}</style>
+</head><body>
+<div class="site-nav" role="navigation" aria-label="Simulations"><a class="sn-p" href="capteurs-convoyeur.html" rel="prev" title="Sept capteurs sur un convoyeur">← Précédent <small>Sept capteurs sur un convoyeur</small></a><a class="sn-h" href="./">Accueil</a><a class="sn-n" href="photoelectrique-ultrasons-3d.html" rel="next" title="Photoélectrique ou ultrasons"><small>Photoélectrique ou ultrasons</small> Suivant →</a></div>
 <div class="wrap">
-<a class="home" href="./">← Retour aux simulations</a><br>
 <span class="tag">CAPTEURS · SIMULATION 3D</span>
 <h1>Capteur inductif et capteur capacitif : comment ça marche ?</h1>
 <p class="sub">Deux capteurs M18, PNP, 3 fils, sur un banc d'essai. Le boîtier est transparent : on voit la bobine, les électrodes, l'oscillateur et le champ. Approchez la cible, changez de matériau et regardez l'oscillateur, la LED et l'entrée de l'automate. Faites tourner la vue à la souris, molette pour zoomer.</p>
