@@ -103,6 +103,25 @@ header p{margin:4px 0 0;color:#6b7280}
 .qcm .memo{background:#f3f5f7;border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.6}
 .qcm .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 14px}
 .note2{font-size:13px;background:#f3f5f7;border-radius:8px;padding:8px 12px;margin-top:8px}
+@media(min-width:1600px){
+ .wrap{max-width:none;display:grid;grid-template-columns:390px minmax(0,1fr) 470px;gap:0 14px;align-items:start}
+ .tabs{grid-column:1/-1}
+ .top{display:contents}
+ #cardM{grid-column:1;grid-row:2}
+ #cardG{grid-column:2;grid-row:2}
+ #cardI{grid-column:3;grid-row:2}
+ #qcm,.wrap>.card.qcm{grid-column:1/-1}
+ .gr{grid-template-columns:minmax(0,1000fr) 70px minmax(0,780fr)}
+ .mid{font-size:12px;padding:0}.mid svg{width:64px;height:40px}
+ .col3{padding-left:4px}
+ #say{font-size:17px;min-height:0}
+ #prev{font-size:13px}
+ .gem div{padding:6px 8px}.gem div b{font-size:18px}.gem div span{font-size:12.5px}
+ .pb{width:72px;height:72px;font-size:12px}.pb.au{width:84px;height:84px;font-size:11px}.pb.sel{width:80px}
+ .ctl{gap:10px}.side{grid-template-columns:1fr 1fr;width:100%;font-size:13px}
+ .side label{grid-column:1/-1}
+ header h1{font-size:21px}
+}
 @media(max-width:1000px){.top{grid-template-columns:1fr}.gr{grid-template-columns:1fr}.mid svg{transform:rotate(90deg)}}
 </style>
 </head>
@@ -111,10 +130,10 @@ header p{margin:4px 0 0;color:#6b7280}
   <h1>L'arrêt d'urgence : la sécurité commande la production</h1>
   <p>Une seule idée : quand le GRAFCET de sécurité quitte son étape 20 (arrêt d'urgence ou défaut), il renvoie le GRAFCET de production à l'étape 0 et l'y garde.</p>
 </header>
-<div class="wrap">
+<div class="wrap" id="wrap">
 <div class="tabs"><button id="tab1" class="on">Version 1 : arrêt d'urgence et défaut</button><button id="tab2">Version 2 : + bouton Arrêt (état A2)</button><button id="tab3">Version 3 : + GRAFCET de conduite (Auto / Manu, état F4)</button></div>
 <div class="top">
-  <div class="card"><h2>La machine</h2>
+  <div class="card" id="cardM"><h2>La machine</h2>
     <svg id="mach" viewBox="0 0 560 230" width="100%"></svg>
     <div class="hint">Un bouton <b>allumé</b> est actif ; un bouton qui <b>clignote</b> est celui à utiliser maintenant.</div>
     <div class="ctl" style="margin-top:8px">
@@ -137,7 +156,7 @@ header p{margin:4px 0 0;color:#6b7280}
       </div>
     </div>
   </div>
-  <div class="card"><h2>Ce qui vient de se passer</h2>
+  <div class="card" id="cardI"><h2>Ce qui vient de se passer</h2>
     <div id="say"></div><ol id="prev"></ol>
     <div class="gem">
       <div class="A" id="gA"><b>A</b><span id="gAt">Arrêt</span></div>
@@ -148,7 +167,7 @@ header p{margin:4px 0 0;color:#6b7280}
     <svg id="gemG" viewBox="0 0 900 380"></svg>
   </div>
 </div>
-<div class="card">
+<div class="card" id="cardG">
   <div class="gr">
     <div class="gcard" id="cS"><h3>GRAFCET de sécurité (GS)</h3><p>Il surveille l'arrêt d'urgence et la durée du remplissage.</p><svg id="gS" class="g"></svg></div>
     <div class="mid" id="mid"><svg viewBox="0 0 140 60"><path d="M10 30H120" stroke="currentColor" stroke-width="8"/><path d="M112 12L136 30L112 48Z" fill="currentColor"/></svg><br><span id="midT">« Production,<br>retour à l'étape 0 »</span></div>
