@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arrêt d'urgence : la sécurité commande la production</title>
+<meta name="claude:search" content="Simulation très simple pour débutants : un tapis amène une bouteille sous un robinet. Deux GRAFCET côte à côte, production et sécurité : quand on frappe l'arrêt d'urgence ou quand le remplissage dure plus de 5 s (vanne bouchée), le GRAFCET de sécurité renvoie la production à son étape 0. Onglet 2 avec bouton Arrêt (A2, arrêt en fin de cycle). GEMMA dessiné (A1 A2 A6 F1 D1 D2) avec l état actif, une phrase à chaque changement, pas à pas.">
+<style>
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1f2937;background:#f4f5f7;font-size:16px}
+header{padding:14px 20px 10px;background:#fff;border-bottom:1px solid #d1d5db}
+header h1{margin:0;font-size:24px}
+header p{margin:4px 0 0;color:#6b7280}
+.wrap{padding:12px 20px 30px;max-width:1500px}
+.card{background:#fff;border:1px solid #d1d5db;border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.card h2{font-size:17px;margin:0 0 8px}
+.top{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.ctl{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.pb{width:86px;height:86px;border-radius:50%;border:3px solid #111;color:#fff;font-weight:800;cursor:pointer;font-size:14px;box-shadow:0 3px 0 #0003;padding:0}
+.pb{transition:box-shadow .2s}
+.pb.lit{opacity:1;filter:none;box-shadow:0 0 0 5px #fde047,0 0 26px 10px #fde047aa}
+.pb.blink{opacity:1;filter:none;animation:blk 1s steps(2,start) infinite}
+@keyframes blk{0%{box-shadow:0 0 0 5px #fde047,0 0 26px 10px #fde047aa}50%{box-shadow:0 3px 0 #0003}}
+#bBouche.lit{background:#fed7aa;border-color:#f97316;font-weight:700}
+.hint{font-size:13px;color:#6b7280;margin-top:6px}
+.pb:active{transform:translateY(2px);box-shadow:none}
+.pb.ma{background:#16a34a}.pb.re{background:#2563eb}
+.pb.au{width:100px;height:100px;background:radial-gradient(circle at 40% 35%,#ff6b6b,#b91c1c);border:6px solid #facc15;font-size:12px}
+.pb.au.in{transform:translateY(3px) scale(.94);box-shadow:inset 0 0 14px #0009}
+.side{display:grid;gap:8px;font-size:14px}
+.side button{color:#1f2937;font:inherit;padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer}
+.side button.pri{background:#1f2937;color:#fff;border-color:#1f2937}
+.glow{animation:glow 1s ease-out 1}
+@keyframes glow{0%{box-shadow:0 0 0 8px #facc15}100%{box-shadow:0 0 0 0 #facc1500}}
+#say{font-size:21px;line-height:1.45;min-height:64px;background:#fff8db;border:1px solid #f3d36b;border-radius:10px;padding:12px 16px}
+#say b{color:#92400e}
+#prev{margin:8px 0 0;padding-left:20px;color:#6b7280;font-size:14px;line-height:1.5}
+.gem{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+.gem div{border:2px solid;border-radius:10px;padding:10px;opacity:.35;transition:opacity .3s}
+.gem div b{display:block;font-size:22px}
+.gem div span{font-size:14px}
+.gem div.on{opacity:1;box-shadow:0 0 0 4px #facc15}
+.gem .A{border-color:#2563eb;color:#1d4ed8;background:#e8f0fe}
+.gem .F{border-color:#16a34a;color:#15803d;background:#e9f7ee}
+.gem .D{border-color:#dc2626;color:#b91c1c;background:#fdecec}
+.gr{display:grid;grid-template-columns:minmax(0,1000fr) 130px minmax(0,720fr);gap:0;align-items:center}
+.gr>.gcard,.gr>.col3{align-self:start}
+.col3{padding-left:12px}
+.pb.sel{background:#e5e7eb;color:#111;border-radius:14px;width:96px}
+.pb.sel.manu{background:#7c3aed;color:#fff}
+.pb{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.pb.av.off{opacity:.45}
+.pb.av{background:#94a3b8;color:#111;font-size:12px}
+.pb.av.in{background:#7c3aed;color:#fff}
+.gr svg{width:100%;height:auto}
+.mid{text-align:center;font-weight:800;font-size:15px;color:#94a3b8;padding:0 6px}
+.mid svg{width:140px;height:60px}
+.mid.on{color:#dc2626}
+.gcard h3{margin:0 0 2px;font-size:17px}
+.gcard p{margin:0 0 4px;color:#6b7280;font-size:14px}
+.gcard.forced{background:#fff1f1;border-radius:10px}
+.g{font-family:Barlow,"Liberation Sans",Arial,sans-serif}
+.g .ln{stroke:#15181b;stroke-width:3;fill:none}
+.g .st rect{fill:#fff;stroke:#15181b;stroke-width:3}
+.g .st text{font-size:28px;font-weight:700;text-anchor:middle}
+.g .st .tok{fill:#dc2626;display:none}
+.g .st.on rect.o{fill:#fde68a;stroke:#b45309;stroke-width:5}
+.g .st.on .tok{display:block}
+.g .st.new rect.o{animation:pulse .9s ease-out 2}
+@keyframes pulse{0%{stroke-width:12;stroke:#f59e0b}100%{stroke-width:5}}
+.g .ac rect{fill:#fff3c4;stroke:#15181b;stroke-width:2.5}
+.g .ac text{font-size:22px;font-weight:700;text-anchor:middle}
+.g .ac.on rect{fill:#86efac;stroke:#15803d;stroke-width:3.5}
+.g .cm{font-size:19px;fill:#59626a}
+.g .note{font-size:16px;font-style:italic;fill:#59626a}
+.g .tr path{stroke:#15181b;stroke-width:7}
+.g .rc{font-size:21px;font-weight:700;fill:#1f6fb2}
+.g .tr.val path{stroke:#f59e0b}
+.g .tr.ok path{stroke:#16a34a}
+.g .tr.fired path{stroke:#16a34a;stroke-width:11}
+.tabs{display:flex;gap:6px;margin:0 0 12px}
+.tabs button{color:#1f2937;font:inherit;font-weight:700;padding:10px 18px;border:2px solid #cbd5e1;border-radius:10px;background:#fff;cursor:pointer}
+.tabs button.on{background:#1f2937;color:#fff;border-color:#1f2937}
+.pb.ar{background:#f59e0b;color:#111}
+#gemG{width:100%;height:auto;margin-top:10px}
+#gemG .bx rect{stroke-width:2.5;rx:8}
+#gemG .bx text{font-size:22px;font-weight:700;text-anchor:middle}
+#gemG .bx .sub{font-size:15px;font-weight:400}
+#gemG .bx.on rect{stroke:#b45309;stroke-width:6;filter:drop-shadow(0 0 6px #facc15)}
+#gemG .ar path{stroke:#64748b;stroke-width:2.2;fill:none}
+#gemG .ar text{font-size:17px;paint-order:stroke;stroke:#fff;stroke-width:4px;font-weight:700;fill:#1f6fb2}
+#gemG .ar.hot path{stroke:#16a34a;stroke-width:5}
+#gemG .zl{font-size:16px;font-weight:800}
+.qcm .q{border:1px solid #e5e7eb;border-radius:10px;padding:10px 12px;margin:8px 0}
+.qcm .q p{margin:0 0 8px;font-weight:700}
+.qcm .q button{color:#1f2937;font:inherit;font-size:14px;padding:7px 12px;margin:0 6px 6px 0;border:2px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer}
+.qcm .q button.ok{background:#dcfce7;border-color:#16a34a;color:#166534;font-weight:700}
+.qcm .q button.ko{background:#fee2e2;border-color:#dc2626;color:#991b1b}
+.qcm .ex{font-size:14px;color:#374151;display:none;margin-top:4px}
+.qcm .q.done .ex{display:block}
+.qcm .score{font-weight:800;font-size:18px}
+.qcm .memo{background:#f3f5f7;border-radius:8px;padding:8px 12px;font-size:14px;line-height:1.6}
+.qcm .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(420px,1fr));gap:0 14px}
+.note2{font-size:13px;background:#f3f5f7;border-radius:8px;padding:8px 12px;margin-top:8px}
+@media(max-width:1000px){.top{grid-template-columns:1fr}.gr{grid-template-columns:1fr}.mid svg{transform:rotate(90deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>L'arrêt d'urgence : la sécurité commande la production</h1>
+  <p>Une seule idée : quand le GRAFCET de sécurité quitte son étape 20 (arrêt d'urgence ou défaut), il renvoie le GRAFCET de production à l'étape 0 et l'y garde.</p>
+</header>
+<div class="wrap">
+<div class="tabs"><button id="tab1" class="on">Version 1 : arrêt d'urgence et défaut</button><button id="tab2">Version 2 : + bouton Arrêt (état A2)</button><button id="tab3">Version 3 : + GRAFCET de conduite (Auto / Manu, état F4)</button></div>
+<div class="top">
+  <div class="card"><h2>La machine</h2>
+    <svg id="mach" viewBox="0 0 560 230" width="100%"></svg>
+    <div class="hint">Un bouton <b>allumé</b> est actif ; un bouton qui <b>clignote</b> est celui à utiliser maintenant.</div>
+    <div class="ctl" style="margin-top:8px">
+      <button class="pb ma" id="p_ma">MARCHE</button>
+      <button class="pb au" id="p_au" title="Cliquer pour enfoncer, re-cliquer pour déverrouiller">ARRÊT<br>D'URGENCE</button>
+      <button class="pb re" id="p_re">RÉARMER</button>
+      <button class="pb ar" id="p_ar" style="display:none">ARRÊT</button>
+      <button class="pb sel" id="p_sel" style="display:none">AUTO</button>
+      <button class="pb av" id="p_av" style="display:none">AVANCE<br>TAPIS</button>
+      <div class="side">
+        <button id="bPlay">⏸ Pause</button>
+        <button id="bStep">⏭ Étape suivante</button>
+        <label><input type="checkbox" id="autop"> Pause à chaque changement</label>
+        <button id="bBouche">🔧 Boucher la vanne (panne)</button>
+        <button id="bDemo" class="pri">▶ Démo 1 : arrêt d'urgence</button>
+        <button id="bDemo2" class="pri">▶ Démo 2 : vanne bouchée</button>
+        <button id="bDemo3" class="pri" style="display:none">▶ Démo 3 : arrêt en fin de cycle</button>
+        <button id="bDemo4" class="pri" style="display:none">▶ Démo 4 : conduite (Auto, Arrêt, Manu)</button>
+        <button id="bReset">↺ Recommencer</button>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>Ce qui vient de se passer</h2>
+    <div id="say"></div><ol id="prev"></ol>
+    <div class="gem">
+      <div class="A" id="gA"><b>A</b><span id="gAt">Arrêt</span></div>
+      <div class="F" id="gF"><b>F</b><span id="gFt">F1 Production normale</span></div>
+      <div class="D" id="gD"><b>D</b><span id="gDt">D1 Arrêt d'urgence</span></div>
+    </div>
+    <h2 style="margin-top:14px">Le GEMMA de la machine</h2>
+    <svg id="gemG" viewBox="0 0 900 380"></svg>
+  </div>
+</div>
+<div class="card">
+  <div class="gr">
+    <div class="gcard" id="cS"><h3>GRAFCET de sécurité (GS)</h3><p>Il surveille l'arrêt d'urgence et la durée du remplissage.</p><svg id="gS" class="g"></svg></div>
+    <div class="mid" id="mid"><svg viewBox="0 0 140 60"><path d="M10 30H120" stroke="currentColor" stroke-width="8"/><path d="M112 12L136 30L112 48Z" fill="currentColor"/></svg><br><span id="midT">« Production,<br>retour à l'étape 0 »</span></div>
+    <div class="col3"><div class="gcard" id="cC" style="display:none;margin-bottom:10px"><h3>GRAFCET de conduite (GC)</h3><p>Il choisit le mode : automatique (avec arrêt en fin de cycle) ou manuel.</p><svg id="gC" class="g"></svg></div>
+    <div class="gcard" id="cP"><h3>GRAFCET de production (GP)</h3><p id="gpDesc">Il remplit une bouteille à chaque appui sur Marche.</p><svg id="gP" class="g"></svg></div></div>
+  </div>
+  <div class="note2">· = ET &nbsp; / = NON &nbsp;&nbsp; AU : arrêt d'urgence enfoncé &nbsp; p : bouteille sous le robinet &nbsp; n : bouteille pleine &nbsp;&nbsp; M : moteur du tapis &nbsp; V : vanne &nbsp; Manu : sélecteur sur MANU (version 3) &nbsp; Avance : bouton du tapis en manuel &nbsp; Arrêt : bouton Arrêt (version 2, mémorisé jusqu'au retour en 0) &nbsp; H : voyant défaut &nbsp;&nbsp; 5 s / X2 : l'étape 2 de la production est active depuis 5 s</div>
+</div>
+<div class="card qcm" id="qcm"><h2>QCM : avez-vous compris ? <span class="score" id="qScore" style="float:right"></span></h2>
+  <div class="memo"><b>Aide-mémoire.</b> A = arrêt (A1 repos, A2 arrêt en fin de cycle, A6 remise en état) · F = fonctionnement (F1 production, F4 manuel) · D = défaillance (D1 arrêt d'urgence, D2 défaut). Étapes : sécurité 20-23, conduite 10-13, production 0-3. « / » = NON, « · » = ET, « Xn » = l'étape n est active.</div>
+  <div class="grid" id="qList"></div>
+  <button id="qReset" style="color:#1f2937;font:inherit;padding:8px 14px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;cursor:pointer;margin-top:6px">↺ Recommencer le QCM</button>
+</div>
+</div>
+<script>
+"use strict";{
+const NS='http://www.w3.org/2000/svg';
+function el(tag,a={},p){const e=document.createElementNS(NS,tag);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e;}
+const X=n=>S.act.has(n);
+const ST=(n,x,y,acts,init,cm)=>({n,x,y,acts,init,cm});
+const T=(x,y,lbl,g,from,to,c,ex)=>({x,y,lbl,g,from,to,c,ex});
+const G=[
+ {id:'GS',svg:'gS',card:'cS',w:1000,h:560,
+  steps:[ST(20,200,100,null,true,'Surveiller la machine'),ST(21,200,250,['Production → étape 0'],false,''),ST(23,620,250,['Production → étape 0','H'],false,''),ST(22,200,420,['Production → étape 0','M'],false,'dégager le poste')],
+  trans:[T(200,175,'AU','arrêt d\'urgence enfoncé',[20],[21],e=>e.AU,'on a frappé l\'arrêt d\'urgence'),
+         Object.assign(T(620,175,'5 s / X2','remplissage de plus de 5 s',[20],[23],e=>e.T5,'la production est en étape 2 depuis plus de 5 s : la bouteille ne se remplit pas'),{noa:1}),
+         Object.assign(T(620,335,'Réarm','on a appuyé sur Réarmer',[23],[22],e=>e.Re,'on a appuyé sur Réarmer'),{nob:1}),
+         T(200,335,'/AU · Réarm','déverrouillé et Réarmer',[21],[22],e=>!e.AU&&e.Re,'le coup de poing est déverrouillé et on a appuyé sur Réarmer'),
+         T(200,505,'/p','poste libre',[22],[20],e=>!e.p,'il n\'y a plus de bouteille sous le robinet')],
+  lines:['M200 505V535H60V40H200V65','M200 140H620V222','M620 335V375H200'],up:[60,300],note:[258,300,'écriture normalisée : F/GP:{0}']},
+ {id:'GP',svg:'gP',card:'cP',w:720,h:700,
+  steps:[ST(0,200,100,null,true,'Repos : attendre Marche'),ST(1,200,250,['M'],false,'le tapis amène la bouteille'),ST(2,200,400,['V'],false,'la vanne remplit la bouteille'),ST(3,200,550,['M'],false,'le tapis évacue la bouteille')],
+  trans:[T(200,175,'Marche','départ demandé',[0],[1],e=>e.Ma,'on a appuyé sur Marche'),
+         T(200,325,'p','bouteille sous le robinet',[1],[2],e=>e.p,'la bouteille est arrivée sous le robinet'),
+         T(200,475,'n','bouteille pleine',[2],[3],e=>e.n,'la bouteille est pleine'),
+         T(200,625,'/p','bouteille partie',[3],[0],e=>!e.p,'la bouteille est partie')],
+  lines:['M200 625V665H60V40H200V65'],up:[60,350]}];
+const GP1=G[1],GP2={id:'GP',svg:'gP',card:'cP',w:820,h:720,
+  steps:[ST(0,200,100,null,true,'Repos : attendre Marche'),ST(1,200,250,['M'],false,'le tapis amène la bouteille'),ST(2,200,400,['V'],false,'la vanne remplit la bouteille'),ST(3,200,550,['M'],false,'le tapis évacue la bouteille')],
+  trans:[T(200,175,'Marche','départ demandé',[0],[1],e=>e.Ma,'on a appuyé sur Marche'),
+         T(200,325,'p','bouteille sous le robinet',[1],[2],e=>e.p,'la bouteille est arrivée sous le robinet'),
+         T(200,475,'n','bouteille pleine',[2],[3],e=>e.n,'la bouteille est pleine'),
+         T(200,635,'/p · Arrêt','partie, arrêt demandé',[3],[0],e=>!e.p&&e.AR,'la bouteille est partie et on avait appuyé sur Arrêt'),
+         Object.assign(T(560,635,'/p · /Arrêt','partie, on continue',[3],[1],e=>!e.p&&!e.AR,'la bouteille est partie et personne n\'a demandé l\'arrêt : on enchaîne la bouteille suivante'),{noa:1})],
+  lines:['M200 635V675H60V40H200V65','M200 600H560V635','M560 635V675H790V212H200V222'],up:[60,350],up2:[790,450]};
+const NOTE3='écriture normalisée : F/GP:{0} F/GC:{10}',PC=['Production → étape 0','Conduite → étape 10'];
+const GS3={id:'GS',svg:'gS',card:'cS',w:1000,h:640,
+  steps:[ST(20,200,100,null,true,'Surveiller la machine'),ST(21,200,270,PC,false,''),ST(23,620,270,[...PC,'H'],false,''),ST(22,200,470,[...PC,'M'],false,'dégager le poste')],
+  trans:[T(200,175,'AU','arrêt d\'urgence enfoncé',[20],[21],e=>e.AU,'on a frappé l\'arrêt d\'urgence'),
+         Object.assign(T(620,175,'5 s / X2','remplissage de plus de 5 s',[20],[23],e=>e.T5,'la production est en étape 2 depuis plus de 5 s : la bouteille ne se remplit pas'),{noa:1}),
+         Object.assign(T(620,360,'Réarm','on a appuyé sur Réarmer',[23],[22],e=>e.Re,'on a appuyé sur Réarmer'),{nob:1}),
+         T(200,360,'/AU · Réarm','déverrouillé et Réarmer',[21],[22],e=>!e.AU&&e.Re,'le coup de poing est déverrouillé et on a appuyé sur Réarmer'),
+         T(200,560,'/p','poste libre',[22],[20],e=>!e.p,'il n\'y a plus de bouteille sous le robinet')],
+  lines:['M200 560V595H60V40H200V65','M200 140H620V242','M620 360V400H200'],up:[60,330],note:[258,330,NOTE3]};
+const GC3={id:'GC',svg:'gC',card:'cC',w:860,h:540,
+  steps:[ST(10,200,100,null,true,'Attendre un ordre'),ST(11,200,250,null,false,'Production automatique'),ST(12,200,400,null,false,'Finir la bouteille en cours'),ST(13,560,250,['M si Avance'],false,'')],
+  trans:[T(200,175,'Marche · /Manu','départ en automatique',[10],[11],e=>e.Ma&&!e.Manu,'on a appuyé sur Marche, sélecteur sur AUTO'),
+         Object.assign(T(560,175,'Manu','sélecteur sur MANU',[10],[13],e=>e.Manu,'on a mis le sélecteur sur MANU'),{noa:1}),
+         T(200,325,'Arrêt','arrêt demandé',[11],[12],e=>e.Ar,'on a appuyé sur Arrêt'),
+         T(200,475,'X0','production revenue en 0',[12],[10],e=>X(0),'la production est revenue à l\'étape 0 (bouteille finie)'),
+         Object.assign(T(560,325,'/Manu','sélecteur sur AUTO',[13],[10],e=>!e.Manu,'on a remis le sélecteur sur AUTO'),{nob:1})],
+  lines:['M200 475V510H60V40H200V65','M200 140H560V222','M560 325V365H820V40H200'],up:[60,280],up2:[820,200]};
+const GP3={id:'GP',svg:'gP',card:'cP',w:820,h:720,
+  steps:[ST(0,200,100,null,true,'Repos : attendre la conduite'),ST(1,200,250,['M'],false,'le tapis amène la bouteille'),ST(2,200,400,['V'],false,'la vanne remplit la bouteille'),ST(3,200,550,['M'],false,'le tapis évacue la bouteille')],
+  trans:[T(200,175,'X11','conduite en automatique',[0],[1],e=>X(11),'la conduite est en étape 11 (production automatique)'),
+         T(200,325,'p','bouteille sous le robinet',[1],[2],e=>e.p,'la bouteille est arrivée sous le robinet'),
+         T(200,475,'n','bouteille pleine',[2],[3],e=>e.n,'la bouteille est pleine'),
+         T(200,635,'/p · /X11','partie, plus en auto',[3],[0],e=>!e.p&&!X(11),'la bouteille est partie et la conduite a quitté l\'étape 11 (Arrêt demandé)'),
+         Object.assign(T(560,635,'/p · X11','partie, on continue',[3],[1],e=>!e.p&&X(11),'la bouteille est partie et la conduite est toujours en 11 : bouteille suivante'),{noa:1})],
+  lines:['M200 635V675H60V40H200V65','M200 600H560V635','M560 635V675H790V212H200V222'],up:[60,350],up2:[790,450]};
+const GS1=G[0];
+let GS=G[0],GP=G[1],GC=null,MODE=1;
+function draw(g){
+  const svg=document.getElementById(g.svg);svg.innerHTML='';svg.setAttribute('viewBox',`0 0 ${g.w} ${g.h}`);
+  for(const d of g.lines)el('path',{d,class:'ln'},svg);
+  for(const u of [g.up,g.up2])if(u)el('path',{d:`M${u[0]-10},${u[1]+22} L${u[0]},${u[1]} L${u[0]+10},${u[1]+22} Z`,fill:'#15181b'},svg);
+  for(const t of g.trans){const a=g.steps.find(s=>s.n===t.from[0]),b=g.steps.find(s=>s.n===t.to[0]);
+    if(!t.noa)el('line',{x1:t.x,x2:t.x,y1:a.y+(a.init?35:28),y2:t.y,class:'ln'},svg);
+    if(b.y>t.y&&!t.nob)el('line',{x1:t.x,x2:t.x,y1:t.y,y2:b.y-28,class:'ln'},svg);}
+  if(g.note)el('text',{x:g.note[0],y:g.note[1],class:'note'},svg).textContent=g.note[2];
+  for(const s of g.steps){const gs=el('g',{class:'st',id:'s-'+s.n},svg);
+    if(s.init)el('rect',{x:s.x-35,y:s.y-35,width:70,height:70},gs);
+    el('rect',{class:'o',x:s.x-28,y:s.y-28,width:56,height:56},gs);
+    el('text',{x:s.x,y:s.y+10},gs).textContent=s.n;el('circle',{class:'tok',cx:s.x+17,cy:s.y+17,r:5},gs);
+    const x0=s.x+(s.init?35:28);
+    if(s.acts){const n=s.acts.length,h=Math.max(44,n*30+14),w=62+Math.max(...s.acts.map(a=>a.length*12.5),30);
+      el('path',{d:`M${x0} ${s.y}H${s.x+58}`,class:'ln'},svg);
+      const ga=el('g',{class:'ac',id:'a-'+s.n},svg);el('rect',{x:s.x+58,y:s.y-h/2,width:w,height:h},ga);
+      s.acts.forEach((a,i)=>el('text',{x:s.x+58+w/2,y:s.y+(i-(n-1)/2)*30+8},ga).textContent=a);
+      el('text',{x:s.x+70+w,y:s.y+7,class:'cm'},svg).textContent=s.cm;}
+    else el('text',{x:s.x+50,y:s.y+7,class:'cm'},svg).textContent=s.cm;}
+  g.trans.forEach((t,i)=>{t.el=el('g',{class:'tr'},svg);t.key=g.id+i;el('path',{d:`M${t.x-20} ${t.y}H${t.x+20}`},t.el);
+    el('text',{x:t.x+32,y:t.y-2,class:'rc'},t.el).textContent=t.lbl;el('text',{x:t.x+32,y:t.y+22,class:'cm'},t.el).textContent=t.g;});
+}
+
+/* état */
+const XR=300;let S,running=true,demo=null;const IN={AU:false,bouche:false,AR:false,Manu:false,AV:false};
+function reset(){S={t:0,t2:0,act:new Set(MODE===3?[20,10,0]:[20,0]),newAt:{},firedAt:{},pulses:{},bottles:[{x:150,lvl:0}],good:0,bad:0,gem:'A',forced:false,hist:[]};IN.AU=false;IN.bouche=false;IN.AR=false;IN.Manu=false;IN.AV=false;updSel();updB();
+  document.getElementById('p_au').classList.remove('in');document.getElementById('prev').innerHTML='';
+  say('La machine attend. Appuyez sur <b>MARCHE</b> pour remplir une bouteille.',true);}
+const P=k=>S.pulses[k]!==undefined&&S.t<S.pulses[k];
+function under(){return S.bottles.find(b=>b.x-XR>-7&&b.x-XR<34);}
+function env(){const b=under();return{p:!!b,n:!!b&&b.lvl>=1,AU:IN.AU,Ma:P('ma'),Re:P('re'),Ar:P('ar'),AR:IN.AR,Manu:IN.Manu,T5:X(2)&&S.t-S.t2>=5};}
+function say(h,first){if(!first&&S.last)S.hist.unshift(S.last);S.hist=S.hist.slice(0,2);S.last=h;
+  document.getElementById('say').innerHTML=h;document.getElementById('prev').innerHTML=S.hist.map(x=>`<li>${x}</li>`).join('');}
+function scan(){
+  if(MODE===2){if(P('ar')&&!IN.AR&&(X(1)||X(2)||X(3))){IN.AR=true;say('On a appuyé sur <b>Arrêt</b> : la demande est mémorisée. La production finit la bouteille en cours, puis s\'arrête en 0.');}if(X(0))IN.AR=false;}
+  const e=env(),before=new Set(S.act),next=new Set(before);let n=0;
+  const fire=g=>{for(const t of g.trans)if(t.from.every(k=>before.has(k))&&t.c(e)){t.from.forEach(k=>next.delete(k));t.to.forEach(k=>{next.add(k);S.newAt[k]=performance.now();if(k===2)S.t2=S.t;});S.firedAt[t.key]=performance.now();n++;
+      say(`<b>${{GS:'Sécurité',GC:'Conduite',GP:'Production'}[g.id]}</b> : on passe de l'étape ${t.from[0]} à l'étape ${t.to[0]}, car ${t.ex} (« ${t.lbl} » est vraie).`);}};
+  fire(GS);
+  const forced=next.has(21)||next.has(22)||next.has(23);
+  if(forced){const was=[0,1,2,3].filter(k=>next.has(k));let txt='';if(was.join()!=='0'){[1,2,3].forEach(k=>next.delete(k));next.add(0);S.newAt[0]=performance.now();n++;txt=`la production à revenir à l'étape 0 (elle était en étape ${was.join(', ')})`;}
+      if(GC){const wc=[10,11,12,13].filter(k=>next.has(k));if(wc.join()!=='10'){[11,12,13].forEach(k=>next.delete(k));next.add(10);S.newAt[10]=performance.now();n++;txt=(txt?txt+' et ':'')+`la conduite à revenir à l'étape 10 (elle était en ${wc.join(', ')})`;}}
+      if(txt)say(`<b>La sécurité oblige ${txt}.</b> Le tapis et la vanne s'arrêtent tout de suite.`);}
+  else{if(GC)fire(GC);fire(GP);}
+  if(forced!==S.forced){S.forced=forced;if(!forced){say('<b>Sécurité</b> est revenue en 20 : elle ne bloque plus la production. On peut appuyer sur Marche.');n++;}}
+  S.act=next;return n;
+}
+function physics(dt){
+  const M=X(1)||X(3)||X(22)||(X(13)&&IN.AV),V=X(2);S.M=M;S.V=V;
+  if(M)S.bottles.forEach(b=>b.x+=90*dt);
+  const b=under();if(V&&b&&!IN.bouche)b.lvl=Math.min(1.05,b.lvl+0.55*dt);
+  S.bottles=S.bottles.filter(b=>{if(b.x>560){b.lvl>=1?S.good++:S.bad++;return false;}return true;});
+  const mn=Math.min(...S.bottles.map(b=>b.x),999);if(mn>200)S.bottles.push({x:mn-170,lvl:0});
+}
+const GN={A1:'Arrêt dans l\'état initial',A2:'Arrêt demandé en fin de cycle',F4:'Marche manuelle',A6:'Remise en état initial',F1:'Production normale',D1:'Arrêt d\'urgence',D2:'Défaut : remplissage trop long'};
+function gcode(){if(X(21))return'D1';if(X(23))return'D2';if(X(22))return'A6';if(MODE===3){if(X(13))return'F4';if(X(12))return'A2';if(X(11))return'F1';return'A1';}if(X(1)||X(2)||X(3))return IN.AR?'A2':'F1';return'A1';}
+function gemma(){const c=gcode();return[c[0],c+' '+GN[c],c];}
+/* GEMMA dessiné */
+const GB12={A6:[30,70],A1:[225,70],A2:[420,70],F1:[665,170],D1:[30,275],D2:[260,275]};let GB=GB12;
+const GA12=[['A1','F1','M295 70V38H755V170','Marche',500,30],
+ ['F1','A2','M665 190H610V105H570','Arrêt',618,96],
+ ['A2','A1','M420 125H375','fin de cycle',398,162],
+ ['A6','A1','M180 125H225','/p : poste libre',202,162],
+ ['F1','D1','M720 240V360H105V345','AU',600,354],
+ ['F1','D2','M780 240V310H410','5 s / X2',600,302],
+ ['D1','A6','M105 275V140','/AU · Réarm',70,205],
+ ['D2','A6','M335 275V215H150V140','Réarm',260,208]];let GA=GA12;
+const GB3={A6:[30,70],A1:[225,70],A2:[420,70],F1:[665,125],F4:[665,262],D1:[30,275],D2:[260,275]};
+const GA3=[['A1','F1','M295 70V38H755V125','Marche',500,30],
+ ['F1','A2','M665 145H610V105H570','Arrêt',630,96],
+ ['A2','A1','M420 125H375','fin de cycle',398,162],
+ ['A6','A1','M180 125H225','/p : poste libre',202,162],
+ ['F1','D1','M665 185H642V362H105V345','AU',520,356],
+ ['F1','D2','M665 175H628V310H410','5 s / X2',520,302],
+ ['D1','A6','M105 275V140','/AU · Réarm',70,205],
+ ['D2','A6','M335 275V215H150V140','Réarm',260,208],
+ ['A1','F4','M345 70V50H862V290H845','Manu',812,75],
+ ['F4','A1','M845 318H880V20H318V70','/Manu',848,245]];
+function drawGem(){const g=document.getElementById('gemG');g.innerHTML='';GB=MODE===3?GB3:GB12;GA=MODE===3?GA3:GA12;
+  const zone=(x,y,w,h,c,bg,t,pos)=>{el('rect',{x,y,width:w,height:h,rx:12,fill:bg,stroke:c,'stroke-width':2,'stroke-dasharray':'6 4'},g);const tl=pos==='tl'?{x:x+10,y:y+20}:pos==='tr'?{x:x+w-10,y:y+20,'text-anchor':'end'}:{x:x+w-10,y:y+h-10,'text-anchor':'end'};el('text',Object.assign(tl,{class:'zl',fill:c}),g).textContent=t;};
+  zone(10,8,580,180,'#2563eb','#f3f7ff','A : procédures d\'arrêt','tl');zone(610,8,280,364,'#16a34a','#f2fbf5','F : fonctionnement','br');zone(10,215,580,157,'#dc2626','#fff5f5','D : défaillance','tr');
+  const mk=el('marker',{id:'gmk',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:9,markerHeight:9,markerUnits:'userSpaceOnUse',orient:'auto'},el('defs',{},g));el('path',{d:'M0 0L10 5L0 10Z',fill:'#475569'},mk);
+  const mk2=el('marker',{id:'gmk2',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:14,markerHeight:14,markerUnits:'userSpaceOnUse',orient:'auto'},g.querySelector('defs'));el('path',{d:'M0 0L10 5L0 10Z',fill:'#16a34a'},mk2);
+  for(const a of GA){if(MODE===1&&(a[0]==='A2'||a[1]==='A2'))continue;const ga=el('g',{class:'ar',id:'ga-'+a[0]+a[1]},g);el('path',{d:a[2],'marker-end':'url(#gmk)'},ga);el('text',{x:a[4],y:a[5],'text-anchor':'middle'},ga).textContent=a[3];}
+  for(const k in GB){if(MODE===1&&k==='A2')continue;const [x,y]=GB[k],w=k[0]==='F'?180:150,c={A:['#2563eb','#e8f0fe'],F:['#16a34a','#e9f7ee'],D:['#dc2626','#fdecec']}[k[0]];
+    const gb=el('g',{class:'bx',id:'gb-'+k},g);el('rect',{x,y,width:w,height:70,fill:c[1],stroke:c[0]},gb);
+    el('text',{x:x+w/2,y:y+28,fill:c[0]},gb).textContent=k;const words=GN[k].split(' ');let l1='',l2='';for(const wd of words){if((l1+' '+wd).length<18&&!l2)l1=(l1+' '+wd).trim();else l2=(l2+' '+wd).trim();}
+    el('text',{x:x+w/2,y:y+46,class:'sub'},gb).textContent=l1;if(l2)el('text',{x:x+w/2,y:y+63,class:'sub'},gb).textContent=l2;}
+}
+
+/* dessin */
+function drawMach(){
+  const e=env();let s='<rect width="560" height="230" fill="#fbfbfd"/>';
+  s+=`<rect x="20" y="186" width="510" height="16" rx="8" fill="#4b5563"/>`;
+  s+=`<circle cx="50" cy="215" r="12" fill="${S.M?'#f59e0b':'#e5e7eb'}" stroke="#475569"/><text x="50" y="220" text-anchor="middle" font-size="12" font-weight="700">M</text><text x="68" y="220" font-size="13">tapis ${S.M?'<tspan fill="#b45309" font-weight="700">en marche</tspan>':'arrêté'}</text>`;
+  s+=`<rect x="${XR-40}" y="14" width="80" height="32" rx="6" fill="#dbeafe" stroke="#475569"/><line x1="${XR}" y1="46" x2="${XR}" y2="92" stroke="#475569" stroke-width="5"/>`;
+  s+=`<path d="M${XR-14},64 L${XR+14},80 L${XR+14},64 L${XR-14},80 Z" fill="${S.V?'#22c55e':'#ef4444'}" stroke="#111"/><text x="${XR+20}" y="77" font-size="13" font-weight="700">V ${S.V?'ouverte':'fermée'}</text>`;
+  if(S.V&&!IN.bouche)s+=`<rect x="${XR-3}" y="92" width="6" height="40" fill="#3b82f6"/>`;
+  if(IN.bouche)s+=`<text x="${XR+20}" y="96" font-size="13" fill="#b45309" font-weight="800">BOUCHÉE (panne)</text>`;
+  if(X(2))s+=`<text x="${XR+20}" y="118" font-size="14" font-weight="700" fill="${S.t-S.t2>=4?'#dc2626':'#374151'}">remplissage : ${Math.min(5,S.t-S.t2).toFixed(1).replace('.',',')} s / 5 s</text>`;
+  s+=`<circle cx="175" cy="80" r="13" fill="${X(23)?'#f97316':'#e5e7eb'}" stroke="#374151" stroke-width="2"/><text x="175" y="85" text-anchor="middle" font-size="13" font-weight="800">H</text><text x="175" y="110" text-anchor="middle" font-size="12" fill="#374151">voyant défaut</text>`;
+  for(const b of S.bottles){const h=Math.min(1,b.lvl)*40;s+=`<rect x="${b.x-14}" y="142" width="28" height="44" rx="5" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.5"/><rect x="${b.x-13}" y="${185-h}" width="26" height="${h}" fill="#60a5fa"/><rect x="${b.x-6}" y="130" width="12" height="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="1.5"/>`;}
+  s+=`<circle cx="${XR-34}" cy="166" r="7" fill="${e.p?'#22c55e':'#d1d5db'}" stroke="#374151"/><text x="${XR-46}" y="170" font-size="13" text-anchor="end" font-weight="700">p</text>`;
+  s+=`<circle cx="${XR-34}" cy="140" r="7" fill="${e.n?'#22c55e':'#d1d5db'}" stroke="#374151"/><text x="${XR-46}" y="144" font-size="13" text-anchor="end" font-weight="700">n</text>`;
+  s+=`<text x="545" y="28" text-anchor="end" font-size="13" fill="#15803d" font-weight="700">pleines : ${S.good}</text><text x="545" y="46" text-anchor="end" font-size="13" fill="#b91c1c" font-weight="700">ratées : ${S.bad}</text>`;
+  if(IN.AU)s+=`<rect width="560" height="230" fill="none" stroke="#dc2626" stroke-width="8"/><text x="110" y="34" font-size="16" fill="#dc2626" font-weight="800" text-anchor="middle">ARRÊT D'URGENCE</text>`;
+  document.getElementById('mach').innerHTML=s;
+}
+function render(){
+  const now=performance.now(),e=env();
+  for(const g of G){for(const s of g.steps){const n=document.getElementById('s-'+s.n),on=X(s.n);n.classList.toggle('on',on);n.classList.toggle('new',on&&now-(S.newAt[s.n]||-9e9)<1800);const a=document.getElementById('a-'+s.n);if(a)a.classList.toggle('on',on);}
+    for(const t of g.trans){const v=t.from.every(X),ok=v&&t.c(e);t.el.classList.toggle('val',v&&!ok);t.el.classList.toggle('ok',ok);t.el.classList.toggle('fired',now-(S.firedAt[t.key]||-9e9)<1200);}}
+  document.getElementById('mid').classList.toggle('on',S.forced);document.getElementById('cP').classList.toggle('forced',S.forced);document.getElementById('cC').classList.toggle('forced',S.forced&&MODE===3);
+  const [f,txt,code]=gemma();if(code!==S.gc){if(S.gc){S.gHot=S.gc+code;S.gHotAt=now;}S.gc=code;}
+  for(const k in GB){const b=document.getElementById('gb-'+k);if(b)b.classList.toggle('on',k===code);}
+  document.querySelectorAll('#gemG .ar').forEach(a=>{const hot=a.id==='ga-'+S.gHot&&now-S.gHotAt<2500;a.classList.toggle('hot',hot);a.querySelector('path').setAttribute('marker-end',hot?'url(#gmk2)':'url(#gmk)');});for(const k of 'AFD')document.getElementById('g'+k).classList.toggle('on',k===f);if(f==='A')document.getElementById('gAt').textContent=txt;if(f==='D')document.getElementById('gDt').textContent=txt;if(f==='F')document.getElementById('gFt').textContent=txt;
+  const cyc=X(1)||X(2)||X(3),ma=document.getElementById('p_ma'),au=document.getElementById('p_au'),re=document.getElementById('p_re');
+  ma.classList.toggle('lit',cyc);ma.classList.toggle('blink',X(0)&&X(20)&&!S.forced&&(MODE!==3||(X(10)&&!IN.Manu)));
+  au.classList.toggle('lit',IN.AU&&!X(21));au.classList.toggle('blink',IN.AU&&X(21));
+  re.classList.toggle('blink',(X(21)&&!IN.AU)||X(23));re.classList.toggle('lit',X(22));
+  document.getElementById('bBouche').classList.toggle('lit',IN.bouche);document.getElementById('p_ar').classList.toggle('lit',IN.AR||X(12));const av=document.getElementById('p_av');av.classList.toggle('off',!X(13));av.classList.toggle('blink',X(13)&&!IN.AV);
+  drawMach();
+}
+function glow(id){const b=document.getElementById(id);b.classList.remove('glow');void b.offsetWidth;b.classList.add('glow');}
+function press(k){S.pulses[k]=S.t+0.4;glow({ma:'p_ma',re:'p_re',ar:'p_ar'}[k]);}
+function updB(){document.getElementById('bBouche').textContent=IN.bouche?'🔧 Déboucher la vanne':'🔧 Boucher la vanne (panne)';}
+function setBouche(v){IN.bouche=v;updB();glow('bBouche');}
+document.getElementById('bBouche').onclick=()=>setBouche(!IN.bouche);
+function setAU(v){IN.AU=v;document.getElementById('p_au').classList.toggle('in',v);glow('p_au');}
+document.getElementById('p_ma').onclick=()=>press('ma');
+document.getElementById('p_re').onclick=()=>press('re');
+document.getElementById('p_ar').onclick=()=>press('ar');
+function updSel(){const b=document.getElementById('p_sel');b.textContent=IN.Manu?'MANU':'AUTO';b.classList.toggle('manu',IN.Manu);document.getElementById('p_av').classList.toggle('in',IN.AV);}
+function setManu(v){IN.Manu=v;updSel();glow('p_sel');}
+function setAV(v){IN.AV=v;updSel();}
+document.getElementById('p_sel').onclick=()=>{setManu(!IN.Manu);if(IN.Manu&&(X(11)||X(12)))say('Le sélecteur est sur MANU, mais la conduite est en '+(X(11)?'11':'12')+' : elle ne passera en 13 (manuel) qu\'une fois revenue en 10. Appuyez sur <b>ARRÊT</b> pour finir la bouteille en cours.');};
+const pav=document.getElementById('p_av');
+pav.addEventListener('pointerdown',e=>{e.preventDefault();try{pav.setPointerCapture(e.pointerId);}catch(_){}setAV(true);
+  if(!X(13))say(X(11)||X(12)?'<b>AVANCE</b> ne marche qu\'en manuel. La production tourne en automatique : appuyez d\'abord sur <b>ARRÊT</b>, attendez la fin de la bouteille, puis mettez le sélecteur sur <b>MANU</b>.':'<b>AVANCE</b> ne marche qu\'en manuel : mettez d\'abord le sélecteur sur <b>MANU</b> (la conduite passe en 13).');});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])pav.addEventListener(ev,()=>setAV(false));
+pav.addEventListener('contextmenu',e=>e.preventDefault());
+function setMode(m){MODE=m;demo=null;GS=m===3?GS3:GS1;GP=[null,GP1,GP2,GP3][m];GC=m===3?GC3:null;G.length=0;G.push(GS);if(GC)G.push(GC);G.push(GP);G.forEach(draw);drawGem();
+  for(const k of [1,2,3])document.getElementById('tab'+k).classList.toggle('on',m===k);
+  document.getElementById('p_ar').style.display=m>=2?'':'none';document.getElementById('bDemo3').style.display=m===2?'':'none';
+  for(const id of ['p_sel','p_av','bDemo4'])document.getElementById(id).style.display=m===3?'':'none';document.getElementById('cC').style.display=m===3?'':'none';document.getElementById('midT').innerHTML=m===3?'« Conduite → 10<br>Production → 0 »':'« Production,<br>retour à l\'étape 0 »';
+  document.getElementById('gpDesc').textContent=['','Il remplit une bouteille à chaque appui sur Marche.','Il remplit les bouteilles les unes après les autres, jusqu\'à l\'appui sur Arrêt.','Il remplit les bouteilles tant que la conduite est en 11 (automatique).'][m];
+  reset();running=true;upd();}
+document.getElementById('tab1').onclick=()=>setMode(1);document.getElementById('tab2').onclick=()=>setMode(2);document.getElementById('tab3').onclick=()=>setMode(3);
+document.getElementById('p_au').onclick=()=>setAU(!IN.AU);
+const bPlay=document.getElementById('bPlay');
+function upd(){bPlay.textContent=running&&!S.once?'⏸ Pause':'▶ Lecture';}
+bPlay.onclick=()=>{running=!running;S.once=false;upd();};
+document.getElementById('bStep').onclick=()=>{running=true;S.once=true;S.idle=S.t;upd();};
+document.getElementById('bReset').onclick=()=>{demo=null;reset();running=true;upd();};
+const DEMO=[{say:'<b>Démonstration.</b> La sécurité est en 20 (elle surveille), la production en 0 (elle attend).'},{d:3},
+ {say:'On appuie sur <b>MARCHE</b> : la production passe en 1, le tapis avance.'},{press:'ma'},{w:()=>X(2)},{d:0.3},
+ {say:'Pendant le remplissage, on frappe l\'<b>ARRÊT D\'URGENCE</b>…'},{au:true},{d:5},
+ {say:'La production est bloquée en 0 : même si on appuie sur Marche, rien ne se passe tant que la sécurité n\'est pas revenue en 20.'},{press:'ma'},{d:4},
+ {say:'On déverrouille le coup de poing, puis on appuie sur <b>RÉARMER</b>.'},{au:false},{d:1.5},{press:'re'},{w:()=>X(20)},{d:3},
+ {say:'Fin de la démonstration : tout est revenu au départ. Appuyez sur Marche pour la bouteille suivante.'}];
+const DEMO2=[{say:'<b>Démonstration 2.</b> La vanne est bouchée : la bouteille ne pourra pas se remplir.'},{bouche:true},{d:3},
+ {say:'On appuie sur <b>MARCHE</b> : la production passe en 1, puis en 2 (remplissage).'},{press:'ma'},{w:()=>X(23)},{d:5},
+ {say:'Le voyant H est allumé. On répare : on débouche la vanne, puis on appuie sur <b>RÉARMER</b>.'},{d:2},{bouche:false},{d:1.5},{press:'re'},{w:()=>X(20)},{d:3},
+ {say:'Fin de la démonstration : la bouteille mal remplie est partie (« ratées »). Appuyez sur Marche pour la bouteille suivante.'}];
+const DEMO3=[{say:'<b>Démonstration 3.</b> On appuie sur <b>MARCHE</b> : la production remplit les bouteilles les unes après les autres (F1).'},{d:2},{press:'ma'},{w:()=>X(3)},{w:()=>X(1)},{d:0.5},
+ {say:'La production est repassée de 3 à 1 toute seule : elle enchaîne la bouteille suivante. On appuie maintenant sur <b>ARRÊT</b>…'},{d:2},{press:'ar'},{w:()=>X(0)},{d:3},
+ {say:'Fin de la démonstration : la bouteille en cours a été finie, puis la production s\'est arrêtée en 0 (A2 → A1). Sans arrêt d\'urgence, la sécurité est restée en 20.'}];
+const DEMO4=[{say:'<b>Démonstration 4.</b> Trois GRAFCET : la sécurité (20), la conduite (10) et la production (0).'},{d:3},
+ {say:'Sélecteur sur AUTO, on appuie sur <b>MARCHE</b> : la conduite passe en 11, puis la production démarre (car X11).'},{d:1.5},{press:'ma'},{w:()=>X(3)},{w:()=>X(1)},{d:0.5},
+ {say:'La production enchaîne les bouteilles. On appuie sur <b>ARRÊT</b> : la conduite passe en 12.'},{d:1.5},{press:'ar'},{w:()=>X(10)},{d:3},
+ {say:'On met le sélecteur sur <b>MANU</b> : la conduite passe en 13 (GEMMA F4). Le tapis n\'avance que si on appuie sur AVANCE.'},{d:1},{manu:true},{d:3},{av:true},{d:1.5},{av:false},{d:2},
+ {say:'On remet le sélecteur sur <b>AUTO</b> : la conduite revient en 10.'},{d:1},{manu:false},{w:()=>X(10)},{d:3},
+ {say:'Fin de la démonstration : sécurité en 20, conduite en 10, production en 0 (A1).'}];
+let DM=DEMO;
+document.getElementById('bDemo4').onclick=()=>{reset();DM=DEMO4;demo={i:0,u:0};running=true;S.once=false;upd();};
+document.getElementById('bDemo3').onclick=()=>{reset();DM=DEMO3;demo={i:0,u:0};running=true;S.once=false;upd();};
+document.getElementById('bDemo').onclick=()=>{reset();DM=DEMO;demo={i:0,u:0};running=true;S.once=false;upd();};
+document.getElementById('bDemo2').onclick=()=>{reset();DM=DEMO2;demo={i:0,u:0};running=true;S.once=false;upd();};
+function tick(){if(!demo)return;for(let k=0;k<8&&demo;k++){const o=DM[demo.i];if(!o){demo=null;return;}
+  if(o.say){say(o.say);demo.i++;continue;}if(o.press){press(o.press);demo.i++;continue;}if(o.au!==undefined){setAU(o.au);demo.i++;continue;}if(o.bouche!==undefined){setBouche(o.bouche);demo.i++;continue;}if(o.manu!==undefined){setManu(o.manu);demo.i++;continue;}if(o.av!==undefined){setAV(o.av);demo.i++;continue;}
+  if(o.d!==undefined){if(!demo.u)demo.u=S.t+o.d;if(S.t>=demo.u){demo.u=0;demo.i++;continue;}return;}
+  if(o.w){if(!demo.u)demo.u=S.t+20;if(o.w()||S.t>demo.u){demo.u=0;demo.i++;continue;}return;}}}
+let last=performance.now();
+function frame(now){const dt=Math.min(0.05,(now-last)/1000);last=now;
+  if(running){S.t+=dt;physics(dt);const n=scan();tick();
+    if(n>0&&document.getElementById('autop').checked&&!demo){running=false;upd();}
+    if(S.once){if(n>0){running=false;S.once=false;upd();}else if(S.t-S.idle>15){running=false;S.once=false;upd();}}}
+  render();requestAnimationFrame(frame);}
+
+/* QCM */
+const QCM=[
+ ['On frappe l\'arrêt d\'urgence pendant le remplissage. Dans quel état GEMMA est la machine ?',['A1','F1','D1'],2,'D1 : arrêt d\'urgence. Tout s\'arrête tout de suite.'],
+ ['Que fait l\'étape 21 du GRAFCET de sécurité ?',['Elle remplit la bouteille','Elle renvoie la production à l\'étape 0','Elle allume le voyant H'],1,'L\'action « Production → étape 0 » oblige la production à revenir en 0 et l\'y garde.'],
+ ['Pendant l\'arrêt d\'urgence, on appuie sur Marche. Que se passe-t-il ?',['Rien : la sécurité garde la production en 0','La production repart en 1','La machine passe en F4'],0,'Tant que la sécurité n\'est pas revenue en 20, la production reste bloquée en 0.'],
+ ['Que veut dire « /AU » ?',['AU est enfoncé','AU n\'est PAS enfoncé (déverrouillé)','AU a été appuyé deux fois'],1,'Le « / » veut dire NON.'],
+ ['Que veut dire la réceptivité « 5 s / X2 » ?',['5 s après l\'appui sur Marche','L\'étape 2 est active depuis 5 s','La bouteille fait 5 litres'],1,'Temporisation : elle devient vraie quand l\'étape 2 est active depuis 5 secondes.'],
+ ['La vanne est bouchée. Dans quel état GEMMA arrive la machine ?',['D2 Défaut','A2','F1'],0,'Au bout de 5 s en étape 2, la sécurité passe en 23 : D2, voyant H allumé.'],
+ ['Pourquoi les étapes de la sécurité sont-elles numérotées 20, 21, 22… ?',['Pour aller plus vite','Pour ne pas les confondre avec celles de la production','Parce qu\'il y a 20 bouteilles'],1,'Chaque GRAFCET a sa dizaine : 0-3 production, 10-13 conduite, 20-23 sécurité.'],
+ ['À quoi sert l\'état A6 (étape 22) ?',['Remettre la machine en état initial : le tapis dégage le poste','Produire plus vite','Tester les voyants'],0,'Après le réarmement, on remet la machine en état initial, puis on revient en A1.'],
+ ['On appuie sur ARRÊT (version 2). Que fait la machine ?',['Elle s\'arrête tout de suite','Elle finit la bouteille en cours, puis s\'arrête en 0','Elle passe en arrêt d\'urgence'],1,'C\'est A2, l\'arrêt en fin de cycle : l\'arrêt « poli ».'],
+ ['Quelle est la différence entre l\'arrêt d\'urgence et le bouton Arrêt ?',['Aucune','L\'AU coupe tout de suite ; Arrêt attend la fin du cycle','Arrêt coupe tout de suite ; l\'AU attend la fin du cycle'],1,'AU → D1 (immédiat). Arrêt → A2 (fin de cycle).'],
+ ['Dans quel état GEMMA le tapis n\'avance-t-il qu\'avec le bouton AVANCE ?',['F1','D2','F4'],2,'F4 : marche manuelle (conduite en étape 13).'],
+ ['Quel GRAFCET commande les deux autres ?',['La production','La conduite','La sécurité'],2,'La sécurité est tout en haut : elle peut renvoyer la conduite en 10 et la production en 0.']];
+function buildQ(){const L=document.getElementById('qList');L.innerHTML='';let found=0;const sc=document.getElementById('qScore');const upS=()=>sc.textContent=`Trouvées ${found} / ${QCM.length}`;upS();
+  QCM.forEach(([q,ch,ok,ex],i)=>{const d=document.createElement('div');d.className='q';d.innerHTML=`<p>${i+1}. ${q}</p>`;
+    ch.forEach((c,j)=>{const b=document.createElement('button');b.textContent=c;b.onclick=()=>{if(d.classList.contains('done'))return;if(j===ok){b.classList.add('ok');d.classList.add('done');found++;upS();}else b.classList.add('ko');};d.appendChild(b);});
+    const e=document.createElement('div');e.className='ex';e.textContent='✔ '+ex;d.appendChild(e);L.appendChild(d);});}
+document.getElementById('qReset').onclick=buildQ;buildQ();
+G.forEach(draw);drawGem();reset();upd();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
