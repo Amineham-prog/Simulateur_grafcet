@@ -96,13 +96,12 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 <section class="card cdc">
 <div><h2>Le cycle demandé</h2>
 <p>Le poste reçoit des boîtes en carton sur un convoyeur. Il contrôle chaque boîte, imprime un tampon sur le couvercle des boîtes bonnes et sort les mauvaises dans un bac. Une boîte est traitée à chaque appui sur Départ cycle.</p><ol>
-<li><b>Départ</b> : l’opérateur pose une boîte et appuie sur Départ cycle (S1). Le cycle ne part que si la machine est prête (voir « Sécurités »). Le voyant H1 s’allume pendant tout le cycle.</li>
-<li><b>Amenée</b> : le moteur M1 du convoyeur tourne (contacteur KM1) jusqu’à ce que la boîte arrive au poste et soit vue par B1. Le convoyeur s’arrête.</li>
-<li><b>Contrôle</b> : la boîte est arrêtée sous les capteurs. B2 regarde si le couvercle (en métal) est présent. B5 mesure la hauteur h de la boîte. La boîte est <b>conforme</b> si le couvercle est là <b>et</b> si h est entre 130 et 170 mm.</li>
+<li><b>Départ</b> : l’opérateur pose une boîte et appuie sur Départ cycle (S1). Le cycle ne part que si la machine est prête (voir « Sécurités »).</li>
+<li><b>Amenée et contrôle</b> : le moteur M1 du convoyeur tourne (contacteur KM1) jusqu’à ce que la boîte arrive au poste et soit vue par B1. À ce moment, B2 regarde si le couvercle (en métal) est présent et B5 mesure la hauteur h. La boîte est <b>conforme</b> si le couvercle est là <b>et</b> si h est entre 130 et 170 mm. Le convoyeur s’arrête et la suite dépend de ce contrôle.</li>
 <li><b>Boîte conforme, tamponnage</b> : le distributeur Y1 fait descendre le vérin C1 du tampon jusqu’en bas (S3). Le tampon reste appuyé 2 s, puis remonte jusqu’en haut (S2).</li>
 <li><b>Boîte conforme, évacuation</b> : le convoyeur repart (KM1) jusqu’à ce que la boîte arrive en sortie, vue par B3. Le compteur « Boîtes tamponnées » augmente de 1.</li>
 <li><b>Boîte non conforme, éjection</b> : le distributeur Y2 fait sortir le vérin C2 de l’éjecteur, qui pousse la boîte dans le bac jusqu’à S5. Il rentre ensuite jusqu’à S4.</li>
-<li><b>Retour au repos</b> : la machine s’arrête, H1 s’éteint, et elle attend un nouvel appui sur S1.</li></ol></div>
+<li><b>Retour au repos</b> : la machine s’arrête et attend un nouvel appui sur S1.</li></ol></div>
 <div><h2>Les capteurs de la machine</h2><ul>
 <li><b>S1</b> Départ cycle · <b>S0</b> arrêt d’urgence (contact NF : S0 = 1 quand il est relâché)</li>
 <li><b>B1</b> boîte au poste (photoélectrique) · <b>B3</b> boîte à la sortie (barrage)</li>
@@ -112,7 +111,7 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 <h2 style="margin-top:14px">Les actionneurs</h2><ul>
 <li><b>KM1</b> contacteur du moteur M1 du convoyeur</li>
 <li><b>Y1</b> distributeur 5/2 du vérin C1 (tampon) · <b>Y2</b> distributeur 3/2 du vérin C2 (éjecteur)</li>
-<li><b>H1</b> voyant « cycle en cours » · <b>H2</b> voyant « défaut »</li></ul>
+<li><b>H2</b> voyant « défaut » (allumé dès qu’il y a un défaut, hors du GRAFCET)</li></ul>
 <h2 style="margin-top:14px">Sécurités</h2><ul>
 <li>La machine est <b>prête</b> si : arrêt d’urgence relâché (S0), tampon en haut (S2), éjecteur rentré (S4), pas de surcharge (/F1) et air à 4 bar au moins (B4).</li>
 <li>Arrêt d’urgence, F1 ou pression sous 4 bar : H2 s’allume et le départ est refusé.</li>
@@ -127,8 +126,7 @@ header p{max-width:none}.bk[aria-pressed=true]{background:var(--yel);border-colo
 <rect x="20" y="44" width="180" height="172" rx="8" fill="#dfe3e8" stroke="#1a2230" stroke-width="2"/><text x="110" y="64" text-anchor="middle" class="s">Pupitre</text>
 <circle cx="60" cy="96" r="17" fill="#1a2230"/><circle id="gS1" cx="60" cy="96" r="13" fill="#138a3f"/><text x="60" y="131" text-anchor="middle">S1</text>
 <circle cx="145" cy="96" r="21" fill="#f2b705"/><circle id="gS0" cx="145" cy="96" r="15" fill="#c8102e"/><text x="145" y="135" text-anchor="middle">S0</text>
-<circle id="gH1" cx="60" cy="168" r="13" stroke="#1a2230" stroke-width="2"/><text x="60" y="201" text-anchor="middle">H1</text>
-<circle id="gH2" cx="145" cy="168" r="13" stroke="#1a2230" stroke-width="2"/><text x="145" y="201" text-anchor="middle">H2</text>
+<circle id="gH2" cx="102" cy="168" r="13" stroke="#1a2230" stroke-width="2"/><text x="102" y="201" text-anchor="middle">H2 défaut</text>
 <rect x="216" y="44" width="150" height="172" rx="8" fill="#f3f0fa" stroke="#6a3fb5" stroke-width="2"/><text x="291" y="66" text-anchor="middle">B4 pression</text>
 <path d="M251 142a45 45 0 1 1 80 0" fill="none" stroke="#c9ced6" stroke-width="9"/><path id="gArc" d="M251 142a45 45 0 0 1 -5 -21" fill="none" stroke="#c8102e" stroke-width="9"/>
 <line id="gNdl" x1="291" y1="121" x2="291" y2="86" stroke="#1a2230" stroke-width="4" stroke-linecap="round"/><circle cx="291" cy="121" r="6" fill="#1a2230"/>
@@ -237,17 +235,17 @@ function draw(S,O,I){
  $('#bt').innerHTML='<g clip-path="url(#ctop)">'+S.B.filter(b=>!b.ej).map(b=>tbox(b,155)).join('')+'</g>'+S.B.filter(b=>b.ej).map(b=>tbox(b,155+b.y*88)).join('');
  const e=S.e*88;$('#epl').setAttribute('y',100+e);$('#erod').setAttribute('height',20+e);
  $('#gS1').setAttribute('fill',S.s1?'#5dfc9b':'#138a3f');$('#gS0').setAttribute('r',S.au?11:15);
- $('#gH1').setAttribute('fill',O.H1?'#22d165':'#335544');$('#gH2').setAttribute('fill',h2(S)?'#ff3b30':'#5b3030');
+ $('#gH2').setAttribute('fill',h2(S)?'#ff3b30':'#5b3030');
  for(const k of ['B1','B2','B3','S2','S3','S4','S5','F1'])led('#L'+k.toLowerCase(),I[k]);
  $('#nok').textContent=S.ok;$('#nko').textContent=S.ko;
  $('#io-B4').textContent=`${fmt(S.p)} bar = ${fmt(4+1.6*S.p)} mA`;$('#io-B5').textContent=`${I.d} mm = ${fmt(4+16*(I.d-60)/740)} mA`;
  for(const [k] of INS)if(k!=='B4'&&k!=='B5')led('#io-'+k,I[k]);
- for(const k of ['KM1','Y1','Y2','H1'])led('#io-'+k,O[k]);led('#io-H2',h2(S))}
+ for(const k of ['KM1','Y1','Y2'])led('#io-'+k,O[k]);led('#io-H2',h2(S))}
 const tbox=(b,y)=>{const x=805+(b.x-POSTE)*.55;return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><rect x="-32" y="-32" width="64" height="64" rx="3" fill="${KIND[b.k].lid?'#aeb6c0':'#d9a86c'}" stroke="#1a2230" stroke-width="2"/>${KIND[b.k].lid?'':'<rect x="-24" y="-24" width="48" height="48" fill="#8a5a2b"/>'}${b.st?'<circle r="17" fill="none" stroke="#6a3fb5" stroke-width="3"/><text y="6" text-anchor="middle" class="p">OK</text>':''}</g>`};
 const INS=[['S1','S1 : Départ cycle'],['S0','S0 : arrêt d’urgence relâché (NF)'],['B1','B1 : boîte sous le tampon'],['B2','B2 : couvercle présent'],['B3','B3 : boîte à la sortie'],['S2','S2 : tampon en haut'],['S3','S3 : tampon en bas'],['S4','S4 : éjecteur rentré'],['S5','S5 : éjecteur sorti'],['F1','F1 : relais thermique déclenché'],['B4','B4 : pression'],['B5','B5 : distance']];
-const OUTS=[['KM1','KM1 : contacteur du convoyeur'],['Y1','Y1 : distributeur du tampon (5/2)'],['Y2','Y2 : distributeur de l’éjecteur (3/2)'],['H1','H1 : voyant « cycle en cours »'],['H2','H2 : voyant « défaut »']];
+const OUTS=[['KM1','KM1 : contacteur du convoyeur'],['Y1','Y1 : distributeur du tampon (5/2)'],['Y2','Y2 : distributeur de l’éjecteur (3/2)'],['H2','H2 : voyant « défaut »']];
 $('#ii').innerHTML=INS.map(([k,l])=>k==='B4'||k==='B5'?`<li>${l}<span class="ana" id="io-${k}"></span></li>`:`<li><i id="io-${k}"></i>${l}</li>`).join('');
-$('#oo').innerHTML=OUTS.map(([k,l])=>`<li><i id="io-${k}"></i>${l}</li>`).join('')+'<li style="border:0;color:var(--mute);display:block">H1 est allumé pendant les étapes 1 à 7. H2 signale un défaut : arrêt d’urgence, F1 ou pression sous 4 bar.</li>';
+$('#oo').innerHTML=OUTS.map(([k,l])=>`<li><i id="io-${k}"></i>${l}</li>`).join('')+'<li style="border:0;color:var(--mute);display:block">H2 signale un défaut : arrêt d’urgence, F1 ou pression sous 4 bar.</li>';
 
 /* ---------- le GRAFCET ---------- */
 const ACTS=[['av','Avancer le convoyeur (KM1)',['KM1']],['de','Descendre le tampon (Y1)',['Y1']],['ma','Maintenir le tampon en bas (Y1)',['Y1']],['re','Remonter le tampon (Y1 = 0)',[]],['ej','Sortir l’éjecteur (Y2)',['Y2']],['ri','Rentrer l’éjecteur (Y2 = 0)',[]],['ad','Avancer et descendre (KM1, Y1)',['KM1','Y1']]];
@@ -279,13 +277,11 @@ function logl(t){const l=$('#log');l.insertAdjacentHTML('afterbegin',`<li>${t}</
 const PH=[
  {c:()=>'Appui sur Départ cycle (S1). La machine est prête.',o:{},end:(I,t)=>t>=1.4,s1:1},
  {c:()=>'Le convoyeur amène la boîte sous le tampon.',o:{KM1:1},end:I=>I.B1},
- {b:1,c:()=>'Boîte au poste (B1). Couvercle présent et 150 mm de haut : elle est conforme.',o:{},end:(I,t)=>t>=2},
- {b:1,c:()=>'Le tampon descend.',o:{Y1:1},end:I=>I.S3},
+ {b:1,c:()=>'Boîte au poste (B1) : couvercle présent et 150 mm de haut, elle est conforme. Le tampon descend.',o:{Y1:1},end:I=>I.S3},
  {b:1,c:()=>'Le tampon appuie pendant 2 secondes.',o:{Y1:1},end:(I,t)=>t>=2},
  {b:1,c:()=>'Le tampon remonte.',o:{},end:I=>I.S2},
  {b:1,c:()=>'Le convoyeur évacue la boîte jusqu’à la sortie (B3).',o:{KM1:1},end:I=>I.B3},
- {b:2,c:k=>'Boîte au poste (B1). '+({nl:'B2 ne voit pas de couvercle',hi:'Elle mesure 190 mm, plus que les 170 mm permis',lo:'Elle mesure 110 mm, moins que les 130 mm demandés'}[k])+' : elle n’est pas conforme.',o:{},end:(I,t)=>t>=2.6},
- {b:2,c:()=>'L’éjecteur la pousse dans le bac.',o:{Y2:1},end:I=>I.S5},
+ {b:2,c:k=>'Boîte au poste (B1) : '+({nl:'B2 ne voit pas de couvercle',hi:'elle mesure 190 mm, plus que les 170 mm permis',lo:'elle mesure 110 mm, moins que les 130 mm demandés'}[k])+', elle n’est pas conforme. L’éjecteur la pousse dans le bac.',o:{Y2:1},end:I=>I.S5},
  {b:2,c:()=>'L’éjecteur rentre.',o:{},end:I=>I.S4},
  {c:()=>'Retour au repos : la machine attend un nouveau départ.',o:{},end:(I,t)=>t>=2}];
 let D=null,mode='demo',pause=false,R=null,M=newM(),dirty=false;
@@ -294,7 +290,7 @@ function demo(k){const old=D;D={S:newM(old&&{ok:old.S.ok,ko:old.S.ko}),k,i:0,t:0
 function demoTick(dt){
  const br=D.k==='ok'?1:2;D.t+=dt;let I=inp(D.S);
  if(PH[D.i].end(I,D.t)){do D.i++;while(D.i<PH.length&&PH[D.i].b&&PH[D.i].b!==br);D.t=0;if(D.i>=PH.length)demo(ORD[(ORD.indexOf(D.k)+1)%4])}
- const p=PH[D.i],O={...p.o,H1:D.i>0&&D.i<PH.length-1};D.S.s1=!!p.s1&&D.t>.5&&D.t<1.2;upd(D.S,O,dt);
+ const p=PH[D.i],O={...p.o};D.S.s1=!!p.s1&&D.t>.5&&D.t<1.2;upd(D.S,O,dt);
  draw(D.S,O,inp(D.S));const c=p.c(D.k);if($('#cap').textContent!==c)$('#cap').textContent=c;
  $$('.bk').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===D.k))}
 function setMode(m){mode=m;$('#mdemo').setAttribute('aria-pressed',m==='demo');$('#mtest').setAttribute('aria-pressed',m==='test');
@@ -303,7 +299,7 @@ function setMode(m){mode=m;$('#mdemo').setAttribute('aria-pressed',m==='demo');$
 const cap=t=>$('#cap').textContent=t||(R?'Test en cours. Posez une boîte, puis appuyez sur Départ cycle (S1).':'La machine attend votre GRAFCET. Complétez-le, puis cliquez sur « Tester mon GRAFCET ».');
 
 /* ---------- test ---------- */
-const outs=X=>{const O={};for(const n of X)if(n){actOf(sel('A'+n).value)[2].forEach(k=>O[k]=1);O.H1=1}return O};
+const outs=X=>{const O={};for(const n of X)if(n){actOf(sel('A'+n).value)[2].forEach(k=>O[k]=1)}return O};
 function start(){
  const miss=SL.filter(s=>!sel(s).value);
  if(miss.length){miss.forEach(s=>sel(s).classList.add('miss'));say('warn',`Il reste <b>${miss.length}</b> trou${miss.length>1?'s':''} à compléter (en jaune) avant de tester.`);return}
